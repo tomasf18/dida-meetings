@@ -40,3 +40,11 @@ replay_pid*
 
 # macOS system files
 .DS_Store
+
+# pom.xml in contract/
+contract/pom.xml
+contract/intel-pom.xml
+contract/arm-pom.xml
+
+# dev_env/ directory
+dev_env/
