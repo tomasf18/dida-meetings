@@ -3,26 +3,28 @@ package didameetings.util;
 import java.util.ArrayList;
 
 public class GenericResponseCollector<T> {
-  private GenericResponseProcessor processor;
-  private ArrayList<T> collected_responses;
+  private final GenericResponseProcessor<T> processor;
+  private final ArrayList<T> collected_responses = new ArrayList<>();
   private int received;
   private int pending;
   private boolean done;
 
-  public GenericResponseCollector(ArrayList<T> responses, int maxresponses) {
+  public GenericResponseCollector(int maxresponses) {
     this.processor = null;
-    this.collected_responses = responses;
     this.received = 0;
     this.pending = maxresponses;
     this.done = false;
   }
 
-  public GenericResponseCollector(ArrayList<T> responses, int maxresponses, GenericResponseProcessor p) {
+  public GenericResponseCollector(int maxresponses, GenericResponseProcessor<T> p) {
     this.processor = p;
-    this.collected_responses = responses;
     this.received = 0;
     this.pending = maxresponses;
     this.done = false;
+  }
+
+  public ArrayList<T> getCollectedResponses() {
+    return collected_responses;
   }
 
   public synchronized void addResponse(T resp) {
@@ -46,20 +48,20 @@ public class GenericResponseCollector<T> {
   }
 
   public synchronized void waitForQuorum(int quorum) {
-    while ((this.done == false) && (this.received < quorum)) {
+    while ((!this.done) && (this.received < quorum)) {
       try {
         wait();
-      } catch (InterruptedException e) {
+      } catch (InterruptedException _) {
       }
     }
     this.done = true;
   }
 
   public synchronized void waitUntilDone() {
-    while (this.done == false) {
+    while (!this.done) {
       try {
         wait();
-      } catch (InterruptedException e) {
+      } catch (InterruptedException _) {
       }
     }
   }

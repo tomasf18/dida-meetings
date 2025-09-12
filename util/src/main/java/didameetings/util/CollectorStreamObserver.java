@@ -4,10 +4,10 @@ import io.grpc.stub.StreamObserver;
 
 public class CollectorStreamObserver<T> implements StreamObserver<T> {
 
-  didameetings.util.GenericResponseCollector collector;
+  GenericResponseCollector<T> collector;
   private boolean done;
 
-  public CollectorStreamObserver(GenericResponseCollector c) {
+  public CollectorStreamObserver(GenericResponseCollector<T> c) {
     collector = c;
     this.done = false;
   }
@@ -16,7 +16,7 @@ public class CollectorStreamObserver<T> implements StreamObserver<T> {
   public void onNext(T value) {
     // Handle the received response of type T
     // System.out.println("Received response: " + value);
-    if (this.done == false) {
+    if (!this.done) {
       collector.addResponse(value);
       this.done = true;
     }
@@ -26,7 +26,7 @@ public class CollectorStreamObserver<T> implements StreamObserver<T> {
   public void onError(Throwable t) {
     // Handle error
     // System.err.println("Error occurred: " + t.getMessage());
-    if (this.done == false) {
+    if (!this.done) {
       collector.addNoResponse();
       this.done = true;
     }
@@ -36,7 +36,7 @@ public class CollectorStreamObserver<T> implements StreamObserver<T> {
   public void onCompleted() {
     // Handle stream completion
     // System.out.println("Stream completed");
-    if (this.done == false) {
+    if (!this.done) {
       collector.addNoResponse();
       this.done = true;
     }

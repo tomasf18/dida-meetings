@@ -76,8 +76,7 @@ public class DidaMeetingsApp {
     open_request.setMeetingid(mid);
 
     ArrayList<DidaMeetingsMain.OpenReply> open_responses = new ArrayList<DidaMeetingsMain.OpenReply>();
-    GenericResponseCollector<DidaMeetingsMain.OpenReply> open_collector = new GenericResponseCollector<DidaMeetingsMain.OpenReply>(
-        open_responses, n_servers);
+    GenericResponseCollector<DidaMeetingsMain.OpenReply> open_collector = new GenericResponseCollector<DidaMeetingsMain.OpenReply>(n_servers);
 
     for (int i = 0; i < n_servers; i++) {
       CollectorStreamObserver<DidaMeetingsMain.OpenReply> open_observer = new CollectorStreamObserver<DidaMeetingsMain.OpenReply>(
@@ -113,16 +112,17 @@ public class DidaMeetingsApp {
     add_request.setMeetingid(mid);
     add_request.setParticipantid(pid);
 
-    ArrayList<DidaMeetingsMain.AddReply> add_responses = new ArrayList<DidaMeetingsMain.AddReply>();
-    GenericResponseCollector<DidaMeetingsMain.AddReply> add_collector = new GenericResponseCollector<DidaMeetingsMain.AddReply>(
-        add_responses, n_servers);
+    GenericResponseCollector<DidaMeetingsMain.AddReply> add_collector = new GenericResponseCollector<DidaMeetingsMain.AddReply>(n_servers);
 
     for (int i = 0; i < n_servers; i++) {
       CollectorStreamObserver<DidaMeetingsMain.AddReply> add_observer = new CollectorStreamObserver<DidaMeetingsMain.AddReply>(
           add_collector);
       async_stubs[i].add(add_request.build(), add_observer);
     }
+
     add_collector.waitForQuorum(responses_needed);
+    ArrayList<DidaMeetingsMain.AddReply> add_responses = add_collector.getCollectedResponses();
+
     if (add_responses.size() >= responses_needed) {
       Iterator<DidaMeetingsMain.AddReply> add_iterator = add_responses.iterator();
       DidaMeetingsMain.AddReply add_reply = add_iterator.next();
@@ -152,16 +152,17 @@ public class DidaMeetingsApp {
     topic_request.setParticipantid(pid);
     topic_request.setTopicid(topic);
 
-    ArrayList<DidaMeetingsMain.TopicReply> topic_responses = new ArrayList<DidaMeetingsMain.TopicReply>();
-    GenericResponseCollector<DidaMeetingsMain.TopicReply> topic_collector = new GenericResponseCollector<DidaMeetingsMain.TopicReply>(
-        topic_responses, n_servers);
+    GenericResponseCollector<DidaMeetingsMain.TopicReply> topic_collector = new GenericResponseCollector<DidaMeetingsMain.TopicReply>(n_servers);
 
     for (int i = 0; i < n_servers; i++) {
       CollectorStreamObserver<DidaMeetingsMain.TopicReply> topic_observer = new CollectorStreamObserver<DidaMeetingsMain.TopicReply>(
           topic_collector);
       async_stubs[i].topic(topic_request.build(), topic_observer);
     }
+
     topic_collector.waitForQuorum(responses_needed);
+    ArrayList<DidaMeetingsMain.TopicReply> topic_responses = topic_collector.getCollectedResponses();
+
     if (topic_responses.size() >= responses_needed) {
       Iterator<DidaMeetingsMain.TopicReply> topic_iterator = topic_responses.iterator();
       DidaMeetingsMain.TopicReply topic_reply = topic_iterator.next();
@@ -190,16 +191,17 @@ public class DidaMeetingsApp {
     close_request.setReqid(reqid);
     close_request.setMeetingid(mid);
 
-    ArrayList<DidaMeetingsMain.CloseReply> close_responses = new ArrayList<DidaMeetingsMain.CloseReply>();
-    GenericResponseCollector<DidaMeetingsMain.CloseReply> close_collector = new GenericResponseCollector<DidaMeetingsMain.CloseReply>(
-        close_responses, n_servers);
+    GenericResponseCollector<DidaMeetingsMain.CloseReply> close_collector = new GenericResponseCollector<DidaMeetingsMain.CloseReply>(n_servers);
 
     for (int i = 0; i < n_servers; i++) {
       CollectorStreamObserver<DidaMeetingsMain.CloseReply> close_observer = new CollectorStreamObserver<DidaMeetingsMain.CloseReply>(
           close_collector);
       async_stubs[i].close(close_request.build(), close_observer);
     }
+
     close_collector.waitForQuorum(responses_needed);
+    ArrayList<DidaMeetingsMain.CloseReply> close_responses = close_collector.getCollectedResponses();
+
     if (close_responses.size() >= responses_needed) {
       Iterator<DidaMeetingsMain.CloseReply> close_iterator = close_responses.iterator();
       DidaMeetingsMain.CloseReply close_reply = close_iterator.next();
@@ -225,16 +227,17 @@ public class DidaMeetingsApp {
     DidaMeetingsMain.DumpRequest.Builder dump_request = DidaMeetingsMain.DumpRequest.newBuilder();
     dump_request.setReqid(reqid);
 
-    ArrayList<DidaMeetingsMain.DumpReply> dump_responses = new ArrayList<DidaMeetingsMain.DumpReply>();
-    GenericResponseCollector<DidaMeetingsMain.DumpReply> dump_collector = new GenericResponseCollector<DidaMeetingsMain.DumpReply>(
-        dump_responses, n_servers);
+    GenericResponseCollector<DidaMeetingsMain.DumpReply> dump_collector = new GenericResponseCollector<DidaMeetingsMain.DumpReply>(n_servers);
 
     for (int i = 0; i < n_servers; i++) {
       CollectorStreamObserver<DidaMeetingsMain.DumpReply> dump_observer = new CollectorStreamObserver<DidaMeetingsMain.DumpReply>(
           dump_collector);
       async_stubs[i].dump(dump_request.build(), dump_observer);
     }
+
     dump_collector.waitForQuorum(responses_needed);
+    ArrayList<DidaMeetingsMain.DumpReply> dump_responses = dump_collector.getCollectedResponses();
+
     if (dump_responses.size() >= responses_needed) {
       Iterator<DidaMeetingsMain.DumpReply> dump_iterator = dump_responses.iterator();
       DidaMeetingsMain.DumpReply dump_reply = dump_iterator.next();

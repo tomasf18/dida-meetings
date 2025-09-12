@@ -132,10 +132,8 @@ public class Console {
 
                 DidaMeetingsMaster.NewBallotRequest.Builder newballot_request = DidaMeetingsMaster.NewBallotRequest
                     .newBuilder();
-                ArrayList<DidaMeetingsMaster.NewBallotReply> newballot_responses = new ArrayList<DidaMeetingsMaster.NewBallotReply>();
 
-                GenericResponseCollector<DidaMeetingsMaster.NewBallotReply> newballot_collector = new GenericResponseCollector<DidaMeetingsMaster.NewBallotReply>(
-                    newballot_responses, 1);
+                GenericResponseCollector<DidaMeetingsMaster.NewBallotReply> newballot_collector = new GenericResponseCollector<>(1);
                 CollectorStreamObserver<DidaMeetingsMaster.NewBallotReply> newballot_observer = new CollectorStreamObserver<DidaMeetingsMaster.NewBallotReply>(
                     newballot_collector);
                 newballot_request.setReqid(reqid);
@@ -147,7 +145,8 @@ public class Console {
                 new Thread(new Runnable() {
                   public void run() {
                     newballot_collector.waitForQuorum(1);
-                    if (newballot_responses.size() >= 1) {
+                    ArrayList<DidaMeetingsMaster.NewBallotReply> newballot_responses = newballot_collector.getCollectedResponses();
+                    if (!newballot_responses.isEmpty()) {
                       Iterator<DidaMeetingsMaster.NewBallotReply> newballot_iterator = newballot_responses
                           .iterator();
                       DidaMeetingsMaster.NewBallotReply newballot_reply = newballot_iterator
@@ -180,17 +179,18 @@ public class Console {
 
               DidaMeetingsMaster.SetDebugRequest.Builder setdebug_request = DidaMeetingsMaster.SetDebugRequest
                   .newBuilder();
-              ArrayList<DidaMeetingsMaster.SetDebugReply> setdebug_responses = new ArrayList<DidaMeetingsMaster.SetDebugReply>();
-              ;
-              GenericResponseCollector<DidaMeetingsMaster.SetDebugReply> setdebug_collector = new GenericResponseCollector<DidaMeetingsMaster.SetDebugReply>(
-                  setdebug_responses, 1);
+
+              GenericResponseCollector<DidaMeetingsMaster.SetDebugReply> setdebug_collector = new GenericResponseCollector<>(1);
               CollectorStreamObserver<DidaMeetingsMaster.SetDebugReply> setdebug_observer = new CollectorStreamObserver<DidaMeetingsMaster.SetDebugReply>(
                   setdebug_collector);
               setdebug_request.setReqid(reqid);
               setdebug_request.setMode(mode);
               console_async_stubs[replica].setdebug(setdebug_request.build(), setdebug_observer);
+
               setdebug_collector.waitForQuorum(1);
-              if (setdebug_responses.size() >= 1) {
+              ArrayList<DidaMeetingsMaster.SetDebugReply> setdebug_responses = setdebug_collector.getCollectedResponses();
+
+              if (!setdebug_responses.isEmpty()) {
                 Iterator<DidaMeetingsMaster.SetDebugReply> setdebug_iterator = setdebug_responses
                     .iterator();
                 DidaMeetingsMaster.SetDebugReply setdebug_reply = setdebug_iterator.next();
