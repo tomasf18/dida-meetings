@@ -17,25 +17,25 @@ public class DidaMeetingsCommand {
         this.topic_id = -1;
     }
 
-    public DidaMeetingsCommand(DidaMeetingsAction command_type, int mid) {
+    public DidaMeetingsCommand(DidaMeetingsAction command_type, int meetingId) {
         this.action = command_type;
-        this.meeting_id = mid;
+        this.meeting_id = meetingId;
         this.participant_id = 0;
         this.topic_id = -1;
     }
 
-    public DidaMeetingsCommand(DidaMeetingsAction command_type, int mid, int pid) {
+    public DidaMeetingsCommand(DidaMeetingsAction command_type, int meetingId, int participantId) {
         this.action = command_type;
-        this.meeting_id = mid;
-        this.participant_id = pid;
+        this.meeting_id = meetingId;
+        this.participant_id = participantId;
         this.topic_id = -1;
     }
 
-    public DidaMeetingsCommand(DidaMeetingsAction command_type, int mid, int pid, int tid) {
+    public DidaMeetingsCommand(DidaMeetingsAction command_type, int meetingId, int participantId, int topicId) {
         this.action = command_type;
-        this.meeting_id = mid;
-        this.participant_id = pid;
-        this.topic_id = tid;
+        this.meeting_id = meetingId;
+        this.participant_id = participantId;
+        this.topic_id = topicId;
     }
 
     // Getter methods for all fields
