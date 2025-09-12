@@ -3,6 +3,7 @@ package didameetings.app;
 import didameetings.DidaMeetingsMain;
 import didameetings.DidaMeetingsMainServiceGrpc;
 import didameetings.configs.ConfigurationScheduler;
+import didameetings.configs.Schedule;
 import didameetings.core.Meeting;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.GenericResponseCollector;
@@ -31,8 +32,7 @@ public class DidaMeetingsApp {
   private String[] targets;
   private ManagedChannel[] channels;
   private DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] async_stubs;
-  private char schedule;
-  private ConfigurationScheduler scheduler;
+  private Schedule schedule;
 
   public DidaMeetingsApp() {
     this.interactive_mode = true;
@@ -52,8 +52,7 @@ public class DidaMeetingsApp {
     this.targets = new String[n_servers];
     this.open_meetings = new Hashtable<Integer, Meeting>();
     this.closed_meetings = new Hashtable<Integer, Meeting>();
-    this.schedule = 'A';
-    this.scheduler = null;
+    this.schedule = ConfigurationScheduler.createSchedule('A');
   }
 
   public static void main(String[] args) throws Exception {
@@ -634,9 +633,10 @@ public class DidaMeetingsApp {
     this.port = Integer.parseInt(args[2]);
 
     // set scheduler
-    this.schedule = args[3].charAt(0);
-    this.scheduler = new ConfigurationScheduler(schedule);
-    this.n_servers = scheduler.allparticipants().size();
+    this.schedule = ConfigurationScheduler.createSchedule(args[3].charAt(0));
+    if (this.schedule != null) {
+      this.n_servers = this.schedule.allparticipants().size();
+    }
 
     // check arguments
     this.parseArgs(args);

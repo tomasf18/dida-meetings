@@ -3,6 +3,7 @@ package didameetings.console;
 import didameetings.DidaMeetingsMaster;
 import didameetings.DidaMeetingsMasterServiceGrpc;
 import didameetings.configs.ConfigurationScheduler;
+import didameetings.configs.Schedule;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.GenericResponseCollector;
 import io.grpc.ManagedChannel;
@@ -48,8 +49,7 @@ public class Console {
     int mode = 0;
     int client_id = 0;
     int sequence_number = 0;
-    char schedule = 'A';
-    ConfigurationScheduler scheduler = null;
+    Schedule schedule;
 
     System.out.println(DidaMeetingsMaster.class.getSimpleName());
 
@@ -70,14 +70,14 @@ public class Console {
     String host = args[0];
     int port = Integer.parseInt(args[1]);
 
-    schedule = args[2].charAt(0);
-    scheduler = new ConfigurationScheduler(schedule);
-    n_servers = scheduler.allparticipants().size();
+    schedule = ConfigurationScheduler.createSchedule(args[2].charAt(0));
+    if (schedule != null) {
+      n_servers = schedule.allparticipants().size();
+    }
 
     String[] targets = new String[n_servers];
     for (int i = 0; i < n_servers; i++) {
       int target_port = port + i;
-      targets[i] = new String();
       targets[i] = host + ":" + target_port;
       System.out.printf("targets[%d] = %s%n", i, targets[i]);
     }

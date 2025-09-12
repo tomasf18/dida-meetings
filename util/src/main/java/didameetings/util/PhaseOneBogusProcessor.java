@@ -1,12 +1,12 @@
 package didameetings.util;
 
 import didameetings.DidaMeetingsPaxos;
-import didameetings.configs.ConfigurationScheduler;
+import didameetings.configs.Schedule;
 
 import java.util.ArrayList;
 
 public class PhaseOneBogusProcessor extends GenericResponseProcessor<DidaMeetingsPaxos.PhaseOneReply> {
-  private ConfigurationScheduler scheduler;
+  private Schedule schedule;
   private boolean accepted;
   private int value;
   private int valballot;
@@ -14,7 +14,7 @@ public class PhaseOneBogusProcessor extends GenericResponseProcessor<DidaMeeting
   private int low_ballot;
   private int high_ballot;
 
-  public PhaseOneBogusProcessor(ConfigurationScheduler s, int l, int h) {
+  public PhaseOneBogusProcessor(Schedule s, int l, int h) {
     // System.out.println("Phase 1 processor constructor with low_ballot =" + l + "
     // high_ballot = " + h);
     this.accepted = true;
@@ -23,7 +23,7 @@ public class PhaseOneBogusProcessor extends GenericResponseProcessor<DidaMeeting
     this.maxballot = -1;
     this.low_ballot = l;
     this.high_ballot = h;
-    this.scheduler = s;
+    this.schedule = s;
   }
 
   public boolean getAccepted() {
