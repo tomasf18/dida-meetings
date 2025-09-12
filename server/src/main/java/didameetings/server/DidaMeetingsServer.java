@@ -9,6 +9,11 @@ import didameetings.DidaMeetingsMainServiceGrpc;
 
 public class DidaMeetingsServer {
 
+	/*
+	 * Server state.
+	 * Static means that there is only one instance of this variable for all objects of this class.
+	 * This is, all objects share the same variable.
+	 */
 	static DidaMeetingsServerState server_state;
 
 	/** Server host port. */
@@ -27,8 +32,7 @@ public class DidaMeetingsServer {
 		// Check arguments.
 		if (args.length < 4) {
 			System.err.println("Argument(s) missing!");
-			System.err.printf("Usage: java %s baseport replica-id scheduler max_participants\n",
-					Server.class.getName());
+			System.err.printf("Usage: java %s baseport replica-id scheduler max_participants\n", Server.class.getName());
 			return;
 		}
 
