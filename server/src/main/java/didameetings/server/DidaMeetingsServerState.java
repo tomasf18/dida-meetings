@@ -91,6 +91,11 @@ public class DidaMeetingsServerState {
 		return this.completed_ballot;
 	}
 
+	/**
+	 * Looks through the Paxos log (a list of consensus decisions) and returns the highest ballot number for which a decision has been made.
+	 * Stops and returns if it finds an undecided or null entry.
+	 * In short: Returns the largest ballot number that has been fully decided in the log.
+	 */
 	public int findMaxDecidedBallot() {
 		int ballot = -1;
 		int length = this.paxos_log.length();
@@ -108,20 +113,28 @@ public class DidaMeetingsServerState {
 		return ballot;
 	}
 
+	/**
+	 * Updates the server's record of the latest completed ballot by calling findMaxDecidedBallot().
+	 * It ignores the input ballot and instead calls findMaxDecidedBallot() to get the current highest decided ballot.
+	 * If the new ballot is higher than the previous, updates the record and notifies waiting threads.
+	 * In short: Tracks the most recent ballot for which consensus has been reached and wakes up any waiting processes.
+	 */
 	public synchronized void updateCompletedBallot(int ballot) {
 		// WARNING: THIS ONLY WORKS FOR CONFIGURATIONS WHERE THERE IS NO NEED FOR
 		// STATE-TRANSFER!!!!!
 		// NEEDS TO BE UPDATE FOR THE PROJECT
 
 		ballot = this.findMaxDecidedBallot();
-		if (ballot > this.completed_ballot)
+		if (ballot > this.completed_ballot) {
 			this.completed_ballot = ballot;
+		}
 		this.notifyAll();
 	}
 
 	public synchronized void setCompletedBallot(int ballot) {
-		if (ballot > this.completed_ballot)
+		if (ballot > this.completed_ballot) {
 			this.completed_ballot = ballot;
+		}
 		this.notifyAll();
 	}
 
