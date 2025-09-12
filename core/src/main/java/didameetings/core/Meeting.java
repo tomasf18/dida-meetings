@@ -17,7 +17,6 @@ public class Meeting {
 		this.closed = false;
 		this.without_topic = new Hashtable<Integer, Participant>();
 		this.with_topic = new Hashtable<Integer, Participant>();
-		;
 	}
 
 	public int max() {
@@ -28,41 +27,41 @@ public class Meeting {
 		return this.max;
 	}
 
-	public boolean add(Integer id) {
+	public boolean add(Integer participantId) {
 		Participant p;
 
 		if (this.closed || (this.n_participants >= this.max))
 			return false;
 
-		if (this.without_topic.get(id) != null)
+		if (this.without_topic.get(participantId) != null)
 			return false;
 
-		if (this.with_topic.get(id) != null)
+		if (this.with_topic.get(participantId) != null)
 			return false;
 
-		p = new Participant(id);
-		this.without_topic.put(id, p);
+		p = new Participant(participantId);
+		this.without_topic.put(participantId, p);
 		this.n_participants++;
 		return true;
 	}
 
-	public boolean setTopic(Integer pid, int topic) {
-		Participant p = this.without_topic.get(pid);
+	public boolean setTopic(Integer participantId, int topic) {
+		Participant p = this.without_topic.get(participantId);
 
 		if (p == null)
-			p = this.with_topic.get(pid);
+			p = this.with_topic.get(participantId);
 		if (p == null)
 			return false;
 		else {
 			p.setTopic(topic);
-			this.with_topic.put(pid, p);
-			this.without_topic.remove(pid);
+			this.with_topic.put(participantId, p);
+			this.without_topic.remove(participantId);
 			return true;
 		}
 	}
 
-	public int getTopic(Integer pid) {
-		Participant p = this.with_topic.get(pid);
+	public int getTopic(Integer participantId) {
+		Participant p = this.with_topic.get(participantId);
 
 		if (p == null)
 			return -1;
