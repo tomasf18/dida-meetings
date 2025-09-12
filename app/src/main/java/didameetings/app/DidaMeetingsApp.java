@@ -634,7 +634,7 @@ public class DidaMeetingsApp {
 		// set scheduler
 		this.schedule = args[3].charAt(0);
 		this.scheduler = new ConfigurationScheduler(schedule);
-		this.n_servers = scheduler.allparticipants().size();
+		this.n_servers = scheduler.allParticipants().size();
 
 		// check arguments
 		this.parseArgs(args);

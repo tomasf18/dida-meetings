@@ -34,27 +34,27 @@ public class ConfigurationScheduler {
         return s.acceptors(ballot);
     }
 
-    public List<Integer> acceptorsinrange(int low_ballot, int high_ballot) {
-        return s.acceptorsinrange(low_ballot, high_ballot);
+    public List<Integer> acceptorsInRange(int low_ballot, int high_ballot) {
+        return s.acceptorsInRange(low_ballot, high_ballot);
     }
 
     public boolean isacceptor(int node, int ballot) {
-        return s.isacceptor(node, ballot);
+        return s.isAcceptor(node, ballot);
     }
 
     public Integer leader(int ballot) {
         return s.leader(ballot);
     }
 
-    public List<Integer> allparticipantsinballot(int ballot) {
-        return s.allparticipantsinballot(ballot);
+    public List<Integer> allParticipantsInBallot(int ballot) {
+        return s.allParticipantsInBallot(ballot);
     }
 
-    public List<Integer> allparticipants() {
-        return s.allparticipants();
+    public List<Integer> allParticipants() {
+        return s.allParticipants();
     }
 
-    public Integer quorum(int ballot) {
-        return s.quorum(ballot);
+    public int quorumSize(int ballot) {
+        return s.quorumSize(ballot);
     }
 }

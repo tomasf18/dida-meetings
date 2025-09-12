@@ -8,15 +8,15 @@ public abstract class Schedule {
 
     abstract List<Integer> acceptors(int ballot);
 
-    abstract List<Integer> acceptorsinrange(int low_ballot, int high_ballot);
+    abstract List<Integer> acceptorsInRange(int low_ballot, int high_ballot);
 
-    abstract boolean isacceptor(int node, int ballot);
+    abstract boolean isAcceptor(int node, int ballot);
 
-    abstract List<Integer> allparticipants();
+    abstract List<Integer> allParticipants();
 
-    abstract List<Integer> allparticipantsinballot(int ballot);
+    abstract List<Integer> allParticipantsInBallot(int ballot);
 
-    abstract Integer leader(int ballot);
+    abstract int leader(int ballot);
 
-    abstract Integer quorum(int ballot);
+    abstract int quorumSize(int ballot);
 }

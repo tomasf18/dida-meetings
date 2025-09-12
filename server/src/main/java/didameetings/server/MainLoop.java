@@ -56,7 +56,7 @@ public class MainLoop implements Runnable {
 			int completed_ballot = this.server_state.getCompletedBallot();
 
 			List<Integer> acceptors = this.server_state.scheduler.acceptors(ballot);
-			int quorum = this.server_state.scheduler.quorum(ballot);
+			int quorum = this.server_state.scheduler.quorumSize(ballot);
 			int n_acceptors = acceptors.size();
 
 			if ((ballot > -1) && (request_record != null)
