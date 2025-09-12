@@ -38,10 +38,10 @@ public class ScheduleA extends Schedule {
     public Integer leader(int ballot) {
         int leader = ballot % 3;
 
-        return new Integer(leader);
+        return Integer.valueOf(leader);
     }
 
     public Integer quorum(int ballot) {
-        return new Integer(2);
+        return Integer.valueOf(2);
     }
 }

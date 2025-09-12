@@ -11,89 +11,89 @@ public class MeetingManager {
 		this.closed_meetings = new Hashtable<Integer, Meeting>();
 	}
 
-	public boolean open(Integer mid, int max) {
-		Meeting new_meeting = this.open_meetings.get(mid);
+	public boolean open(Integer meeting_id, int max) {
+		Meeting new_meeting = this.open_meetings.get(meeting_id);
 
 		if (new_meeting != null)
 			return false;
 
-		new_meeting = this.closed_meetings.get(mid);
+		new_meeting = this.closed_meetings.get(meeting_id);
 		if (new_meeting != null)
 			return false;
 
-		new_meeting = new Meeting(mid, max);
-		this.open_meetings.put(mid, new_meeting);
+		new_meeting = new Meeting(meeting_id, max);
+		this.open_meetings.put(meeting_id, new_meeting);
 		return true;
 	}
 
-	public boolean add(Integer mid, Integer pid) {
-		Meeting meeting = this.open_meetings.get(mid);
+	public boolean add(Integer meeting_id, Integer participant_id) {
+		Meeting meeting = this.open_meetings.get(meeting_id);
 
 		if (meeting == null)
 			return false;
 
-		return meeting.add(pid);
+		return meeting.add(participant_id);
 	}
 
-	public boolean setTopic(Integer mid, Integer pid, int topic_id) {
-		Meeting meeting = this.open_meetings.get(mid);
+	public boolean setTopic(Integer meeting_id, Integer participant_id, int topic_id) {
+		Meeting meeting = this.open_meetings.get(meeting_id);
 
 		if (meeting == null)
-			meeting = this.closed_meetings.get(mid);
+			meeting = this.closed_meetings.get(meeting_id);
 
 		if (meeting == null)
 			return false;
 
-		return meeting.setTopic(pid, topic_id);
+		return meeting.setTopic(participant_id, topic_id);
 	}
 
-	public boolean addAndClose(Integer mid, Integer pid) {
-		Meeting meeting = this.open_meetings.get(mid);
+	/* Add a participant and close the meeting if it's full */
+	public boolean addAndClose(Integer meeting_id, Integer participant_id) {
+		Meeting meeting = this.open_meetings.get(meeting_id);
 
 		if (meeting != null) {
-			meeting.add(pid);
+			meeting.add(participant_id);
 			if (meeting.size() == meeting.max()) {
-				meeting.close();
-				this.closed_meetings.put(mid, meeting);
-				this.open_meetings.remove(mid);
+				// Reuse the close logic from the close() method for consistency
+				close(meeting_id);
 			}
 			return true;
 		} else
 			return false;
 	}
 
-	public boolean close(Integer mid) {
-		Meeting meeting = this.closed_meetings.get(mid);
+	public boolean close(Integer meeting_id) {
+		Meeting meeting = this.closed_meetings.get(meeting_id);
 
 		if (meeting != null)
 			return true;
 
-		meeting = this.open_meetings.get(mid);
+		meeting = this.open_meetings.get(meeting_id);
 
 		if (meeting == null)
 			return false;
 
 		meeting.close();
 
-		this.closed_meetings.put(mid, meeting);
-		this.open_meetings.remove(mid);
+		this.closed_meetings.put(meeting_id, meeting);
+		this.open_meetings.remove(meeting_id);
 		return true;
 	}
 
-	public Enumeration<Integer> participantsWithTopic(int mid) {
-		Meeting meeting = this.open_meetings.get(mid);
+	public Enumeration<Integer> participantsWithTopic(int meeting_id) {
+		Meeting meeting = this.open_meetings.get(meeting_id);
 		if (meeting == null)
-			meeting = this.closed_meetings.get(mid);
+			meeting = this.closed_meetings.get(meeting_id);
 		if (meeting == null)
 			return null;
 		else
 			return meeting.participantsWithTopic();
 	}
 
-	public Enumeration<Integer> participantsWithoutTopic(int mid) {
-		Meeting meeting = this.open_meetings.get(mid);
+	public Enumeration<Integer> participantsWithoutTopic(int meeting_id) {
+		Meeting meeting = this.open_meetings.get(meeting_id);
 		if (meeting == null)
-			meeting = this.closed_meetings.get(mid);
+			meeting = this.closed_meetings.get(meeting_id);
 		if (meeting == null)
 			return null;
 		else
@@ -102,8 +102,8 @@ public class MeetingManager {
 
 	public boolean dump() {
 		Enumeration<Integer> ids;
-		Integer mid;
-		Integer pid;
+		Integer meeting_id;
+		Integer participant_id;
 		int topic;
 		Meeting m;
 		Enumeration<Integer> plist;
@@ -112,24 +112,24 @@ public class MeetingManager {
 
 		ids = this.open_meetings.keys();
 		while (ids.hasMoreElements()) {
-			mid = new Integer(ids.nextElement());
-			m = this.open_meetings.get(mid);
+			meeting_id = ids.nextElement();
+			m = this.open_meetings.get(meeting_id);
 
-			System.out.println("\n\t Meeting " + mid);
+			System.out.println("\n\t Meeting " + meeting_id);
 
 			System.out.println("\n\t\t with topic: ");
 			plist = m.participantsWithTopic();
 			while (plist.hasMoreElements()) {
-				pid = new Integer(plist.nextElement());
-				topic = m.getTopic(pid);
-				System.out.println("\n\t\t\t(" + pid + "," + topic + ") ");
+				participant_id = Integer.valueOf(plist.nextElement());
+				topic = m.getTopic(participant_id);
+				System.out.println("\n\t\t\t(" + participant_id + "," + topic + ") ");
 			}
 
 			System.out.println("\n\t\t without topic: ");
 			plist = m.participantsWithoutTopic();
 			while (plist.hasMoreElements()) {
-				pid = new Integer(plist.nextElement());
-				System.out.println("\n\t\t\t(" + pid + ") ");
+				participant_id = Integer.valueOf(plist.nextElement());
+				System.out.println("\n\t\t\t(" + participant_id + ") ");
 			}
 		}
 
@@ -137,24 +137,24 @@ public class MeetingManager {
 
 		ids = this.closed_meetings.keys();
 		while (ids.hasMoreElements()) {
-			mid = new Integer(ids.nextElement());
-			m = this.closed_meetings.get(mid);
+			meeting_id = ids.nextElement();
+			m = this.closed_meetings.get(meeting_id);
 
-			System.out.println("\n\t Meeting " + mid);
+			System.out.println("\n\t Meeting " + meeting_id);
 
 			System.out.println("\n\t\t with topic: ");
 			plist = m.participantsWithTopic();
 			while (plist.hasMoreElements()) {
-				pid = new Integer(plist.nextElement());
-				topic = m.getTopic(pid);
-				System.out.println("\n\t\t\t(" + pid + "," + topic + ") ");
+				participant_id = Integer.valueOf(plist.nextElement());
+				topic = m.getTopic(participant_id);
+				System.out.println("\n\t\t\t(" + participant_id + "," + topic + ") ");
 			}
 
 			System.out.println("\n\t\t without topic: ");
 			plist = m.participantsWithoutTopic();
 			while (plist.hasMoreElements()) {
-				pid = new Integer(plist.nextElement());
-				System.out.println("\n\t\t\t(" + pid + ") ");
+				participant_id = Integer.valueOf(plist.nextElement());
+				System.out.println("\n\t\t\t(" + participant_id + ") ");
 			}
 		}
 

@@ -15,58 +15,63 @@ import io.grpc.ManagedChannelBuilder;
 
 public class DidaMeetingsServerState {
 	int max_participants;
-	MeetingManager meeting_manager;
-	ConfigurationScheduler scheduler;
 	int base_port;
 	int my_id;
-	RequestHistory req_history;
-	PaxosLog paxos_log;
-
 	List<Integer> all_participants;
 	int n_participants;
-	String[] targets;
+	
+	MeetingManager meeting_manager;
+	ConfigurationScheduler scheduler;
+	RequestHistory req_history;
+	PaxosLog paxos_log;
+	
+	String[] targets; // list of "host:port" of all servers (including myself)
 	ManagedChannel[] channels;
 	DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[] async_stubs;
 
+	private int debug_mode;
 	private int current_ballot;
 	private int completed_ballot;
-	private int debug_mode;
 
 	MainLoop main_loop;
 	Thread main_loop_worker;
 
 	public DidaMeetingsServerState(int port, int myself, char schedule, int max) {
-		this.max_participants = max;
 		this.meeting_manager = new MeetingManager();
 		this.scheduler = new ConfigurationScheduler(schedule);
-		this.base_port = port;
-		this.my_id = myself;
-		this.debug_mode = 0;
-		this.current_ballot = 0;
-		this.completed_ballot = -1;
 		this.req_history = new RequestHistory();
 		this.paxos_log = new PaxosLog();
 		this.main_loop = new MainLoop(this);
-
+		
 		// init comms
-		this.all_participants = this.scheduler.allparticipants();
+		this.all_participants = this.scheduler.allparticipants(); // Schedule A = 3; Schedule B = 6
 		this.n_participants = all_participants.size();
+		
+		this.max_participants = max;
+		this.base_port = port;
+		this.my_id = myself;
+		
+		this.debug_mode = 0;
+		this.current_ballot = 0;
+		this.completed_ballot = -1;
 
 		this.targets = new String[this.n_participants];
 		for (int i = 0; i < this.n_participants; i++) {
 			int target_port = this.base_port + all_participants.get(i);
-			this.targets[i] = new String();
-			this.targets[i] = "localhost:" + target_port;
-			System.out.printf("targets[%d] = %s%n", i, targets[i]);
+			this.targets[i] = String.format("localhost:%d", target_port);
+			System.out.printf("targets[%d] = %s%n", i, this.targets[i]);
 		}
 
+		// create channels and stubs for each server
 		this.channels = new ManagedChannel[this.n_participants];
-		for (int i = 0; i < this.n_participants; i++)
+		for (int i = 0; i < this.n_participants; i++) {
 			this.channels[i] = ManagedChannelBuilder.forTarget(this.targets[i]).usePlaintext().build();
+		}
 
 		this.async_stubs = new DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[this.n_participants];
-		for (int i = 0; i < this.n_participants; i++)
+		for (int i = 0; i < this.n_participants; i++) {
 			this.async_stubs[i] = DidaMeetingsPaxosServiceGrpc.newStub(this.channels[i]);
+		}
 
 		// start worker
 		this.main_loop_worker = new Thread(main_loop);
@@ -86,6 +91,11 @@ public class DidaMeetingsServerState {
 		return this.completed_ballot;
 	}
 
+	/**
+	 * Looks through the Paxos log (a list of consensus decisions) and returns the highest ballot number for which a decision has been made.
+	 * Stops and returns if it finds an undecided or null entry.
+	 * In short: Returns the largest ballot number that has been fully decided in the log.
+	 */
 	public int findMaxDecidedBallot() {
 		int ballot = -1;
 		int length = this.paxos_log.length();
@@ -103,20 +113,28 @@ public class DidaMeetingsServerState {
 		return ballot;
 	}
 
+	/**
+	 * Updates the server's record of the latest completed ballot by calling findMaxDecidedBallot().
+	 * It ignores the input ballot and instead calls findMaxDecidedBallot() to get the current highest decided ballot.
+	 * If the new ballot is higher than the previous, updates the record and notifies waiting threads.
+	 * In short: Tracks the most recent ballot for which consensus has been reached and wakes up any waiting processes.
+	 */
 	public synchronized void updateCompletedBallot(int ballot) {
 		// WARNING: THIS ONLY WORKS FOR CONFIGURATIONS WHERE THERE IS NO NEED FOR
 		// STATE-TRANSFER!!!!!
 		// NEEDS TO BE UPDATE FOR THE PROJECT
 
 		ballot = this.findMaxDecidedBallot();
-		if (ballot > this.completed_ballot)
+		if (ballot > this.completed_ballot) {
 			this.completed_ballot = ballot;
+		}
 		this.notifyAll();
 	}
 
 	public synchronized void setCompletedBallot(int ballot) {
-		if (ballot > this.completed_ballot)
+		if (ballot > this.completed_ballot) {
 			this.completed_ballot = ballot;
+		}
 		this.notifyAll();
 	}
 
