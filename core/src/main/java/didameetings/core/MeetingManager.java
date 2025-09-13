@@ -100,66 +100,36 @@ public class MeetingManager {
 			return meeting.participantsWithoutTopic();
 	}
 
-	public boolean dump() {
-		Enumeration<Integer> ids;
-		Integer meeting_id;
-		Integer participant_id;
-		int topic;
-		Meeting m;
-		Enumeration<Integer> plist;
+       public boolean dump() {
+	       dumpMeetings("Open meetings", this.open_meetings);
+	       dumpMeetings("Closed meetings", this.closed_meetings);
+	       System.out.println("\n -----------    done     ----------- \n");
+	       return true;
+       }
 
-		System.out.println("\n ----------- Open meetings ----------- \n");
+       // Helper method to print meetings from a Hashtable
+       private void dumpMeetings(String label, Hashtable<Integer, Meeting> meetings) {
+	       System.out.println("\n ----------- " + label + " ----------- \n");
+	       Enumeration<Integer> ids = meetings.keys();
+	       while (ids.hasMoreElements()) {
+		       Integer meetingId = ids.nextElement();
+		       Meeting m = meetings.get(meetingId);
+		       System.out.println("\n\t Meeting " + meetingId);
 
-		ids = this.open_meetings.keys();
-		while (ids.hasMoreElements()) {
-			meeting_id = ids.nextElement();
-			m = this.open_meetings.get(meeting_id);
+		       System.out.println("\n\t\t with topic: ");
+		       Enumeration<Integer> participantsList = m.participantsWithTopic();
+		       while (participantsList.hasMoreElements()) {
+			       Integer participantId = participantsList.nextElement();
+			       int topic = m.getTopic(participantId);
+			       System.out.println("\n\t\t\t(" + participantId + "," + topic + ") ");
+		       }
 
-			System.out.println("\n\t Meeting " + meeting_id);
-
-			System.out.println("\n\t\t with topic: ");
-			plist = m.participantsWithTopic();
-			while (plist.hasMoreElements()) {
-				participant_id = Integer.valueOf(plist.nextElement());
-				topic = m.getTopic(participant_id);
-				System.out.println("\n\t\t\t(" + participant_id + "," + topic + ") ");
-			}
-
-			System.out.println("\n\t\t without topic: ");
-			plist = m.participantsWithoutTopic();
-			while (plist.hasMoreElements()) {
-				participant_id = Integer.valueOf(plist.nextElement());
-				System.out.println("\n\t\t\t(" + participant_id + ") ");
-			}
-		}
-
-		System.out.println("\n ----------- Closed meetings ----------- \n");
-
-		ids = this.closed_meetings.keys();
-		while (ids.hasMoreElements()) {
-			meeting_id = ids.nextElement();
-			m = this.closed_meetings.get(meeting_id);
-
-			System.out.println("\n\t Meeting " + meeting_id);
-
-			System.out.println("\n\t\t with topic: ");
-			plist = m.participantsWithTopic();
-			while (plist.hasMoreElements()) {
-				participant_id = Integer.valueOf(plist.nextElement());
-				topic = m.getTopic(participant_id);
-				System.out.println("\n\t\t\t(" + participant_id + "," + topic + ") ");
-			}
-
-			System.out.println("\n\t\t without topic: ");
-			plist = m.participantsWithoutTopic();
-			while (plist.hasMoreElements()) {
-				participant_id = Integer.valueOf(plist.nextElement());
-				System.out.println("\n\t\t\t(" + participant_id + ") ");
-			}
-		}
-
-		System.out.println("\n -----------    done     ----------- \n");
-
-		return true;
-	}
+		       System.out.println("\n\t\t without topic: ");
+		       participantsList = m.participantsWithoutTopic();
+		       while (participantsList.hasMoreElements()) {
+			       Integer participantId = participantsList.nextElement();
+			       System.out.println("\n\t\t\t(" + participantId + ") ");
+		       }
+	       }
+       }
 }
