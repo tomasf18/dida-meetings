@@ -42,7 +42,7 @@ public class ConfigurationScheduler {
         return s.isAcceptor(node, ballot);
     }
 
-    public Integer leader(int ballot) {
+    public int leader(int ballot) {
         return s.leader(ballot);
     }
 
