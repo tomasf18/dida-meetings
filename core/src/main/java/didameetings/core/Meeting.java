@@ -1,22 +1,21 @@
 package didameetings.core;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class Meeting {
 	private int id;
 	private int max;
-	private int n_participants;
+	private int nParticipants;
 	private boolean closed;
-	private Hashtable<Integer, Participant> without_topic;
-	private Hashtable<Integer, Participant> with_topic;
+	private Hashtable<Integer, Participant> participants;
 
 	public Meeting(int id, int max) {
 		this.id = id;
 		this.max = max;
-		this.n_participants = 0;
+		this.nParticipants = 0;
 		this.closed = false;
-		this.without_topic = new Hashtable<Integer, Participant>();
-		this.with_topic = new Hashtable<Integer, Participant>();
+		this.participants = new Hashtable<Integer, Participant>();
 	}
 
 	public int max() {
@@ -24,46 +23,40 @@ public class Meeting {
 	}
 
 	public int getId() {
-		return this.max;
+		return this.id;
 	}
 
 	public boolean add(Integer participantId) {
 		Participant p;
 
-		if (this.closed || (this.n_participants >= this.max))
+		if (this.closed || (this.nParticipants >= this.max))
 			return false;
 
-		if (this.without_topic.get(participantId) != null)
+		if (participants.containsKey(participantId)) {
 			return false;
-
-		if (this.with_topic.get(participantId) != null)
-			return false;
+		}
 
 		p = new Participant(participantId);
-		this.without_topic.put(participantId, p);
-		this.n_participants++;
+		this.participants.put(participantId, p);
+		this.nParticipants++;
 		return true;
 	}
 
 	public boolean setTopic(Integer participantId, int topic) {
-		Participant p = this.without_topic.get(participantId);
+		Participant p = this.participants.get(participantId);
 
-		if (p == null)
-			p = this.with_topic.get(participantId);
 		if (p == null)
 			return false;
 		else {
 			p.setTopic(topic);
-			this.with_topic.put(participantId, p);
-			this.without_topic.remove(participantId);
 			return true;
 		}
 	}
 
 	public int getTopic(Integer participantId) {
-		Participant p = this.with_topic.get(participantId);
+		Participant p = this.participants.get(participantId);
 
-		if (p == null)
+		if (p == null || p.getTopic() == -1)
 			return -1;
 		else
 			return p.getTopic();
@@ -78,27 +71,30 @@ public class Meeting {
 	}
 
 	public Participant getParticipant(int id) {
-		Participant p = this.without_topic.get(id);
-
-		if (p == null)
-			p = this.with_topic.get(id);
-
-		return p;
+		return participants.get(id);
 	}
 
 	public Enumeration<Integer> participantsWithTopic() {
-		return this.with_topic.keys();
+		Vector<Integer> withTopic = participants.entrySet().stream()
+				.filter(e -> e.getValue().getTopic() != -1)
+				.map(Map.Entry::getKey)
+				.collect(Collectors.toCollection(Vector::new));
+		return withTopic.elements();
 	}
 
 	public Enumeration<Integer> participantsWithoutTopic() {
-		return this.without_topic.keys();
+		Vector<Integer> withoutTopic = participants.entrySet().stream()
+				.filter(e -> e.getValue().getTopic() == -1)
+				.map(Map.Entry::getKey)
+				.collect(Collectors.toCollection(Vector::new));
+		return withoutTopic.elements();
 	}
 
 	public int numberOfParticipantsWithoutTopic() {
-		return this.without_topic.size();
+		return (int) this.participants.values().stream().filter(p -> p.getTopic() == -1).count();
 	}
 
 	public int size() {
-		return this.n_participants;
+		return this.nParticipants;
 	}
 }
