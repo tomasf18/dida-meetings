@@ -1,7 +1,6 @@
 package didameetings.configs;
 
 import java.util.*;
-import didameetings.configs.Schedule;
 
 public class ScheduleA extends Schedule {
     private List<Integer> allParticipants = Arrays.asList(0, 1, 2);

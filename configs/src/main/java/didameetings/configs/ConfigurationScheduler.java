@@ -1,9 +1,6 @@
 package didameetings.configs;
 
 import java.util.*;
-import didameetings.configs.Schedule;
-import didameetings.configs.ScheduleA;
-import didameetings.configs.ScheduleB;
 
 public class ConfigurationScheduler {
     private Schedule s;
@@ -38,7 +35,7 @@ public class ConfigurationScheduler {
         return s.acceptorsInRange(low_ballot, high_ballot);
     }
 
-    public boolean isacceptor(int node, int ballot) {
+    public boolean isAcceptor(int node, int ballot) {
         return s.isAcceptor(node, ballot);
     }
 
