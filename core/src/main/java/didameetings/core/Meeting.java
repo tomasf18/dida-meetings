@@ -26,7 +26,11 @@ public class Meeting {
 		return this.id;
 	}
 
-	public boolean add(Integer participantId) {
+	public boolean isClosed() {
+		return this.closed;
+	}
+
+	public boolean add(int participantId) {
 		Participant p;
 
 		if (this.closed || (this.nParticipants >= this.max))
@@ -42,7 +46,7 @@ public class Meeting {
 		return true;
 	}
 
-	public boolean setTopic(Integer participantId, int topic) {
+	public boolean setTopic(int participantId, int topic) {
 		Participant p = this.participants.get(participantId);
 
 		if (p == null)
@@ -53,7 +57,7 @@ public class Meeting {
 		}
 	}
 
-	public int getTopic(Integer participantId) {
+	public int getTopic(int participantId) {
 		Participant p = this.participants.get(participantId);
 
 		if (p == null || p.getTopic() == -1)
