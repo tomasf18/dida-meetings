@@ -57,6 +57,20 @@ public class DidaMeetingsServer {
 		// Server threads are running in the background.
 		System.out.println("Server started");
 
+		// Add shutdown hook to gracefully stop the server
+		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+			System.out.println("Shutdown signal received. Stopping server...");
+			if (server != null) {
+				server.shutdown();
+				try {
+					server.awaitTermination();
+				} catch (InterruptedException e) {
+					System.err.println("Server termination interrupted: " + e.getMessage());
+				}
+			}
+			System.out.println("Server stopped.");
+		}));
+
 		// Do not exit the main thread. Wait until server is terminated.
 		server.awaitTermination();
 	}
