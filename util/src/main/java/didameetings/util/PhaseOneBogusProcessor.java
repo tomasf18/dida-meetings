@@ -47,9 +47,9 @@ public class PhaseOneBogusProcessor extends GenericResponseProcessor<DidaMeeting
 
     public synchronized boolean onNext(ArrayList<DidaMeetingsPaxos.PhaseOneReply> all_responses,
             DidaMeetingsPaxos.PhaseOneReply last_response) {
-        this.maxballot = last_response.getMaxballot();
+        this.maxballot = last_response.getMaxBallot();
         this.value = last_response.getValue();
-        this.valballot = last_response.getValballot();
+        this.valballot = last_response.getValBallot();
         return true;
     }
 }

@@ -13,14 +13,14 @@ public class DidaMeetingsMasterServiceImpl extends DidaMeetingsMasterServiceGrpc
 	}
 
 	@Override
-	public void newballot(DidaMeetingsMaster.NewBallotRequest request,
+	public void newBallot(DidaMeetingsMaster.NewBallotRequest request,
 			StreamObserver<DidaMeetingsMaster.NewBallotReply> responseObserver) {
 		System.out.println(request);
 
-		int request_id = request.getReqid();
-		int new_ballot = request.getNewballot();
-		int completed_ballot = request.getCompletedballot();
-		
+		int request_id = request.getReqId();
+		int new_ballot = request.getNewBallot();
+		int completed_ballot = request.getCompletedBallot();
+
 
 		// for debug purposes
 		System.out.println("Current ballot = " + this.server_state.getCurrentBallot() + " new ballot = " + new_ballot
@@ -39,8 +39,8 @@ public class DidaMeetingsMasterServiceImpl extends DidaMeetingsMasterServiceGrpc
 		}
 
 		DidaMeetingsMaster.NewBallotReply.Builder response_builder = DidaMeetingsMaster.NewBallotReply.newBuilder();
-		response_builder.setReqid(request_id);
-		response_builder.setCompletedballot(completed_ballot);
+		response_builder.setReqId(request_id);
+		response_builder.setCompletedBallot(completed_ballot);
 
 		DidaMeetingsMaster.NewBallotReply response = response_builder.build();
 		responseObserver.onNext(response);
@@ -48,21 +48,21 @@ public class DidaMeetingsMasterServiceImpl extends DidaMeetingsMasterServiceGrpc
 	}
 
 	@Override
-	public void setdebug(DidaMeetingsMaster.SetDebugRequest request,
+	public void setDebug(DidaMeetingsMaster.SetDebugRequest request,
 			StreamObserver<DidaMeetingsMaster.SetDebugReply> responseObserver) {
 		// for debug purposes
 		System.out.println(request);
 
 		boolean response_value = true;
 
-		int request_id = request.getReqid();
+		int request_id = request.getReqId();
 		this.server_state.setDebugMode(request.getMode());
 
 		// for debug purposes
 		System.out.println("Setting debug mode to = " + this.server_state.getDebugMode());
 
 		DidaMeetingsMaster.SetDebugReply.Builder response_builder = DidaMeetingsMaster.SetDebugReply.newBuilder();
-		response_builder.setReqid(request_id);
+		response_builder.setReqId(request_id);
 		response_builder.setAck(response_value);
 
 		DidaMeetingsMaster.SetDebugReply response = response_builder.build();

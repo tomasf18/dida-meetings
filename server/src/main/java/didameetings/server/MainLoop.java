@@ -74,7 +74,7 @@ public class MainLoop implements Runnable {
 				DidaMeetingsPaxos.PhaseOneRequest.Builder phase_one_request_builder = DidaMeetingsPaxos.PhaseOneRequest
 						.newBuilder();
 				phase_one_request_builder.setInstance(entry_number);
-				phase_one_request_builder.setRequestballot(ballot);
+				phase_one_request_builder.setRequestBallot(ballot);
 
 				DidaMeetingsPaxos.PhaseOneRequest phase_one_request = phase_one_request_builder.build();
 				System.out.println("Going to send phase 1" + phase_one_request);
@@ -95,7 +95,7 @@ public class MainLoop implements Runnable {
 				for (int i = 0; i < n_acceptors; i++) {
 					CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply> phase_one_observer = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply>(
 							phase_one_collector);
-					this.server_state.async_stubs[acceptors.get(i)].phaseone(phase_one_request, phase_one_observer);
+					this.server_state.async_stubs[acceptors.get(i)].phaseOne(phase_one_request, phase_one_observer);
 				}
 
 				phase_one_collector.waitUntilDone();
@@ -118,7 +118,7 @@ public class MainLoop implements Runnable {
 					DidaMeetingsPaxos.PhaseTwoRequest.Builder phase_two_request = DidaMeetingsPaxos.PhaseTwoRequest
 							.newBuilder();
 					phase_two_request.setInstance(entry_number);
-					phase_two_request.setRequestballot(ballot);
+					phase_two_request.setRequestBallot(ballot);
 					phase_two_request.setValue(phase_two_value);
 
 					PhaseTwoResponseProcessor phase_two_processor = new PhaseTwoResponseProcessor(quorum);
@@ -130,7 +130,7 @@ public class MainLoop implements Runnable {
 					for (int i = 0; i < n_acceptors; i++) {
 						CollectorStreamObserver<DidaMeetingsPaxos.PhaseTwoReply> phase_two_observer = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseTwoReply>(
 								phase_two_collector);
-						this.server_state.async_stubs[acceptors.get(i)].phasetwo(phase_two_request.build(),
+						this.server_state.async_stubs[acceptors.get(i)].phaseTwo(phase_two_request.build(),
 								phase_two_observer);
 					}
 

@@ -31,8 +31,8 @@ public class PhaseTwoResponseProcessor extends GenericResponseProcessor<DidaMeet
 		this.responses++;
 		if (last_response.getAccepted() == false) {
 			this.accepted = false;
-			if (last_response.getMaxballot() > this.maxballot)
-				this.maxballot = last_response.getMaxballot();
+			if (last_response.getMaxBallot() > this.maxballot)
+				this.maxballot = last_response.getMaxBallot();
 			return true;
 		} else if (responses >= quorum)
 			return true;

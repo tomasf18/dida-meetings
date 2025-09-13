@@ -130,10 +130,10 @@ public class Console {
 										newballot_responses, 1);
 								CollectorStreamObserver<DidaMeetingsMaster.NewBallotReply> newballot_observer = new CollectorStreamObserver<DidaMeetingsMaster.NewBallotReply>(
 										newballot_collector);
-								newballot_request.setReqid(reqid);
-								newballot_request.setNewballot(ballot_number);
-								newballot_request.setCompletedballot(this.ballot_completed);
-								console_async_stubs[replica].newballot(newballot_request.build(), newballot_observer);
+								newballot_request.setReqId(reqid);
+								newballot_request.setNewBallot(ballot_number);
+								newballot_request.setCompletedBallot(this.ballot_completed);
+								console_async_stubs[replica].newBallot(newballot_request.build(), newballot_observer);
 
 								// collect the result in background
 								new Thread(new Runnable() {
@@ -144,7 +144,7 @@ public class Console {
 													.iterator();
 											DidaMeetingsMaster.NewBallotReply newballot_reply = newballot_iterator
 													.next();
-											int completed = newballot_reply.getCompletedballot();
+											int completed = newballot_reply.getCompletedBallot();
 											System.out.println("reply received to new ballot request for ballot = "
 													+ ballot_number + " with completed = " + completed);
 											setBallotCompleted(completed);
@@ -178,9 +178,9 @@ public class Console {
 									setdebug_responses, 1);
 							CollectorStreamObserver<DidaMeetingsMaster.SetDebugReply> setdebug_observer = new CollectorStreamObserver<DidaMeetingsMaster.SetDebugReply>(
 									setdebug_collector);
-							setdebug_request.setReqid(reqid);
+							setdebug_request.setReqId(reqid);
 							setdebug_request.setMode(mode);
-							console_async_stubs[replica].setdebug(setdebug_request.build(), setdebug_observer);
+							console_async_stubs[replica].setDebug(setdebug_request.build(), setdebug_observer);
 							setdebug_collector.waitForQuorum(1);
 							if (setdebug_responses.size() >= 1) {
 								Iterator<DidaMeetingsMaster.SetDebugReply> setdebug_iterator = setdebug_responses

@@ -23,12 +23,12 @@ public class DidaMeetingsPaxosServiceImpl extends DidaMeetingsPaxosServiceGrpc.D
 	}
 
 	@Override
-	public void phaseone(DidaMeetingsPaxos.PhaseOneRequest request,
+	public void phaseOne(DidaMeetingsPaxos.PhaseOneRequest request,
 			StreamObserver<DidaMeetingsPaxos.PhaseOneReply> responseObserver) {
 		// System.out.println("Receive phase1 request: \n" + request);
 
 		int instance = request.getInstance();
-		int ballot = request.getRequestballot();
+		int ballot = request.getRequestBallot();
 		PaxosInstance entry = this.server_state.paxos_log.testAndSetEntry(instance, ballot);
 		boolean accepted = false;
 		int value = entry.command_id;
@@ -49,12 +49,12 @@ public class DidaMeetingsPaxosServiceImpl extends DidaMeetingsPaxosServiceGrpc.D
 
 		DidaMeetingsPaxos.PhaseOneReply.Builder response_builder = DidaMeetingsPaxos.PhaseOneReply.newBuilder();
 		response_builder.setInstance(instance);
-		response_builder.setServerid(this.server_state.my_id);
-		response_builder.setRequestballot(ballot);
+		response_builder.setServerId(this.server_state.my_id);
+		response_builder.setRequestBallot(ballot);
 		response_builder.setAccepted(accepted);
 		response_builder.setValue(value);
-		response_builder.setValballot(valballot);
-		response_builder.setMaxballot(maxballot);
+		response_builder.setValBallot(valballot);
+		response_builder.setMaxBallot(maxballot);
 
 		DidaMeetingsPaxos.PhaseOneReply response = response_builder.build();
 
@@ -65,12 +65,12 @@ public class DidaMeetingsPaxosServiceImpl extends DidaMeetingsPaxosServiceGrpc.D
 	}
 
 	@Override
-	public void phasetwo(DidaMeetingsPaxos.PhaseTwoRequest request,
+	public void phaseTwo(DidaMeetingsPaxos.PhaseTwoRequest request,
 			StreamObserver<DidaMeetingsPaxos.PhaseTwoReply> responseObserver) {
 		// System.out.println ("Receive phase two request: \n" + request);
 
 		int instance = request.getInstance();
-		int ballot = request.getRequestballot();
+		int ballot = request.getRequestBallot();
 		int value = request.getValue();
 		PaxosInstance entry = this.server_state.paxos_log.testAndSetEntry(instance);
 		boolean accepted = false;
@@ -87,9 +87,9 @@ public class DidaMeetingsPaxosServiceImpl extends DidaMeetingsPaxosServiceGrpc.D
 		DidaMeetingsPaxos.PhaseTwoReply.Builder response_builder = DidaMeetingsPaxos.PhaseTwoReply.newBuilder();
 		response_builder.setAccepted(accepted);
 		response_builder.setInstance(instance);
-		response_builder.setServerid(this.server_state.my_id);
-		response_builder.setRequestballot(ballot);
-		response_builder.setMaxballot(maxballot);
+		response_builder.setServerId(this.server_state.my_id);
+		response_builder.setRequestBallot(ballot);
+		response_builder.setMaxBallot(maxballot);
 
 		DidaMeetingsPaxos.PhaseTwoReply response = response_builder.build();
 

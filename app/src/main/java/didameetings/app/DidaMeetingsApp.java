@@ -71,8 +71,8 @@ public class DidaMeetingsApp {
 		// System.out.println("Meeting id " + mid);
 
 		DidaMeetingsMain.OpenRequest.Builder open_request = DidaMeetingsMain.OpenRequest.newBuilder();
-		open_request.setReqid(reqid);
-		open_request.setMeetingid(mid);
+		open_request.setReqId(reqid);
+		open_request.setMeetingId(mid);
 
 		ArrayList<DidaMeetingsMain.OpenReply> open_responses = new ArrayList<DidaMeetingsMain.OpenReply>();
 		GenericResponseCollector<DidaMeetingsMain.OpenReply> open_collector = new GenericResponseCollector<DidaMeetingsMain.OpenReply>(
@@ -108,9 +108,9 @@ public class DidaMeetingsApp {
 		// System.out.println("Meeting id " + mid + " participant id " + pid);
 
 		DidaMeetingsMain.AddRequest.Builder add_request = DidaMeetingsMain.AddRequest.newBuilder();
-		add_request.setReqid(reqid);
-		add_request.setMeetingid(mid);
-		add_request.setParticipantid(pid);
+		add_request.setReqId(reqid);
+		add_request.setMeetingId(mid);
+		add_request.setParticipantId(pid);
 
 		ArrayList<DidaMeetingsMain.AddReply> add_responses = new ArrayList<DidaMeetingsMain.AddReply>();
 		GenericResponseCollector<DidaMeetingsMain.AddReply> add_collector = new GenericResponseCollector<DidaMeetingsMain.AddReply>(
@@ -146,10 +146,10 @@ public class DidaMeetingsApp {
 		// System.out.println("Meeting id " + mid);
 
 		DidaMeetingsMain.TopicRequest.Builder topic_request = DidaMeetingsMain.TopicRequest.newBuilder();
-		topic_request.setReqid(reqid);
-		topic_request.setMeetingid(mid);
-		topic_request.setParticipantid(pid);
-		topic_request.setTopicid(topic);
+		topic_request.setReqId(reqid);
+		topic_request.setMeetingId(mid);
+		topic_request.setParticipantId(pid);
+		topic_request.setTopicId(topic);
 
 		ArrayList<DidaMeetingsMain.TopicReply> topic_responses = new ArrayList<DidaMeetingsMain.TopicReply>();
 		GenericResponseCollector<DidaMeetingsMain.TopicReply> topic_collector = new GenericResponseCollector<DidaMeetingsMain.TopicReply>(
@@ -186,8 +186,8 @@ public class DidaMeetingsApp {
 		// System.out.println("Meeting id " + mid);
 
 		DidaMeetingsMain.CloseRequest.Builder close_request = DidaMeetingsMain.CloseRequest.newBuilder();
-		close_request.setReqid(reqid);
-		close_request.setMeetingid(mid);
+		close_request.setReqId(reqid);
+		close_request.setMeetingId(mid);
 
 		ArrayList<DidaMeetingsMain.CloseReply> close_responses = new ArrayList<DidaMeetingsMain.CloseReply>();
 		GenericResponseCollector<DidaMeetingsMain.CloseReply> close_collector = new GenericResponseCollector<DidaMeetingsMain.CloseReply>(
@@ -222,7 +222,7 @@ public class DidaMeetingsApp {
 		// System.out.println("Reqid " + reqid);
 
 		DidaMeetingsMain.DumpRequest.Builder dump_request = DidaMeetingsMain.DumpRequest.newBuilder();
-		dump_request.setReqid(reqid);
+		dump_request.setReqId(reqid);
 
 		ArrayList<DidaMeetingsMain.DumpReply> dump_responses = new ArrayList<DidaMeetingsMain.DumpReply>();
 		GenericResponseCollector<DidaMeetingsMain.DumpReply> dump_collector = new GenericResponseCollector<DidaMeetingsMain.DumpReply>(
