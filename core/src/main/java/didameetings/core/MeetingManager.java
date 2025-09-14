@@ -68,13 +68,13 @@ public class MeetingManager {
 		}
 	}
 
-	public Enumeration<Integer> participantsWithTopic(int meetingId) {
+	public Iterator<Integer> participantsWithTopic(int meetingId) {
 		Meeting meeting = this.meetings.get(meetingId);
 
 		return meeting == null ? null : meeting.participantsWithTopic();
 	}
 
-	public Enumeration<Integer> participantsWithoutTopic(int meetingId) {
+	public Iterator<Integer> participantsWithoutTopic(int meetingId) {
 		Meeting meeting = this.meetings.get(meetingId);
 
 		return meeting == null ? null : meeting.participantsWithoutTopic();
@@ -109,17 +109,17 @@ public class MeetingManager {
 			System.out.println("\n\t Meeting " + meetingId);
 
 			System.out.println("\n\t\t with topic: ");
-			Enumeration<Integer> plist = m.participantsWithTopic();
-			while (plist.hasMoreElements()) {
-				int participantId = plist.nextElement();
+			Iterator<Integer> plist = m.participantsWithTopic();
+			while (plist.hasNext()) {
+				int participantId = plist.next();
 				int topic = m.getTopic(participantId);
 				System.out.println("\n\t\t\t(" + participantId + "," + topic + ") ");
 			}
 
 			System.out.println("\n\t\t without topic: ");
 			plist = m.participantsWithoutTopic();
-			while (plist.hasMoreElements()) {
-				int participantId = plist.nextElement();
+			while (plist.hasNext()) {
+				int participantId = plist.next();
 				System.out.println("\n\t\t\t(" + participantId + ") ");
 			}
 		}

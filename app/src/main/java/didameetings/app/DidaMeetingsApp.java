@@ -321,13 +321,13 @@ public class DidaMeetingsApp {
 						meeting = this.closed_meetings.get(mid);
 					}
 					if (meeting != null) {
-						Enumeration<Integer> participants = meeting.participantsWithoutTopic();
+						Iterator<Integer> participants = meeting.participantsWithoutTopic();
 						int n_candidates = meeting.numberOfParticipantsWithoutTopic();
 						if (n_candidates > 0) {
 							int selection = rnd.nextInt(n_candidates);
 							int pid = 0;
-							while (participants.hasMoreElements() && (selection >= 0)) {
-								pid = participants.nextElement();
+							while (participants.hasNext() && (selection >= 0)) {
+								pid = participants.next();
 								selection--;
 							}
 							int topic = rnd.nextInt(this.topic_range);

@@ -78,20 +78,18 @@ public class Meeting {
 		return participants.get(id);
 	}
 
-	public Enumeration<Integer> participantsWithTopic() {
-		Vector<Integer> withTopic = participants.entrySet().stream()
+	public Iterator<Integer> participantsWithTopic() {
+		return participants.entrySet().stream()
 				.filter(e -> e.getValue().getTopic() != -1)
 				.map(Map.Entry::getKey)
-				.collect(Collectors.toCollection(Vector::new));
-		return withTopic.elements();
+				.iterator();
 	}
 
-	public Enumeration<Integer> participantsWithoutTopic() {
-		Vector<Integer> withoutTopic = participants.entrySet().stream()
+	public Iterator<Integer> participantsWithoutTopic() {
+		return participants.entrySet().stream()
 				.filter(e -> e.getValue().getTopic() == -1)
 				.map(Map.Entry::getKey)
-				.collect(Collectors.toCollection(Vector::new));
-		return withoutTopic.elements();
+				.iterator();
 	}
 
 	public int numberOfParticipantsWithoutTopic() {
