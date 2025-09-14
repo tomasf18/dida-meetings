@@ -21,7 +21,7 @@ public class GrpcClientManager {
     this.asyncStubs = new DidaMeetingsMainServiceStub[numberOfServers];
 
     this.targets = IntStream.range(0, numberOfServers)
-        .mapToObj(i -> host + ":" + +(basePort + i))
+        .mapToObj(i -> host + ":" + (basePort + i))
         .toArray(String[]::new);
   }
 
@@ -49,9 +49,5 @@ public class GrpcClientManager {
     }
 
     invoker.invoke(this.asyncStubs[target], request, observer);
-  }
-
-  public DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] getAsyncStubs() {
-    return asyncStubs;
   }
 }
