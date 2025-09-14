@@ -64,7 +64,7 @@ public class Console {
 
 		schedule = args[2].charAt(0);
 		scheduler = new ConfigurationScheduler(schedule);
-		n_servers = scheduler.allparticipants().size();
+		n_servers = scheduler.allParticipants().size();
 
 		String[] targets = new String[n_servers];
 		for (int i = 0; i < n_servers; i++) {
