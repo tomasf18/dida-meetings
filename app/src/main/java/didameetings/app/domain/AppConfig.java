@@ -26,7 +26,7 @@ public class AppConfig {
     private String host;
     private int port;
     private int numberOfServers;
-    private Schedule schedule;
+    private final Schedule schedule;
 
     // Client config
     private int clientId;
@@ -63,7 +63,7 @@ public class AppConfig {
         return AppConfigHolder.INSTANCE;
     }
 
-    public boolean parseArgs(String[] args, CommandProcessor<ClientContext> commandProcessor, ClientContext ctx) {
+    public void parseArgs(String[] args, CommandProcessor<ClientContext> commandProcessor, ClientContext ctx) {
         this.args = args;
 
         // print arguments
@@ -74,7 +74,7 @@ public class AppConfig {
 
         if (args.length < ARGS_LENGTH) {
             printUsage();
-            return false;
+            return;
         }
 
         // Parse mandatory client arguments
@@ -88,7 +88,7 @@ public class AppConfig {
 
         // print parameters
         printParameters();
-        return true;
+        return;
     }
 
     private void parseHostArg() {
@@ -123,7 +123,7 @@ public class AppConfig {
             throw new IllegalArgumentException("Invalid schedule option!");
         }
 
-        this.numberOfServers = s.allparticipants().size();
+        this.numberOfServers = s.allParticipants().size();
     }
 
     private void parseOptionalArgs(CommandProcessor<ClientContext> commandProcessor, ClientContext ctx) {
@@ -143,12 +143,11 @@ public class AppConfig {
     private void printUsage() {
         System.out.println("Usage: <clientId> <host> <port> <schedule> [options]");
         System.out.println("Options:");
-        System.out.println("  --mrange <meetingrange>");
-        System.out.println("  --prange <participantrange>");
-        System.out.println("  --trange <topicrange>");
-        System.out.println("  --lenght <looplenght>");
-        System.out.println("  --sleep <sleeprange>");
-        System.out.println("  -i (interactive mode)");
+        System.out.println("  --mrange=<meetingrange>");
+        System.out.println("  --prange=<participantrange>");
+        System.out.println("  --trange=<topicrange>");
+        System.out.println("  --random-mode=<iterations> (If this option is added, interactive mode is disabled)");
+        System.out.println("  --sleep=<sleeprange>");
         System.out.println("  --help");
     }
 
@@ -163,7 +162,7 @@ public class AppConfig {
         System.out.println("Participant Range: " + this.participantIdsRangeForRandomLoopCommands);
         System.out.println("Topic Range: " + this.topicIdsRangeForRandomLoopCommands);
         System.out.println("Max Sleep Seconds: " + this.maxSleepSeconds);
-        System.out.println("Num Iterations: " + this.numIterations);
+        System.out.println("Random Mode Iterations: " + this.numIterations);
         System.out.println("Interactive Mode: " + this.interactiveMode);
         System.out.println("==========================================");
     }

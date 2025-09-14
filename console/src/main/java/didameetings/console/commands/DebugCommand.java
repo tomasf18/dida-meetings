@@ -26,10 +26,10 @@ public class DebugCommand implements Command<ConsoleContext> {
       String mode = args[1].toLowerCase();
 
       switch (mode) {
-        case "freeze" -> freeze(ctx, replica);
-        case "unfreeze" -> unFreeze(ctx, replica);
-        case "slow-mode-on" -> slowModeOn(ctx, replica);
-        case "slow-mode-off" -> slowModeOff(ctx, replica);
+        case "freeze" -> freeze(ctx, replica, true);
+        case "unfreeze" -> freeze(ctx, replica, false);
+        case "slow-mode-on" -> slowMode(ctx, replica, true);
+        case "slow-mode-off" -> slowMode(ctx, replica, false);
         case "crash" -> crash(ctx, replica);
         default -> throw new IllegalArgumentException("Invalid debug mode provided");
       }
@@ -38,19 +38,11 @@ public class DebugCommand implements Command<ConsoleContext> {
     }
   }
 
-  private void freeze(ConsoleContext ctx, int replica) {
+  private void freeze(ConsoleContext ctx, int replica, boolean freeze) {
     // TODO
   }
 
-  private void unFreeze(ConsoleContext ctx, int replica) {
-    // TODO
-  }
-
-  private void slowModeOn(ConsoleContext ctx, int replica) {
-    // TODO
-  }
-
-  private void slowModeOff(ConsoleContext ctx, int replica) {
+  private void slowMode(ConsoleContext ctx, int replica, boolean on) {
     // TODO
   }
 

@@ -3,9 +3,9 @@ package didameetings.configs;
 import java.util.*;
 
 public class ScheduleA implements Schedule {
-    private List<Integer> all_participants = Arrays.asList(0, 1, 2);
-    private List<Integer> all_learners = Arrays.asList(0, 1, 2);
-    private List<Integer> all_acceptors = Arrays.asList(0, 1, 2);
+    private final List<Integer> allParticipants = Arrays.asList(0, 1, 2);
+    private final List<Integer> allLearners = Arrays.asList(0, 1, 2);
+    private final List<Integer> allAcceptors = Arrays.asList(0, 1, 2);
 
     public ScheduleA() {
     }
@@ -38,11 +38,7 @@ public class ScheduleA implements Schedule {
         return this.allParticipants;
     }
 
-    public int leader(int ballot) {
-        int leader = ballot % 3;
-
-        return leader;
-    }
+    public int leader(int ballot) { return ballot % 3; }
 
     public int quorumSize(int ballot) {
         return 2;

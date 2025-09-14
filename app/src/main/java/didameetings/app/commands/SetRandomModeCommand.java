@@ -12,5 +12,12 @@ public class SetRandomModeCommand implements Command<ClientContext> {
     @Override
     public void execute(ClientContext ctx, String[] args) {
         ctx.setInteractiveMode(false);
+
+        try {
+            int numIterations = Integer.parseInt(args[1]);
+            ctx.getAppConfig().setNumIterations(numIterations);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("numIterations must be an integer");
+        }
     }
 }

@@ -66,7 +66,7 @@ public class ConsoleContext {
       throw new IllegalArgumentException("Invalid schedule option!");
     }
 
-    this.numberOfServers = s.allparticipants().size();
+    this.numberOfServers = s.allParticipants().size();
   }
 
   public int getNextRequestId() {
@@ -87,6 +87,7 @@ public class ConsoleContext {
   }
 
   public void setCompletedBallot(int completedBallot) {
+    this.completedBallot = completedBallot;
   }
 
   public ConsoleService getService() {

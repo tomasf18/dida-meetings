@@ -2,7 +2,6 @@ package didameetings.server;
 
 import java.util.*;
 
-import didameetings.DidaMeetingsMain;
 import didameetings.DidaMeetingsPaxos;
 import didameetings.DidaMeetingsPaxosServiceGrpc;
 
@@ -12,10 +11,7 @@ import didameetings.util.PhaseOneBogusProcessor;
 // import didameetings.util.PhaseOneResponseProcessor;
 import didameetings.util.PhaseTwoResponseProcessor;
 
-import didameetings.configs.ConfigurationScheduler;
-
 import io.grpc.ManagedChannel;
-import io.grpc.ManagedChannelBuilder;
 
 public class MainLoop implements Runnable {
 	DidaMeetingsServerState server_state;
@@ -56,7 +52,7 @@ public class MainLoop implements Runnable {
 			int completed_ballot = this.server_state.getCompletedBallot();
 
 			List<Integer> acceptors = this.server_state.schedule.acceptors(ballot);
-			int quorum = this.server_state.schedule.quorum(ballot);
+			int quorum = this.server_state.schedule.quorumSize(ballot);
 			int n_acceptors = acceptors.size();
 
 			if ((ballot > -1) && (request_record != null)

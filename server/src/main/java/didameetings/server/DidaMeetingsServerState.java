@@ -39,7 +39,7 @@ public class DidaMeetingsServerState {
     this.main_loop = new MainLoop(this);
 
     // init comms
-    this.all_participants = this.schedule.allparticipants(); // Schedule A = 3; Schedule B = 6
+    this.all_participants = this.schedule.allParticipants(); // Schedule A = 3; Schedule B = 6
     this.n_participants = all_participants.size();
 
     this.max_participants = max;

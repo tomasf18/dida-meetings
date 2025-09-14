@@ -74,4 +74,8 @@ public class ClientContext {
     public void showMeetings() {
         this.clientMeetingManager.show();
     }
+
+    public AppConfig getAppConfig() {
+        return appConfig;
+    }
 }

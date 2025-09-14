@@ -55,9 +55,11 @@ public class NewBallotCommand implements Command<ConsoleContext> {
 
     service.call(replica, request, DidaMeetingsMasterServiceStub::newBallot, observer);
 
-    collector.waitUntilDone();
+    new Thread(() -> {
+      collector.waitUntilDone();
 
-    NewBallotReply reply = collector.getCollectedResponses().getFirst();
-    ctx.setCompletedBallot(reply.getCompletedBallot());
+      NewBallotReply reply = collector.getCollectedResponses().getFirst();
+      ctx.setCompletedBallot(reply.getCompletedBallot());
+    });
   }
 }
