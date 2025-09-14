@@ -36,10 +36,10 @@ public class DidaMeetingsServer {
 			return;
 		}
 
-		int base_port = Integer.valueOf(args[0]);
-		int my_id = Integer.valueOf(args[1]);
+		int base_port = Integer.parseInt(args[0]);
+		int my_id = Integer.parseInt(args[1]);
 		char scheduler = args[2].charAt(0);
-		int max = Integer.valueOf(args[3]);
+		int max = Integer.parseInt(args[3]);
 
 		server_state = new DidaMeetingsServerState(base_port, my_id, scheduler, max);
 

@@ -1,7 +1,6 @@
 package didameetings.configs;
 
 import java.util.*;
-import didameetings.configs.Schedule;
 
 public class ScheduleA implements Schedule {
     private List<Integer> all_participants = Arrays.asList(0, 1, 2);
@@ -16,36 +15,36 @@ public class ScheduleA implements Schedule {
     }
 
     public List<Integer> learners(int ballot) {
-        return this.all_learners;
+        return this.allLearners;
     }
 
     public List<Integer> acceptors(int ballot) {
-        return this.all_acceptors;
+        return this.allAcceptors;
     }
 
-    public boolean isacceptor(int node, int ballot) {
-        return this.all_acceptors.contains(node);
+    public boolean isAcceptor(int node, int ballot) {
+        return this.allAcceptors.contains(node);
     }
 
-    public List<Integer> acceptorsinrange(int low_ballot, int high_ballot) {
-        return this.all_acceptors;
+    public List<Integer> acceptorsInRange(int low_ballot, int high_ballot) {
+        return this.allAcceptors;
     }
 
-    public List<Integer> allparticipantsinballot(int ballot) {
-        return this.all_participants;
+    public List<Integer> allParticipantsInBallot(int ballot) {
+        return this.allParticipants;
     }
 
-    public List<Integer> allparticipants() {
-        return this.all_participants;
+    public List<Integer> allParticipants() {
+        return this.allParticipants;
     }
 
-    public Integer leader(int ballot) {
+    public int leader(int ballot) {
         int leader = ballot % 3;
 
-        return Integer.valueOf(leader);
+        return leader;
     }
 
-    public Integer quorum(int ballot) {
-        return Integer.valueOf(2);
+    public int quorumSize(int ballot) {
+        return 2;
     }
 }

@@ -1,7 +1,5 @@
 package didameetings.core;
 
-import java.util.*;
-
 public class Participant {
     private int id;
     private int topic;

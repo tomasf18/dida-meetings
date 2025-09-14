@@ -1,23 +1,26 @@
 package didameetings.server;
 
 public class RequestRecord {
-    private int requestid;
+    private int requestId;
     private DidaMeetingsCommand request;
-    private boolean response_available;
-    private boolean response_value;
+    private boolean responseAvailable;
+    private boolean responseValue;
+    private boolean pending;
 
     public RequestRecord(int id) {
-        this.requestid = id;
+        this.requestId = id;
         this.request = null;
-        this.response_available = false;
-        this.response_value = false;
+        this.responseAvailable = false;
+        this.responseValue = false;
+        this.pending = true;
     }
 
     public RequestRecord(int id, DidaMeetingsCommand requestCommand) {
-        this.requestid = id;
+        this.requestId = id;
         this.request = requestCommand;
-        this.response_available = false;
-        this.response_value = false;
+        this.responseAvailable = false;
+        this.responseValue = false;
+        this.pending = true;
     }
 
     // Getter and Setter methods for all fields
@@ -26,7 +29,7 @@ public class RequestRecord {
     }
 
     public int getId() {
-        return this.requestid;
+        return this.requestId;
     }
 
     public void setRequest(DidaMeetingsCommand requestCommand) {
@@ -34,39 +37,47 @@ public class RequestRecord {
     }
 
     public boolean getResponseValue() {
-        return this.response_value;
+        return this.responseValue;
+    }
+
+    public boolean isPending() {
+        return this.pending;
+    }
+
+    public void setPendingStatus(boolean pending) {
+        this.pending = pending;
     }
 
     /**
      * Sets the response value and marks the response as available.
      * <p>
-     * This method is synchronized to ensure thread safety. It updates the {@code response_value}
-     * and sets {@code response_available} to {@code true}, then notifies all waiting threads.
+     * This method is synchronized to ensure thread safety. It updates the {@code responseValue}
+     * and sets {@code responseAvailable} to {@code true}, then notifies all waiting threads.
      *
      * @param resp the response value to set.
      */
     public synchronized void setResponse(boolean resp) {
-        this.response_value = resp;
-        this.response_available = true;
+        this.responseValue = resp;
+        this.responseAvailable = true;
         this.notifyAll();
     }
 
     /**
      * Waits for a response to become available.
      * <p>
-     * This method blocks the calling thread until {@code response_available} is set to {@code true}.
+     * This method blocks the calling thread until {@code responseAvailable} is set to {@code true}.
      * It uses the object's monitor to wait and is synchronized to ensure thread safety.
      * If the thread is interrupted while waiting, the interruption is ignored.
      *
-     * @return the value of {@code response_value} once a response is available.
+     * @return the value of {@code responseValue} once a response is available.
      */
     public synchronized boolean waitForResponse() {
-        while (this.response_available == false) {
+        while (this.responseAvailable == false) {
             try {
                 wait();
             } catch (InterruptedException e) {
             }
         }
-        return this.response_value;
+        return this.responseValue;
     }
 }

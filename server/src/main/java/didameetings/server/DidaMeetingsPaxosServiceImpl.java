@@ -154,7 +154,7 @@ public class DidaMeetingsPaxosServiceImpl extends DidaMeetingsPaxosServiceGrpc.D
 				entry.n_accepts++;
 				System.out
 						.println("Paxos learner for instance " + instance + " : number of accepts " + entry.n_accepts);
-				if (entry.n_accepts >= this.server_state.schedule.quorum(ballot)) {
+				if (entry.n_accepts >= this.server_state.scheduler.quorumSize(ballot)) {
 					System.out.println("Paxos learner: waking up the main loop");
 					this.server_state.updateCompletedBallot(ballot);
 					entry.decided = true;
