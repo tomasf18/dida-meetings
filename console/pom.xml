@@ -20,7 +20,7 @@
         <version.maven-compiler-plugin>3.8.1</version.maven-compiler-plugin>
         <version.exec-maven-plugin>3.0.0</version.exec-maven-plugin>
 
-        <mainclass>didameetings.console.Console</mainclass>
+        <mainclass>didameetings.console.DidaMeetingsConsole</mainclass>
         <server.host>localhost</server.host>
         <server.port>2000</server.port>
     </properties>
