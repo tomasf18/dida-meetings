@@ -85,8 +85,7 @@ public class MainLoop implements Runnable {
 						low_ballot, high_ballot);
 
 				ArrayList<DidaMeetingsPaxos.PhaseOneReply> phase_one_responses = new ArrayList<DidaMeetingsPaxos.PhaseOneReply>();
-				GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply> phase_one_collector = new GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply>(
-						phase_one_responses, n_acceptors, phase_one_processor);
+				GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply> phase_one_collector = new GenericResponseCollector<>(n_acceptors, phase_one_processor);
 
 				for (int i = 0; i < n_acceptors; i++) {
 					CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply> phase_one_observer = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply>(
@@ -121,8 +120,7 @@ public class MainLoop implements Runnable {
 
 					System.out.println("Calling peers with phase_two_request = " + phase_two_request);
 					ArrayList<DidaMeetingsPaxos.PhaseTwoReply> phase_two_responses = new ArrayList<DidaMeetingsPaxos.PhaseTwoReply>();
-					GenericResponseCollector<DidaMeetingsPaxos.PhaseTwoReply> phase_two_collector = new GenericResponseCollector<DidaMeetingsPaxos.PhaseTwoReply>(
-							phase_two_responses, n_acceptors, phase_two_processor);
+					GenericResponseCollector<DidaMeetingsPaxos.PhaseTwoReply> phase_two_collector = new GenericResponseCollector<>(n_acceptors, phase_two_processor);
 					for (int i = 0; i < n_acceptors; i++) {
 						CollectorStreamObserver<DidaMeetingsPaxos.PhaseTwoReply> phase_two_observer = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseTwoReply>(
 								phase_two_collector);

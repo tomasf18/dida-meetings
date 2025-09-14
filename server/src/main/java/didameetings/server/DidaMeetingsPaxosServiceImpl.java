@@ -119,8 +119,7 @@ public class DidaMeetingsPaxosServiceImpl extends DidaMeetingsPaxosServiceGrpc.D
 				System.out.println("Paxos acceptor: going to notify learners for entry " + instance + " with timestamp "
 						+ ballot + " request = " + learn_request);
 				ArrayList<DidaMeetingsPaxos.LearnReply> learn_responses = new ArrayList<DidaMeetingsPaxos.LearnReply>();
-				GenericResponseCollector<DidaMeetingsPaxos.LearnReply> learn_collector = new GenericResponseCollector<DidaMeetingsPaxos.LearnReply>(
-						learn_responses, n_targets);
+				GenericResponseCollector<DidaMeetingsPaxos.LearnReply> learn_collector = new GenericResponseCollector<>(n_targets);
 				;
 				for (int i = 0; i < n_targets; i++) {
 					CollectorStreamObserver<DidaMeetingsPaxos.LearnReply> learn_observer = new CollectorStreamObserver<DidaMeetingsPaxos.LearnReply>(
@@ -154,7 +153,7 @@ public class DidaMeetingsPaxosServiceImpl extends DidaMeetingsPaxosServiceGrpc.D
 				entry.n_accepts++;
 				System.out
 						.println("Paxos learner for instance " + instance + " : number of accepts " + entry.n_accepts);
-				if (entry.n_accepts >= this.server_state.scheduler.quorumSize(ballot)) {
+				if (entry.n_accepts >= this.server_state.schedule.quorumSize(ballot)) {
 					System.out.println("Paxos learner: waking up the main loop");
 					this.server_state.updateCompletedBallot(ballot);
 					entry.decided = true;
