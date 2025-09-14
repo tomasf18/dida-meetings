@@ -2,12 +2,16 @@ package didameetings.configs;
 
 import java.util.*;
 
-public class ScheduleA extends Schedule {
-    private List<Integer> allParticipants = Arrays.asList(0, 1, 2);
-    private List<Integer> allLearners = Arrays.asList(0, 1, 2);
-    private List<Integer> allAcceptors = Arrays.asList(0, 1, 2);
+public class ScheduleA implements Schedule {
+    private List<Integer> all_participants = Arrays.asList(0, 1, 2);
+    private List<Integer> all_learners = Arrays.asList(0, 1, 2);
+    private List<Integer> all_acceptors = Arrays.asList(0, 1, 2);
 
     public ScheduleA() {
+    }
+
+    public String getScheduleChar() {
+        return "A";
     }
 
     public List<Integer> learners(int ballot) {
