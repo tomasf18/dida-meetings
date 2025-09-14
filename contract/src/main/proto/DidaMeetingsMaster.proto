@@ -5,29 +5,51 @@ syntax = "proto3";
 package didameetings;
 
 message NewBallotRequest {
-  int32 reqid = 1;
-  int32 newballot = 2;
-  int32 completedballot = 3;
+  int32 reqId = 1;
+  int32 newBallot = 2;
+  int32 completedBallot = 3;
 }
 
 message NewBallotReply {
-  int32 reqid = 1;
-  int32 completedballot = 2;
+  int32 reqId = 1;
+  int32 completedBallot = 2;
+}
+
+message DebugFreezeRequest {
+  int32 reqId = 1;
+  bool state = 2;
+}
+
+message DebugSlowModeRequest {
+  int32 reqId = 1;
+  bool state = 2;
+}
+
+message DebugCrashRequest {
+  int32 reqId = 1;
+}
+
+message DebugReply {
+  int32 reqId = 1;
+  bool ack = 2;
 }
 
 message SetDebugRequest {
-  int32 reqid = 1;
+  int32 reqId = 1;
   int32 mode = 2;
 }
 
 message SetDebugReply {
-  int32 reqid = 1;
+  int32 reqId = 1;
   bool ack = 2;
 }
 
 service DidaMeetingsMasterService {
-  rpc newballot (NewBallotRequest) returns (NewBallotReply);
-  rpc setdebug (SetDebugRequest) returns (SetDebugReply);
+  rpc newBallot (NewBallotRequest) returns (NewBallotReply);
+  rpc setDebug (SetDebugRequest) returns (SetDebugReply);
+  rpc debugFreeze (DebugFreezeRequest) returns (DebugReply);
+  rpc debugSlowMode (DebugSlowModeRequest) returns (DebugReply);
+  rpc debugCrash (DebugCrashRequest) returns (DebugReply);
 }
 
 
