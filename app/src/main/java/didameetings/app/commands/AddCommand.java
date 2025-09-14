@@ -1,9 +1,10 @@
 package didameetings.app.commands;
 
-import didameetings.DidaMeetingsMainServiceGrpc.*;
+import didameetings.DidaMeetingsMain.AddReply;
+import didameetings.DidaMeetingsMain.AddRequest;
+import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
 import didameetings.app.domain.ClientContext;
 import didameetings.app.domain.GrpcClientManager;
-import didameetings.DidaMeetingsMain.*;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;

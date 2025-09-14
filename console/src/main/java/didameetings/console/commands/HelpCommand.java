@@ -20,5 +20,6 @@ public class HelpCommand implements Command<ConsoleContext> {
   }
 
   @Override
-  public void printUsage() {}
+  public void printUsage() {
+  }
 }

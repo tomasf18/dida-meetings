@@ -27,5 +27,6 @@ public class HelpCommand implements Command<ClientContext> {
   }
 
   @Override
-  public void printUsage() {}
+  public void printUsage() {
+  }
 }

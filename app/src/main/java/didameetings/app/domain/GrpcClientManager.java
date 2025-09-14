@@ -2,7 +2,6 @@ package didameetings.app.domain;
 
 import didameetings.DidaMeetingsMainServiceGrpc;
 import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
-import didameetings.DidaMeetingsMasterServiceGrpc;
 import didameetings.util.RpcInvoker;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;

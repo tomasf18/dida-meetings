@@ -1,7 +1,8 @@
 package didameetings.app.commands;
 
-import didameetings.DidaMeetingsMain.*;
-import didameetings.DidaMeetingsMainServiceGrpc.*;
+import didameetings.DidaMeetingsMain.CloseReply;
+import didameetings.DidaMeetingsMain.CloseRequest;
+import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
 import didameetings.app.domain.ClientContext;
 import didameetings.app.domain.GrpcClientManager;
 import didameetings.util.CollectorStreamObserver;
