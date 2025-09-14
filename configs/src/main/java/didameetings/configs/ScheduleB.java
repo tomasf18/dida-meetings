@@ -3,7 +3,7 @@ package didameetings.configs;
 import java.util.*;
 import didameetings.configs.Schedule;
 
-public class ScheduleB extends Schedule {
+public class ScheduleB implements Schedule {
 	private List<Integer> all_participants = Arrays.asList(0, 1, 2, 3, 4, 5);
 	private List<Integer> all_learners = Arrays.asList(0, 1, 2, 3, 4, 5);
 	private List<Integer> acceptors_start = Arrays.asList(0, 1, 2);
@@ -11,6 +11,10 @@ public class ScheduleB extends Schedule {
 	private List<Integer> acceptors_all = Arrays.asList(0, 1, 2, 3, 4, 5);
 
 	public ScheduleB() {
+	}
+
+	public String getScheduleChar() {
+		return "B";
 	}
 
 	public List<Integer> learners(int ballot) {

@@ -1,4 +1,4 @@
-package didameetings.app;
+package didameetings.app.domain;
 
 import java.util.ArrayList;
 import java.util.Hashtable;
@@ -9,27 +9,31 @@ import didameetings.util.CollectorStreamObserver;
 import didameetings.util.GenericResponseCollector;
 import didameetings.DidaMeetingsMainServiceGrpc;
 import java.util.Iterator;
-import java.util.Random;
 
 public class ClientMeetingManager {
 	public static final int MAX_PARTICIPANTS = 10;
-    private Hashtable<Integer, Meeting> openMeetings;
-    private Hashtable<Integer, Meeting> closedMeetings;
-    private int serverCount, clientId, sequenceNumber, responsesNeeded;
-    private DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] asyncStubs;
 
-    public ClientMeetingManager(DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] asyncStubs, int serverCount, int clientId, int sequenceNumber, int responsesNeeded) {
-        this.openMeetings = new Hashtable<Integer, Meeting>();
-        this.closedMeetings = new Hashtable<Integer, Meeting>();
-        this.asyncStubs = asyncStubs;
+	private int serverCount;
+	private int clientId;
+	private int sequenceNumber;
+	private int responsesNeeded;
+	private Hashtable<Integer, Meeting> openMeetings;
+	private Hashtable<Integer, Meeting> closedMeetings;
+	private DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] asyncStubs;
 
-        this.serverCount = serverCount;
-        this.clientId = clientId;
-        this.sequenceNumber = sequenceNumber;
-        this.responsesNeeded = responsesNeeded;
-    }
+	public ClientMeetingManager(DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] asyncStubs, int serverCount,
+			int clientId, int sequenceNumber, int responsesNeeded) {
+		this.serverCount = serverCount;
+		this.clientId = clientId;
+		this.sequenceNumber = sequenceNumber;
+		this.responsesNeeded = responsesNeeded;
 
-    public boolean open(int meetingId) {
+		this.openMeetings = new Hashtable<Integer, Meeting>();
+		this.closedMeetings = new Hashtable<Integer, Meeting>();
+		this.asyncStubs = asyncStubs;
+	}
+
+	public boolean open(int meetingId) {
 		this.sequenceNumber = this.sequenceNumber + 1;
 		int reqId = this.sequenceNumber * 100 + clientId;
 		boolean result = false;
@@ -72,7 +76,8 @@ public class ClientMeetingManager {
 		boolean result = false;
 
 		// System.out.println("Reqid " + reqId);
-		// System.out.println("Meeting id " + meetingId + " participant id " + participantId);
+		// System.out.println("Meeting id " + meetingId + " participant id " +
+		// participantId);
 
 		DidaMeetingsMain.AddRequest.Builder add_request = DidaMeetingsMain.AddRequest.newBuilder();
 		add_request.setReqId(reqId);
@@ -94,7 +99,8 @@ public class ClientMeetingManager {
 			DidaMeetingsMain.AddReply add_reply = add_iterator.next();
 			result = add_reply.getResult();
 			if (result) {
-				System.out.println("Added participant with id " + participantId + " to meeting with id " + meetingId + "\n");
+				System.out.println(
+						"Added participant with id " + participantId + " to meeting with id " + meetingId + "\n");
 			} else {
 				System.out.println("Add participant to meeting operation failed\n");
 			}
@@ -134,7 +140,8 @@ public class ClientMeetingManager {
 			result = topic_reply.getResult();
 			if (result) {
 				System.out.println(
-						"Meeting with id " + meetingId + " participant with id " + participantId + " and topic " + topic + "\n");
+						"Meeting with id " + meetingId + " participant with id " + participantId + " and topic " + topic
+								+ "\n");
 			} else {
 				System.out.println("Topic operation failed\n");
 			}
@@ -181,7 +188,7 @@ public class ClientMeetingManager {
 		return result;
 	}
 
-	public boolean show(DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] asyncStubs) {
+	public boolean show() {
 		this.sequenceNumber = this.sequenceNumber + 1;
 		int reqId = this.sequenceNumber * 100 + clientId;
 		boolean result = false;
@@ -216,13 +223,13 @@ public class ClientMeetingManager {
 		return result;
 	}
 
-    // Getters and Setters
+	// Getters and Setters
 
-    public Hashtable<Integer, Meeting> getOpenMeetings() {
-        return openMeetings;
-    }
+	public Hashtable<Integer, Meeting> getOpenMeetings() {
+		return openMeetings;
+	}
 
-    public Hashtable<Integer, Meeting> getClosedMeetings() {
-        return closedMeetings;
-    }
+	public Hashtable<Integer, Meeting> getClosedMeetings() {
+		return closedMeetings;
+	}
 }

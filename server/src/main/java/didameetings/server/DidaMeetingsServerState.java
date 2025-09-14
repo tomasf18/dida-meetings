@@ -21,7 +21,7 @@ public class DidaMeetingsServerState {
 	int n_participants;
 	
 	MeetingManager meeting_manager;
-	ConfigurationScheduler scheduler;
+	Schedule schedule;
 	RequestHistory req_history;
 	PaxosLog paxos_log;
 	
@@ -38,13 +38,13 @@ public class DidaMeetingsServerState {
 
 	public DidaMeetingsServerState(int port, int myself, char schedule, int max) {
 		this.meeting_manager = new MeetingManager();
-		this.scheduler = new ConfigurationScheduler(schedule);
+		this.schedule = ConfigurationScheduler.createSchedule(schedule);
 		this.req_history = new RequestHistory();
 		this.paxos_log = new PaxosLog();
 		this.main_loop = new MainLoop(this);
 		
 		// init comms
-		this.all_participants = this.scheduler.allparticipants(); // Schedule A = 3; Schedule B = 6
+		this.all_participants = this.schedule.allparticipants(); // Schedule A = 3; Schedule B = 6
 		this.n_participants = all_participants.size();
 		
 		this.max_participants = max;

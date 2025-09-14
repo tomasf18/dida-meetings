@@ -40,8 +40,7 @@ public class Console {
 		int mode = 0;
 		int client_id = 0;
 		int sequence_number = 0;
-		char schedule = 'A';
-		ConfigurationScheduler scheduler = null;
+		Schedule schedule = ConfigurationScheduler.createSchedule('A');
 
 		System.out.println(DidaMeetingsMaster.class.getSimpleName());
 
@@ -61,10 +60,7 @@ public class Console {
 		// set servers
 		String host = args[0];
 		int port = Integer.parseInt(args[1]);
-
-		schedule = args[2].charAt(0);
-		scheduler = new ConfigurationScheduler(schedule);
-		n_servers = scheduler.allparticipants().size();
+		n_servers = schedule.allparticipants().size();
 
 		String[] targets = new String[n_servers];
 		for (int i = 0; i < n_servers; i++) {

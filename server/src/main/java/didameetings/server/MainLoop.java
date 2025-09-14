@@ -55,12 +55,12 @@ public class MainLoop implements Runnable {
 			int ballot = this.server_state.getCurrentBallot();
 			int completed_ballot = this.server_state.getCompletedBallot();
 
-			List<Integer> acceptors = this.server_state.scheduler.acceptors(ballot);
-			int quorum = this.server_state.scheduler.quorum(ballot);
+			List<Integer> acceptors = this.server_state.schedule.acceptors(ballot);
+			int quorum = this.server_state.schedule.quorum(ballot);
 			int n_acceptors = acceptors.size();
 
 			if ((ballot > -1) && (request_record != null)
-					&& (this.server_state.scheduler.leader(ballot) == this.server_state.my_id)) {
+					&& (this.server_state.schedule.leader(ballot) == this.server_state.my_id)) {
 
 				System.out.println("I am the leader for request with id " + request_record.getId());
 				boolean ballot_aborted = false;
@@ -85,7 +85,7 @@ public class MainLoop implements Runnable {
 				// PhaseOneResponseProcessor phase_one_processor = new
 				// PhaseOneResponseProcessor(this.server_state.scheduler, low_ballot,
 				// high_ballot);
-				PhaseOneBogusProcessor phase_one_processor = new PhaseOneBogusProcessor(this.server_state.scheduler,
+				PhaseOneBogusProcessor phase_one_processor = new PhaseOneBogusProcessor(this.server_state.schedule,
 						low_ballot, high_ballot);
 
 				ArrayList<DidaMeetingsPaxos.PhaseOneReply> phase_one_responses = new ArrayList<DidaMeetingsPaxos.PhaseOneReply>();

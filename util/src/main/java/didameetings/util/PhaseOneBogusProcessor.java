@@ -7,9 +7,10 @@ import didameetings.DidaMeetingsPaxos;
 import didameetings.DidaMeetingsPaxosServiceGrpc;
 
 import didameetings.configs.ConfigurationScheduler;
+import didameetings.configs.Schedule;
 
 public class PhaseOneBogusProcessor extends GenericResponseProcessor<DidaMeetingsPaxos.PhaseOneReply> {
-    private ConfigurationScheduler scheduler;
+    private Schedule scheduler;
     private boolean accepted;
     private int value;
     private int valballot;
@@ -17,7 +18,7 @@ public class PhaseOneBogusProcessor extends GenericResponseProcessor<DidaMeeting
     private int low_ballot;
     private int high_ballot;
 
-    public PhaseOneBogusProcessor(ConfigurationScheduler s, int l, int h) {
+    public PhaseOneBogusProcessor(Schedule s, int l, int h) {
         // System.out.println("Phase 1 processor constructor with low_ballot =" + l + "
         // high_ballot = " + h);
         this.accepted = true;
