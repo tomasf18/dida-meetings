@@ -12,18 +12,20 @@ public class HelpCommand implements Command<ClientContext> {
   @Override
   public void execute(ClientContext ctx, String[] args) {
     System.out.println("""
-        \thelp
-        \topen <meeting_id>
-        \tclose <meeting_id>
-        \tadd <meeting_id> <participant_id>
-        \ttopic <meeting_id> <participant_id> <topic_id>
-        \tshow
-        \tloop <iterations>
-        \tmrange <meeting_range>
-        \tprange <participant_range>
-        \ttrange <topic_range>
-        \tsleep <sleep_range>
-        \texit
-    """);
+            \thelp
+            \topen <meetingId>
+            \tclose <meetingId>
+            \tadd <meetingId> <participantId>
+            \ttopic <meetingId> <participantId> <topicId>
+            \tshow
+            \tloop <iterations>
+            \tmrange <meetingRange>
+            \tprange <participantRange>
+            \ttrange <topicRange>
+            \texit
+        """);
   }
+
+  @Override
+  public void printUsage() {}
 }

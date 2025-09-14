@@ -1,81 +1,74 @@
 package didameetings.app.domain;
 
-import java.util.Random;
-
 import didameetings.util.CommandProcessor;
 
 public class ClientContext {
 
-    private Random random;
-    private ClientMeetingManager clientMeetingManager;
-    private GrpcClientManager grpcClientManager;
-    private AppConfig appConfig;
+  public static final int MAX_PARTICIPANTS = 10;
+  private int sequenceNumber;
 
-    public ClientContext() {
-    }
+  private ClientMeetingManager clientMeetingManager;
+  private GrpcClientManager grpcClientManager;
+  private AppConfig appConfig;
 
-    public void setup(String[] args, CommandProcessor<ClientContext> commandProcessor) {
-        this.appConfig = AppConfig.getInstance();
-        appConfig.parseArgs(args, commandProcessor, this);
+  public ClientContext() {
+  }
 
-        this.grpcClientManager = new GrpcClientManager(appConfig.getHost(), appConfig.getPort(),
-                appConfig.getNumberOfServers());
-        this.grpcClientManager.setupCommunications();
+  public void setup(String[] args, CommandProcessor<ClientContext> commandProcessor) {
+    this.appConfig = AppConfig.getInstance();
+    appConfig.parseArgs(args, commandProcessor, this);
 
-        this.clientMeetingManager = new ClientMeetingManager(grpcClientManager.getAsyncStubs(),
-                appConfig.getNumberOfServers(),
-                appConfig.getClientId(), 0, (appConfig.getNumberOfServers() / 2) + 1);
-    }
+    this.grpcClientManager = new GrpcClientManager(appConfig.getNumberOfServers(),
+        appConfig.getHost(), appConfig.getPort());
+    this.grpcClientManager.initializeComms();
 
-    public void terminate() {
-        System.out.println("Closing channels...");
-        this.grpcClientManager.terminateComms();
-        System.out.println("Exiting...");
-    }
+    this.clientMeetingManager = new ClientMeetingManager();
 
-    // Getters and setters
+    this.sequenceNumber = 0;
+  }
 
-    public boolean isInteractiveMode() {
-        return this.appConfig.isInteractiveMode();
-    }
+  public void terminate() {
+    System.out.println("Closing channels...");
+    this.grpcClientManager.terminateComms();
+    System.out.println("Exiting...");
+  }
 
-    public void setMeetingRange(int meetingRange) {
-        this.appConfig.setMeetingRange(meetingRange);
-    }
+  // Getters and setters
 
-    public void setParticipantRange(int participantRange) {
-        this.appConfig.setParticipantRange(participantRange);
-    }
+  public boolean isInteractiveMode() {
+    return this.appConfig.isInteractiveMode();
+  }
 
-    public void setTopicRange(int topicRange) {
-        this.appConfig.setTopicRange(topicRange);
-    }
+  public void setInteractiveMode(boolean interactiveMode) {
+    this.appConfig.setInteractiveMode(interactiveMode);
+  }
 
-    public void setInteractiveMode(boolean interactiveMode) {
-        this.appConfig.setInteractiveMode(interactiveMode);
-    }
+  public void setMeetingRange(int meetingRange) {
+    this.appConfig.setMeetingRange(meetingRange);
+  }
 
-    public boolean openMeeting(int meetingId) {
-        return this.clientMeetingManager.open(meetingId);
-    }
+  public void setParticipantRange(int participantRange) {
+    this.appConfig.setParticipantRange(participantRange);
+  }
 
-    public boolean closeMeeting(int meetingId) {
-        return this.clientMeetingManager.close(meetingId);
-    }
+  public void setTopicRange(int topicRange) {
+    this.appConfig.setTopicRange(topicRange);
+  }
 
-    public boolean associateParticipantWithTopic(int meetingId, int participantId, int topicId) {
-        return this.clientMeetingManager.topic(meetingId, participantId, topicId);
-    }
+  public int getNumberOfServers() {
+    return this.appConfig.getNumberOfServers();
+  }
 
-    public boolean addParticipantToMeeting(int meetingId, int participantId) {
-        return this.clientMeetingManager.add(meetingId, participantId);
-    }
+  public void setNumIterations(int numIterations) {
+    this.appConfig.setNumIterations(numIterations);
+  }
 
-    public void showMeetings() {
-        this.clientMeetingManager.show();
-    }
+  public GrpcClientManager getService() {
+    return grpcClientManager;
+  }
 
-    public AppConfig getAppConfig() {
-        return appConfig;
-    }
+  public int getNextRequestId() {
+    this.sequenceNumber++;
+    return this.sequenceNumber * 100 + this.appConfig.getClientId();
+  }
 }

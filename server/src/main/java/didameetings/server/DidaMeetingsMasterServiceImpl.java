@@ -66,13 +66,13 @@ public class DidaMeetingsMasterServiceImpl extends DidaMeetingsMasterServiceGrpc
 
   @Override
   public void debugFreeze(DebugFreezeRequest request,
-                         StreamObserver<DebugReply> responseObserver) {
+                          StreamObserver<DebugReply> responseObserver) {
     // TODO
   }
 
   @Override
   public void debugSlowMode(DebugSlowModeRequest request,
-                         StreamObserver<DebugReply> responseObserver) {
+                            StreamObserver<DebugReply> responseObserver) {
     // TODO
   }
 }

@@ -9,13 +9,13 @@ import io.grpc.stub.StreamObserver;
 
 import java.util.stream.IntStream;
 
-public class ConsoleService {
+public class GrpcConsoleManager {
   private final ManagedChannel[] channels;
   private final DidaMeetingsMasterServiceStub[] asyncStubs;
   private final int numberOfServers;
   private final String[] targets;
 
-  public ConsoleService(int numberOfServers, String host, int basePort) {
+  public GrpcConsoleManager(int numberOfServers, String host, int basePort) {
     this.numberOfServers = numberOfServers;
     this.channels = new ManagedChannel[numberOfServers];
     this.asyncStubs = new DidaMeetingsMasterServiceStub[numberOfServers];
@@ -25,14 +25,14 @@ public class ConsoleService {
         .toArray(String[]::new);
   }
 
-  public void initialize() {
+  public void initializeComms() {
     for (int i = 0; i < numberOfServers; i++) {
       this.channels[i] = ManagedChannelBuilder.forTarget(targets[i]).usePlaintext().build();
       this.asyncStubs[i] = DidaMeetingsMasterServiceGrpc.newStub(this.channels[i]);
     }
   }
 
-  public void terminate() {
+  public void terminateComms() {
     for (int i = 0; i < numberOfServers; i++) {
       this.channels[i].shutdownNow();
     }

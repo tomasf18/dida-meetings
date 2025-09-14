@@ -2,7 +2,7 @@ package didameetings.console.domain;
 
 import didameetings.configs.ConfigurationScheduler;
 import didameetings.configs.Schedule;
-import didameetings.console.grpc.ConsoleService;
+import didameetings.console.grpc.GrpcConsoleManager;
 
 public class ConsoleContext {
 
@@ -14,7 +14,7 @@ public class ConsoleContext {
   private int lastBallot = -1;
   private int completedBallot = -1;
   private int sequenceNumber = 0;
-  private ConsoleService service;
+  private GrpcConsoleManager service;
 
   public ConsoleContext(String[] args) {
     this.args = args;
@@ -37,12 +37,12 @@ public class ConsoleContext {
     parsePortArg();
     parseScheduleArg();
 
-    service = new ConsoleService(numberOfServers, host, basePort);
-    service.initialize();
+    service = new GrpcConsoleManager(numberOfServers, host, basePort);
+    service.initializeComms();
   }
 
   public void terminate() {
-    service.terminate();
+    service.terminateComms();
   }
 
   private void parseHostArg() {
@@ -90,7 +90,7 @@ public class ConsoleContext {
     this.completedBallot = completedBallot;
   }
 
-  public ConsoleService getService() {
+  public GrpcConsoleManager getService() {
     return this.service;
   }
 

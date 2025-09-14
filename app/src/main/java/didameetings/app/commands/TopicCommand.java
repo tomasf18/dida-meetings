@@ -1,38 +1,76 @@
 package didameetings.app.commands;
 
+import didameetings.DidaMeetingsMain.TopicReply;
+import didameetings.DidaMeetingsMain.TopicRequest;
+import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
 import didameetings.app.domain.ClientContext;
+import didameetings.app.domain.GrpcClientManager;
+import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
+import didameetings.util.GenericResponseCollector;
 
 public class TopicCommand implements Command<ClientContext> {
-    @Override
-    public String id() {
-        return "topic";
+  @Override
+  public String id() {
+    return "topic";
+  }
+
+  @Override
+  public void execute(ClientContext ctx, String[] args) {
+    if (args.length < 4) {
+      throw new IllegalArgumentException("Missing arguments");
     }
 
-    @Override
-    public void execute(ClientContext ctx, String[] args) {
-        if (args.length > 3) {
-            System.out.println("topic " + args[1] + " " + args[2] + " " + args[3]);
-            try {
-                int meetingId = Integer.parseInt(args[1]);
-                int participantId = Integer.parseInt(args[2]);
-                int topicId = Integer.parseInt(args[3]);
-                if (ctx.associateParticipantWithTopic(meetingId, participantId, topicId))
-                    System.out.println(
-                            "added topic " + topicId + " to participant " + participantId + " in meeting  "
-                                    + meetingId);
-                else
-                    System.out.println(
-                            "failed to add topic " + topicId + " to participant " + participantId + " in meeting "
-                                    + meetingId);
-            } catch (NumberFormatException e) {
-                printUsage();
-            }
-        } else
-            printUsage();
+
+    int meetingId;
+    int participantId;
+    int topicId;
+
+    try {
+      meetingId = Integer.parseInt(args[1]);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("Invalid meeting id");
     }
 
-    public void printUsage() {
-        System.out.println("usage: topic meetingId participantId topicId");
+    try {
+      participantId = Integer.parseInt(args[2]);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("Invalid participant id");
     }
+
+    try {
+      topicId = Integer.parseInt(args[3]);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("Invalid topic id");
+    }
+
+    GrpcClientManager service = ctx.getService();
+    int requestId = ctx.getNextRequestId();
+    int nServers = ctx.getNumberOfServers();
+
+    TopicRequest request = TopicRequest.newBuilder()
+        .setReqId(requestId)
+        .setMeetingId(meetingId)
+        .build();
+
+    GenericResponseCollector<TopicReply> collector = new GenericResponseCollector<>(nServers);
+
+    for (int i = 0; i < nServers; i++) {
+      service.call(i, request, DidaMeetingsMainServiceStub::topic, new CollectorStreamObserver<>(collector));
+    }
+
+    collector.waitUntilDone();
+    TopicReply response = collector.getCollectedResponses().getFirst();
+    if (response.getResult()) {
+      System.out.println(
+          "Added topic " + topicId + " to participant " + participantId + " for meeting " + meetingId);
+    } else {
+      System.out.println(
+          "Failed to add topic " + topicId + " to participant " + participantId + " for meeting " + meetingId);
+    }
+  }
+
+  public void printUsage() {
+    System.out.println("Usage: topic <meetingId> <participantId> <topicId>");
+  }
 }

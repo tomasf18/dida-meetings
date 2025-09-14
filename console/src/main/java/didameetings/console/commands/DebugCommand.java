@@ -4,7 +4,7 @@ import didameetings.DidaMeetingsMaster.DebugCrashRequest;
 import didameetings.DidaMeetingsMaster.DebugReply;
 import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.console.domain.ConsoleContext;
-import didameetings.console.grpc.ConsoleService;
+import didameetings.console.grpc.GrpcConsoleManager;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;
@@ -47,7 +47,7 @@ public class DebugCommand implements Command<ConsoleContext> {
   }
 
   private void crash(ConsoleContext ctx, int replica) {
-    ConsoleService service = ctx.getService();
+    GrpcConsoleManager service = ctx.getService();
     int requestId = ctx.getNextRequestId();
 
     DebugCrashRequest request = DebugCrashRequest.newBuilder()
@@ -63,7 +63,15 @@ public class DebugCommand implements Command<ConsoleContext> {
 
     DebugReply reply = collector.getCollectedResponses().getFirst();
     boolean acknowledged = reply.getAck();
+    if (acknowledged) {
+      System.out.println("Debug operation acknowledged");
+    } else {
+      System.out.println("Debug operation not acknowledged");
+    }
+  }
 
-    System.out.println("Debug reply acknowledged: " + acknowledged);
+  @Override
+  public void printUsage() {
+    System.out.println("Usage: debug [mode: freeze | unfreeze | slow-mode-on | slow-mode-off | crash] <replica>");
   }
 }

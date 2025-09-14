@@ -19,7 +19,8 @@ public class DidaMeetingsClient {
         new CloseCommand(),
         new AddCommand(),
         new TopicCommand(),
-        new ShowCommand()), "Client");
+        new ShowCommand(),
+        new LoopCommand()), "Client");
     ClientContext context = new ClientContext();
 
     System.out.println(DidaMeetingsClient.class.getSimpleName());
@@ -28,7 +29,8 @@ public class DidaMeetingsClient {
     if (context.isInteractiveMode()) {
       commandProcessor.parseInteractiveCommands(context);
     } else {
-      // do random mode
+      LoopCommand loopCommand = new LoopCommand();
+      loopCommand.execute(context, args);
     }
 
     context.terminate();

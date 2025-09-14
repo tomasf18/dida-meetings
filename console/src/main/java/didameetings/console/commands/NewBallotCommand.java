@@ -4,7 +4,7 @@ import didameetings.DidaMeetingsMaster.NewBallotReply;
 import didameetings.DidaMeetingsMaster.NewBallotRequest;
 import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.console.domain.ConsoleContext;
-import didameetings.console.grpc.ConsoleService;
+import didameetings.console.grpc.GrpcConsoleManager;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;
@@ -40,7 +40,7 @@ public class NewBallotCommand implements Command<ConsoleContext> {
       throw new IllegalArgumentException("Invalid replica number!");
     }
 
-    ConsoleService service = ctx.getService();
+    GrpcConsoleManager service = ctx.getService();
     int requestId = ctx.getNextRequestId();
     ctx.setLastBallot(ballot);
 
@@ -61,5 +61,10 @@ public class NewBallotCommand implements Command<ConsoleContext> {
       NewBallotReply reply = collector.getCollectedResponses().getFirst();
       ctx.setCompletedBallot(reply.getCompletedBallot());
     });
+  }
+
+  @Override
+  public void printUsage() {
+    System.out.println("Usage: ballot <ballotNumber> <replicaId>");
   }
 }

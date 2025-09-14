@@ -13,9 +13,12 @@ public class HelpCommand implements Command<ConsoleContext> {
   public void execute(ConsoleContext ctx, String[] args) {
     System.out.println("""
         \thelp
-        \tballot <number> <replica>
-        \tdebug [mode: freeze | unfreeze | slow-mode-on | slow-mode-off | crash] <replica>
+        \tballot <ballotNumber> <replicaId>
+        \tdebug [mode: freeze | unfreeze | slow-mode-on | slow-mode-off | crash] <replicaId>
         \texit
         """);
   }
+
+  @Override
+  public void printUsage() {}
 }
