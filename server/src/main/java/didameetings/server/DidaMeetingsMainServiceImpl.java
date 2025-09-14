@@ -20,8 +20,8 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Receiving open request:" + request);
 
-		int reqid = request.getReqid();
-		int mid = request.getMeetingid();
+		int reqid = request.getReqId();
+		int mid = request.getMeetingId();
 
 		// for debug purposes
 		System.out.println("reqid " + reqid + " meetingid " + mid);
@@ -39,7 +39,7 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Result is ready for open request with reqid " + reqid);
 
-		DidaMeetingsMain.OpenReply response = DidaMeetingsMain.OpenReply.newBuilder().setReqid(reqid).setResult(result)
+		DidaMeetingsMain.OpenReply response = DidaMeetingsMain.OpenReply.newBuilder().setReqId(reqid).setResult(result)
 				.build();
 		responseObserver.onNext(response);
 		responseObserver.onCompleted();
@@ -50,9 +50,9 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Receiving add request:" + request);
 
-		int reqid = request.getReqid();
-		int mid = request.getMeetingid();
-		int pid = request.getParticipantid();
+		int reqid = request.getReqId();
+		int mid = request.getMeetingId();
+		int pid = request.getParticipantId();
 
 		// for debug purposes
 		System.out.println("reqid " + reqid + " meetingid " + mid + " participantid " + pid);
@@ -70,7 +70,7 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Result is ready for add request with reqid " + reqid);
 
-		DidaMeetingsMain.AddReply response = DidaMeetingsMain.AddReply.newBuilder().setReqid(reqid).setResult(result)
+		DidaMeetingsMain.AddReply response = DidaMeetingsMain.AddReply.newBuilder().setReqId(reqid).setResult(result)
 				.build();
 
 		responseObserver.onNext(response);
@@ -83,10 +83,10 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Receiving topic request:" + request);
 
-		int reqid = request.getReqid();
-		int mid = request.getMeetingid();
-		int pid = request.getParticipantid();
-		int topic = request.getTopicid();
+		int reqid = request.getReqId();
+		int mid = request.getMeetingId();
+		int pid = request.getParticipantId();
+		int topic = request.getTopicId();
 
 		// for debug purposes
 		System.out.println("reqid " + reqid + " meetingid " + mid);
@@ -104,7 +104,7 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Result is ready for lock request with reqid " + reqid);
 
-		DidaMeetingsMain.TopicReply response = DidaMeetingsMain.TopicReply.newBuilder().setReqid(reqid)
+		DidaMeetingsMain.TopicReply response = DidaMeetingsMain.TopicReply.newBuilder().setReqId(reqid)
 				.setResult(result).build();
 
 		responseObserver.onNext(response);
@@ -117,8 +117,8 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Receiving close request:" + request);
 
-		int reqid = request.getReqid();
-		int mid = request.getMeetingid();
+		int reqid = request.getReqId();
+		int mid = request.getMeetingId();
 
 		// for debug purposes
 		System.out.println("reqid " + reqid + " meetingid " + mid);
@@ -136,7 +136,7 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Result is ready for close request with reqid " + reqid);
 
-		DidaMeetingsMain.CloseReply response = DidaMeetingsMain.CloseReply.newBuilder().setReqid(reqid)
+		DidaMeetingsMain.CloseReply response = DidaMeetingsMain.CloseReply.newBuilder().setReqId(reqid)
 				.setResult(result).build();
 
 		responseObserver.onNext(response);
@@ -149,7 +149,7 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Receiving dump request:" + request);
 
-		int reqid = request.getReqid();
+		int reqid = request.getReqId();
 
 		// for debug purposes
 		System.out.println("reqid " + reqid);
@@ -167,7 +167,7 @@ public class DidaMeetingsMainServiceImpl extends DidaMeetingsMainServiceGrpc.Did
 		// for debug purposes
 		System.out.println("Result is ready for dump request with reqid " + reqid);
 
-		DidaMeetingsMain.DumpReply response = DidaMeetingsMain.DumpReply.newBuilder().setReqid(reqid).setResult(result)
+		DidaMeetingsMain.DumpReply response = DidaMeetingsMain.DumpReply.newBuilder().setReqId(reqid).setResult(result)
 				.build();
 
 		responseObserver.onNext(response);

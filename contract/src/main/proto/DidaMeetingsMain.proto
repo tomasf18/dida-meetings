@@ -5,54 +5,54 @@ syntax = "proto3";
 package didameetings;
 
 message OpenRequest {
-  int32 reqid      = 1;
-  int32 meetingid  = 2;
+  int32 reqId      = 1;
+  int32 meetingId  = 2;
 }
 
 message OpenReply {
-  int32 reqid   = 1;
+  int32 reqId   = 1;
   bool  result	= 2;
 }
 
 message AddRequest {
-  int32 reqid         = 1;
-  int32 meetingid     = 2;
-  int32 participantid = 3;
+  int32 reqId         = 1;
+  int32 meetingId     = 2;
+  int32 participantId = 3;
 }
 
 message AddReply {
-  int32 reqid   = 1;
+  int32 reqId   = 1;
   bool  result	= 2;
 }
 
 message TopicRequest {
-  int32 reqid         = 1;
-  int32 meetingid     = 2;
-  int32 participantid = 3;
-  int32 topicid       = 4;
+  int32 reqId         = 1;
+  int32 meetingId     = 2;
+  int32 participantId = 3;
+  int32 topicId       = 4;
 }
 
 message TopicReply {
-  int32 reqid   = 1;
+  int32 reqId   = 1;
   bool  result	= 2;
 }
 
 message CloseRequest {
-  int32 reqid      = 1;
-  int32 meetingid  = 2;
+  int32 reqId      = 1;
+  int32 meetingId  = 2;
 }
 
 message CloseReply {
-  int32 reqid   = 1;
+  int32 reqId   = 1;
   bool  result	= 2;
 }
 
 message DumpRequest {
-  int32 reqid      = 1;
+  int32 reqId      = 1;
 }
 
 message DumpReply {
-  int32 reqid   = 1;
+  int32 reqId   = 1;
   bool  result	= 2;
 }
 
