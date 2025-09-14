@@ -1,71 +1,78 @@
 package didameetings.server;
 
-import didameetings.DidaMeetingsMaster;
+import didameetings.DidaMeetingsMaster.*;
 import didameetings.DidaMeetingsMasterServiceGrpc;
 import io.grpc.stub.StreamObserver;
 
 public class DidaMeetingsMasterServiceImpl extends DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceImplBase {
-  DidaMeetingsServerState server_state;
+  DidaMeetingsServerState serverState;
 
   public DidaMeetingsMasterServiceImpl(DidaMeetingsServerState state) {
-    this.server_state = state;
+    this.serverState = state;
   }
 
   @Override
-  public void newballot(DidaMeetingsMaster.NewBallotRequest request,
-                        StreamObserver<DidaMeetingsMaster.NewBallotReply> responseObserver) {
+  public void newBallot(NewBallotRequest request,
+                        StreamObserver<NewBallotReply> responseObserver) {
     System.out.println(request);
 
-    int request_id = request.getReqid();
-    int new_ballot = request.getNewballot();
-    int completed_ballot = request.getCompletedballot();
-
+    int requestId = request.getReqId();
+    int newBallot = request.getNewBallot();
+    int completedBallot = request.getCompletedBallot();
 
     // for debug purposes
-    System.out.println("Current ballot = " + this.server_state.getCurrentBallot() + " new ballot = " + new_ballot
-        + " completed ballot = " + completed_ballot);
+    System.out.println("Current ballot = " + this.serverState.getCurrentBallot() + " new ballot = " + newBallot
+        + " completed ballot = " + completedBallot);
 
-    this.server_state.setCompletedBallot(completed_ballot);
+    this.serverState.setCompletedBallot(completedBallot);
 
-    if (new_ballot > this.server_state.getCurrentBallot()) {
-      this.server_state.setCurrentBallot(new_ballot);
+    if (newBallot > this.serverState.getCurrentBallot()) {
+      this.serverState.setCurrentBallot(newBallot);
 
-      this.server_state.main_loop.wakeup();
+      this.serverState.main_loop.wakeup();
 
-      completed_ballot = this.server_state.waitForCompletedBallot(new_ballot);
+      completedBallot = this.serverState.waitForCompletedBallot(newBallot);
     } else {
-      completed_ballot = this.server_state.getCompletedBallot();
+      completedBallot = this.serverState.getCompletedBallot();
     }
 
-    DidaMeetingsMaster.NewBallotReply.Builder response_builder = DidaMeetingsMaster.NewBallotReply.newBuilder();
-    response_builder.setReqid(request_id);
-    response_builder.setCompletedballot(completed_ballot);
+    NewBallotReply response = NewBallotReply.newBuilder()
+        .setReqId(requestId)
+        .setCompletedBallot(completedBallot)
+        .build();
 
-    DidaMeetingsMaster.NewBallotReply response = response_builder.build();
     responseObserver.onNext(response);
     responseObserver.onCompleted();
   }
 
   @Override
-  public void setdebug(DidaMeetingsMaster.SetDebugRequest request,
-                       StreamObserver<DidaMeetingsMaster.SetDebugReply> responseObserver) {
-    // for debug purposes
+  public void debugCrash(DebugCrashRequest request,
+                         StreamObserver<DebugReply> responseObserver) {
     System.out.println(request);
 
-    boolean response_value = true;
+    int requestId = request.getReqId();
+    boolean ack = true;
 
-    int request_id = request.getReqid();
-    this.server_state.setDebugMode(request.getMode());
+    // Close server: TODO
 
-    // for debug purposes
-    System.out.println("Setting debug mode to = " + this.server_state.getDebugMode());
+    DebugReply response = DebugReply.newBuilder()
+        .setReqId(requestId)
+        .setAck(ack)
+        .build();
 
-    DidaMeetingsMaster.SetDebugReply.Builder response_builder = DidaMeetingsMaster.SetDebugReply.newBuilder();
-    response_builder.setReqid(request_id);
-    response_builder.setAck(response_value);
-
-    DidaMeetingsMaster.SetDebugReply response = response_builder.build();
     responseObserver.onNext(response);
     responseObserver.onCompleted();
+  }
+
+  @Override
+  public void debugFreeze(DebugFreezeRequest request,
+                         StreamObserver<DebugReply> responseObserver) {
+    // TODO
+  }
+
+  @Override
+  public void debugSlowMode(DebugSlowModeRequest request,
+                         StreamObserver<DebugReply> responseObserver) {
+    // TODO
   }
 }

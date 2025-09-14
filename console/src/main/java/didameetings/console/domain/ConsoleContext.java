@@ -7,8 +7,6 @@ import didameetings.console.grpc.ConsoleService;
 public class ConsoleContext {
 
   private static final int ARGS_LENGTH = 3;
-
-  ;
   private final String[] args;
   private int numberOfServers;
   private String host;
