@@ -1,7 +1,7 @@
 package didameetings.console.grpc;
 
 import didameetings.DidaMeetingsMasterServiceGrpc;
-import didameetings.DidaMeetingsMasterServiceGrpc.*;
+import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.util.RpcInvoker;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
@@ -21,7 +21,7 @@ public class ConsoleService {
     this.asyncStubs = new DidaMeetingsMasterServiceStub[numberOfServers];
 
     this.targets = IntStream.range(0, numberOfServers)
-        .mapToObj(i -> host + ":" + + (basePort + i))
+        .mapToObj(i -> host + ":" + +(basePort + i))
         .toArray(String[]::new);
   }
 

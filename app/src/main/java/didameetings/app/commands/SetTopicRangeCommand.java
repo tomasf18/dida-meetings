@@ -5,7 +5,9 @@ import didameetings.util.Command;
 
 public class SetTopicRangeCommand implements Command<ClientContext> {
   @Override
-  public String id() { return "trange"; }
+  public String id() {
+    return "trange";
+  }
 
   @Override
   public void execute(ClientContext ctx, String[] args) {

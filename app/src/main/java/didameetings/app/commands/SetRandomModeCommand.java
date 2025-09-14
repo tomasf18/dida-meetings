@@ -5,7 +5,9 @@ import didameetings.util.Command;
 
 public class SetRandomModeCommand implements Command<ClientContext> {
   @Override
-  public String id() { return "random-mode"; }
+  public String id() {
+    return "random-mode";
+  }
 
   @Override
   public void execute(ClientContext ctx, String[] args) {

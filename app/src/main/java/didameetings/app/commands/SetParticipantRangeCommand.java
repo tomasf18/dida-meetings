@@ -5,7 +5,9 @@ import didameetings.util.Command;
 
 public class SetParticipantRangeCommand implements Command<ClientContext> {
   @Override
-  public String id() { return "prange"; }
+  public String id() {
+    return "prange";
+  }
 
   @Override
   public void execute(ClientContext ctx, String[] args) {

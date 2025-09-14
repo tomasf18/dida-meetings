@@ -1,7 +1,8 @@
 package didameetings.console.commands;
 
-import didameetings.DidaMeetingsMaster.*;
-import didameetings.DidaMeetingsMasterServiceGrpc.*;
+import didameetings.DidaMeetingsMaster.NewBallotReply;
+import didameetings.DidaMeetingsMaster.NewBallotRequest;
+import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.console.domain.ConsoleContext;
 import didameetings.console.grpc.ConsoleService;
 import didameetings.util.CollectorStreamObserver;
@@ -10,7 +11,9 @@ import didameetings.util.GenericResponseCollector;
 
 public class NewBallotCommand implements Command<ConsoleContext> {
   @Override
-  public String id() { return "ballot"; }
+  public String id() {
+    return "ballot";
+  }
 
   @Override
   public void execute(ConsoleContext ctx, String[] args) {

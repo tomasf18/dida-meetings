@@ -6,23 +6,21 @@ import didameetings.console.grpc.ConsoleService;
 
 public class ConsoleContext {
 
-  enum ArgumentMap { HOST, PORT, SCHEDULE };
-
   private static final int ARGS_LENGTH = 3;
 
+  ;
   private final String[] args;
-
   private int numberOfServers;
   private String host;
   private int basePort;
-
   private int lastBallot = -1;
   private int completedBallot = -1;
   private int sequenceNumber = 0;
-
   private ConsoleService service;
 
-  public ConsoleContext(String[] args) { this.args = args; }
+  public ConsoleContext(String[] args) {
+    this.args = args;
+  }
 
   public void setup() {
     // Log received arguments
@@ -78,10 +76,24 @@ public class ConsoleContext {
     return sequenceNumber * 100;
   }
 
-  public int getLastBallot() { return this.lastBallot; }
-  public int getCompletedBallot() { return this.completedBallot; }
-  public void setLastBallot(int lastBallot) { this.lastBallot = lastBallot; }
-  public void setCompletedBallot(int completedBallot) {}
+  public int getLastBallot() {
+    return this.lastBallot;
+  }
 
-  public ConsoleService getService() { return this.service; }
+  public void setLastBallot(int lastBallot) {
+    this.lastBallot = lastBallot;
+  }
+
+  public int getCompletedBallot() {
+    return this.completedBallot;
+  }
+
+  public void setCompletedBallot(int completedBallot) {
+  }
+
+  public ConsoleService getService() {
+    return this.service;
+  }
+
+  enum ArgumentMap {HOST, PORT, SCHEDULE}
 }

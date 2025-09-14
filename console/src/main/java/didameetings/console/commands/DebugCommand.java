@@ -1,6 +1,7 @@
 package didameetings.console.commands;
 
-import didameetings.DidaMeetingsMaster.*;
+import didameetings.DidaMeetingsMaster.DebugCrashRequest;
+import didameetings.DidaMeetingsMaster.DebugReply;
 import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.console.domain.ConsoleContext;
 import didameetings.console.grpc.ConsoleService;
@@ -10,7 +11,9 @@ import didameetings.util.GenericResponseCollector;
 
 public class DebugCommand implements Command<ConsoleContext> {
   @Override
-  public String id() { return "debug"; }
+  public String id() {
+    return "debug";
+  }
 
   @Override
   public void execute(ConsoleContext ctx, String[] args) {

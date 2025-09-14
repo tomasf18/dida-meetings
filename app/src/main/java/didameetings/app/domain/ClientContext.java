@@ -1,7 +1,7 @@
 package didameetings.app.domain;
 
 import didameetings.DidaMeetingsMainServiceGrpc;
-import didameetings.DidaMeetingsMainServiceGrpc.*;
+import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
 import didameetings.configs.ConfigurationScheduler;
 import didameetings.configs.Schedule;
 import didameetings.util.Command;
@@ -11,15 +11,11 @@ import io.grpc.ManagedChannelBuilder;
 
 public class ClientContext {
 
-  enum ArgumentMap { CLIENT_ID, HOST, PORT, SCHEDULE}
-
   public static final int MAX_PARTICIPANTS = 10;
   private static final int ARGS_LENGTH = 4;
   private static final int CLIENT_ID_MINIMUM = 1;
   private static final int CLIENT_ID_MAXIMUM = 99;
-
   private final String[] args;
-
   private int meetingRange;
   private int participantRange;
   private int topicRange;
@@ -28,18 +24,17 @@ public class ClientContext {
   private int port;
   private int numberOfServers;
   private boolean interactiveMode = true;
+  private String[] targets;
 
   //private Random rnd;
   //private Map<Integer, Meeting> randomMeetings;
-
-  private String[] targets;
   private DidaMeetingsMainServiceStub[] asyncStubs;
   private ManagedChannel[] channels;
-
   private int sequence_number;
   private int responses_needed;
-
-  public ClientContext(String[] args) { this.args = args; }
+  public ClientContext(String[] args) {
+    this.args = args;
+  }
 
   public void setup(CommandProcessor<ClientContext> commandProcessor) {
     // Log received arguments
@@ -72,9 +67,9 @@ public class ClientContext {
     }
 
     System.out.printf("""
-    Client id = %d\t Connected to: %s:%d
-    Meetings range = %d\t Participants range = %d\t Topics range = %d
-    """, clientId, host, port, meetingRange, participantRange, topicRange);
+        Client id = %d\t Connected to: %s:%d
+        Meetings range = %d\t Participants range = %d\t Topics range = %d
+        """, clientId, host, port, meetingRange, participantRange, topicRange);
   }
 
   public void terminate() {
@@ -130,13 +125,25 @@ public class ClientContext {
     }
   }
 
-  public void setMeetingRange(int meetingRange) { this.meetingRange = meetingRange; }
+  public void setMeetingRange(int meetingRange) {
+    this.meetingRange = meetingRange;
+  }
 
-  public void setParticipantRange(int participantRange) { this.participantRange = participantRange; }
+  public void setParticipantRange(int participantRange) {
+    this.participantRange = participantRange;
+  }
 
-  public void setTopicRange(int topicRange) { this.topicRange = topicRange; }
+  public void setTopicRange(int topicRange) {
+    this.topicRange = topicRange;
+  }
 
-  public boolean getInteractiveMode() { return this.interactiveMode; }
+  public boolean getInteractiveMode() {
+    return this.interactiveMode;
+  }
 
-  public void setInteractiveMode(boolean interactiveMode) { this.interactiveMode = interactiveMode; }
+  public void setInteractiveMode(boolean interactiveMode) {
+    this.interactiveMode = interactiveMode;
+  }
+
+  enum ArgumentMap {CLIENT_ID, HOST, PORT, SCHEDULE}
 }

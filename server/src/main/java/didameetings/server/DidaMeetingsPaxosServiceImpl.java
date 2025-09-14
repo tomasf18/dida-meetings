@@ -7,7 +7,6 @@ import didameetings.util.GenericResponseCollector;
 import io.grpc.Context;
 import io.grpc.stub.StreamObserver;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class DidaMeetingsPaxosServiceImpl extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceImplBase {
