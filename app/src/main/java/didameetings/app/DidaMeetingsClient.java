@@ -18,13 +18,14 @@ public class DidaMeetingsClient {
         new OpenCommand(),
         new CloseCommand(),
         new AddCommand(),
-        new TopicCommand()
-    ), "Client");
-    ClientContext context = new ClientContext(args);
+        new TopicCommand(),
+        new ShowCommand()), "Client");
+    ClientContext context = new ClientContext();
 
-    context.setup(commandProcessor);
+    System.out.println(DidaMeetingsClient.class.getSimpleName());
+    context.setup(args, commandProcessor);
 
-    if (context.getInteractiveMode()) {
+    if (context.isInteractiveMode()) {
       commandProcessor.parseInteractiveCommands(context);
     } else {
       // do random mode

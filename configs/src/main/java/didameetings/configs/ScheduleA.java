@@ -1,47 +1,50 @@
 package didameetings.configs;
 
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 public class ScheduleA implements Schedule {
-  private List<Integer> all_participants = Arrays.asList(0, 1, 2);
-  private List<Integer> all_learners = Arrays.asList(0, 1, 2);
-  private List<Integer> all_acceptors = Arrays.asList(0, 1, 2);
+    private List<Integer> all_participants = Arrays.asList(0, 1, 2);
+    private List<Integer> all_learners = Arrays.asList(0, 1, 2);
+    private List<Integer> all_acceptors = Arrays.asList(0, 1, 2);
 
-  public ScheduleA() {
-  }
+    public ScheduleA() {
+    }
 
-  public List<Integer> learners(int ballot) {
-    return this.all_learners;
-  }
+    public String getScheduleChar() {
+        return "A";
+    }
 
-  public List<Integer> acceptors(int ballot) {
-    return this.all_acceptors;
-  }
+    public List<Integer> learners(int ballot) {
+        return this.allLearners;
+    }
 
-  public boolean isacceptor(int node, int ballot) {
-    return this.all_acceptors.contains(node);
-  }
+    public List<Integer> acceptors(int ballot) {
+        return this.allAcceptors;
+    }
 
-  public List<Integer> acceptorsinrange(int low_ballot, int high_ballot) {
-    return this.all_acceptors;
-  }
+    public boolean isAcceptor(int node, int ballot) {
+        return this.allAcceptors.contains(node);
+    }
 
-  public List<Integer> allparticipantsinballot(int ballot) {
-    return this.all_participants;
-  }
+    public List<Integer> acceptorsInRange(int low_ballot, int high_ballot) {
+        return this.allAcceptors;
+    }
 
-  public List<Integer> allparticipants() {
-    return this.all_participants;
-  }
+    public List<Integer> allParticipantsInBallot(int ballot) {
+        return this.allParticipants;
+    }
 
-  public Integer leader(int ballot) {
-    int leader = ballot % 3;
+    public List<Integer> allParticipants() {
+        return this.allParticipants;
+    }
 
-    return Integer.valueOf(leader);
-  }
+    public int leader(int ballot) {
+        int leader = ballot % 3;
 
-  public Integer quorum(int ballot) {
-    return Integer.valueOf(2);
-  }
+        return leader;
+    }
+
+    public int quorumSize(int ballot) {
+        return 2;
+    }
 }
