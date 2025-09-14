@@ -4,351 +4,157 @@ package didameetings.app;
 import java.util.*;
 
 import didameetings.core.Meeting;
-import didameetings.core.Participant;
-
-import didameetings.DidaMeetingsMain;
 import didameetings.DidaMeetingsMainServiceGrpc;
-
-import didameetings.util.GenericResponseCollector;
-import didameetings.util.CollectorStreamObserver;
-
 import didameetings.configs.*;
 
-import io.grpc.ManagedChannel;
-import io.grpc.ManagedChannelBuilder;
 
 public class DidaMeetingsApp {
-	public static final int MAX_PARTICIPANTS = 10;
 	private boolean interactive_mode;
-	private int meetings_range;
-	private int participant_range;
-	private int topic_range;
-	private int sleep_range;
-	private int loop_size;
-	private Random rnd;
-	private Hashtable<Integer, Meeting> open_meetings;
-	private Hashtable<Integer, Meeting> closed_meetings;
+	private int maxSleepSeconds;
+	private int numIterations;
+	
 	private String host;
 	private int port;
-	private int n_servers;
-	private int client_id;
-	private int sequence_number;
-	private int responses_needed;
-	private String[] targets;
-	private ManagedChannel[] channels;
 	private DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] async_stubs;
 	private char schedule;
 	private ConfigurationScheduler scheduler;
 
+	private int meetingIdsRangeForRandomLoopCommands;
+	private int topicIdsRangeForRandomLoopCommands;
+	private int participantIdsRangeForRandomLoopCommands;
+
+	private int serverCount;
+	private int clientId;
+	private int sequenceNumber;
+	private int responsesNeeded;
+
+
+	private Random random;
+
+	private ClientMeetingManager clientMeetingManager;
+	private GrpcClientManager grpcClientManager;
+
 	public DidaMeetingsApp() {
+		this.sequenceNumber = 0;
+		this.responsesNeeded = 1;
+
 		this.interactive_mode = true;
-		this.meetings_range = 1000;
-		this.topic_range = 1000;
-		this.participant_range = 1000;
-		this.sleep_range = 6;
-		this.loop_size = 20;
-		this.rnd = new Random();
-		this.n_servers = 6;
-		this.client_id = 1;
+		this.maxSleepSeconds = 6;
+		this.numIterations = 20;
+		this.random = new Random();
+		
 		this.port = 8080;
 		this.host = "localhost";
-		this.sequence_number = 0;
-		this.responses_needed = 1;
-		this.rnd = new Random();
-		this.targets = new String[n_servers];
-		this.open_meetings = new Hashtable<Integer, Meeting>();
-		this.closed_meetings = new Hashtable<Integer, Meeting>();
 		this.schedule = 'A';
 		this.scheduler = null;
-	}
 
-	private boolean open(int mid) {
-		this.sequence_number = this.sequence_number + 1;
-		int reqid = this.sequence_number * 100 + client_id;
-		boolean result = false;
 
-		// System.out.println("Reqid " + reqid);
-		// System.out.println("Meeting id " + mid);
-
-		DidaMeetingsMain.OpenRequest.Builder open_request = DidaMeetingsMain.OpenRequest.newBuilder();
-		open_request.setReqId(reqid);
-		open_request.setMeetingId(mid);
-
-		ArrayList<DidaMeetingsMain.OpenReply> open_responses = new ArrayList<DidaMeetingsMain.OpenReply>();
-		GenericResponseCollector<DidaMeetingsMain.OpenReply> open_collector = new GenericResponseCollector<DidaMeetingsMain.OpenReply>(
-				open_responses, n_servers);
-
-		for (int i = 0; i < n_servers; i++) {
-			CollectorStreamObserver<DidaMeetingsMain.OpenReply> open_observer = new CollectorStreamObserver<DidaMeetingsMain.OpenReply>(
-					open_collector);
-			async_stubs[i].open(open_request.build(), open_observer);
-		}
-		open_collector.waitForQuorum(responses_needed);
-		if (open_responses.size() >= responses_needed) {
-			Iterator<DidaMeetingsMain.OpenReply> open_iterator = open_responses.iterator();
-			DidaMeetingsMain.OpenReply open_reply = open_iterator.next();
-			result = open_reply.getResult();
-			if (result) {
-				System.out.println("Meeting opened with id " + mid + "\n");
-			} else {
-				System.out.println("Open meeting operation failed\n");
-			}
-		} else
-			System.out.println("Panic...error opening a meeting\n");
-
-		return result;
-	}
-
-	private boolean add(int mid, int pid) {
-		this.sequence_number = this.sequence_number + 1;
-		int reqid = this.sequence_number * 100 + client_id;
-		boolean result = false;
-
-		// System.out.println("Reqid " + reqid);
-		// System.out.println("Meeting id " + mid + " participant id " + pid);
-
-		DidaMeetingsMain.AddRequest.Builder add_request = DidaMeetingsMain.AddRequest.newBuilder();
-		add_request.setReqId(reqid);
-		add_request.setMeetingId(mid);
-		add_request.setParticipantId(pid);
-
-		ArrayList<DidaMeetingsMain.AddReply> add_responses = new ArrayList<DidaMeetingsMain.AddReply>();
-		GenericResponseCollector<DidaMeetingsMain.AddReply> add_collector = new GenericResponseCollector<DidaMeetingsMain.AddReply>(
-				add_responses, n_servers);
-
-		for (int i = 0; i < n_servers; i++) {
-			CollectorStreamObserver<DidaMeetingsMain.AddReply> add_observer = new CollectorStreamObserver<DidaMeetingsMain.AddReply>(
-					add_collector);
-			async_stubs[i].add(add_request.build(), add_observer);
-		}
-		add_collector.waitForQuorum(responses_needed);
-		if (add_responses.size() >= responses_needed) {
-			Iterator<DidaMeetingsMain.AddReply> add_iterator = add_responses.iterator();
-			DidaMeetingsMain.AddReply add_reply = add_iterator.next();
-			result = add_reply.getResult();
-			if (result) {
-				System.out.println("Added participant with id " + pid + " to meeting with id " + mid + "\n");
-			} else {
-				System.out.println("Add participant to meeting operation failed\n");
-			}
-		} else
-			System.out.println("Panic...error adding a participant to a meeting\n");
-
-		return result;
-	}
-
-	private boolean topic(int mid, int pid, int topic) {
-		this.sequence_number = this.sequence_number + 1;
-		int reqid = this.sequence_number * 100 + client_id;
-		boolean result = false;
-
-		// System.out.println("Reqid " + reqid);
-		// System.out.println("Meeting id " + mid);
-
-		DidaMeetingsMain.TopicRequest.Builder topic_request = DidaMeetingsMain.TopicRequest.newBuilder();
-		topic_request.setReqId(reqid);
-		topic_request.setMeetingId(mid);
-		topic_request.setParticipantId(pid);
-		topic_request.setTopicId(topic);
-
-		ArrayList<DidaMeetingsMain.TopicReply> topic_responses = new ArrayList<DidaMeetingsMain.TopicReply>();
-		GenericResponseCollector<DidaMeetingsMain.TopicReply> topic_collector = new GenericResponseCollector<DidaMeetingsMain.TopicReply>(
-				topic_responses, n_servers);
-
-		for (int i = 0; i < n_servers; i++) {
-			CollectorStreamObserver<DidaMeetingsMain.TopicReply> topic_observer = new CollectorStreamObserver<DidaMeetingsMain.TopicReply>(
-					topic_collector);
-			async_stubs[i].topic(topic_request.build(), topic_observer);
-		}
-		topic_collector.waitForQuorum(responses_needed);
-		if (topic_responses.size() >= responses_needed) {
-			Iterator<DidaMeetingsMain.TopicReply> topic_iterator = topic_responses.iterator();
-			DidaMeetingsMain.TopicReply topic_reply = topic_iterator.next();
-			result = topic_reply.getResult();
-			if (result) {
-				System.out.println(
-						"Meeting with id " + mid + " participant with id " + pid + " and topic " + topic + "\n");
-			} else {
-				System.out.println("Topic operation failed\n");
-			}
-		} else
-			System.out.println("Panic...error while adding topic to a participant in a meeting\n");
-
-		return result;
-	}
-
-	private boolean close(int mid) {
-		this.sequence_number = this.sequence_number + 1;
-		int reqid = this.sequence_number * 100 + client_id;
-		boolean result = false;
-
-		// System.out.println("Reqid " + reqid);
-		// System.out.println("Meeting id " + mid);
-
-		DidaMeetingsMain.CloseRequest.Builder close_request = DidaMeetingsMain.CloseRequest.newBuilder();
-		close_request.setReqId(reqid);
-		close_request.setMeetingId(mid);
-
-		ArrayList<DidaMeetingsMain.CloseReply> close_responses = new ArrayList<DidaMeetingsMain.CloseReply>();
-		GenericResponseCollector<DidaMeetingsMain.CloseReply> close_collector = new GenericResponseCollector<DidaMeetingsMain.CloseReply>(
-				close_responses, n_servers);
-
-		for (int i = 0; i < n_servers; i++) {
-			CollectorStreamObserver<DidaMeetingsMain.CloseReply> close_observer = new CollectorStreamObserver<DidaMeetingsMain.CloseReply>(
-					close_collector);
-			async_stubs[i].close(close_request.build(), close_observer);
-		}
-		close_collector.waitForQuorum(responses_needed);
-		if (close_responses.size() >= responses_needed) {
-			Iterator<DidaMeetingsMain.CloseReply> close_iterator = close_responses.iterator();
-			DidaMeetingsMain.CloseReply close_reply = close_iterator.next();
-			result = close_reply.getResult();
-			if (result) {
-				System.out.println("Meeting closed with id " + mid + "\n");
-			} else {
-				System.out.println("Close meeting operation failed\n");
-			}
-		} else
-			System.out.println("Panic...error closing a meeting\n");
-
-		return result;
-	}
-
-	private boolean show() {
-		this.sequence_number = this.sequence_number + 1;
-		int reqid = this.sequence_number * 100 + client_id;
-		boolean result = false;
-
-		// System.out.println("Reqid " + reqid);
-
-		DidaMeetingsMain.DumpRequest.Builder dump_request = DidaMeetingsMain.DumpRequest.newBuilder();
-		dump_request.setReqId(reqid);
-
-		ArrayList<DidaMeetingsMain.DumpReply> dump_responses = new ArrayList<DidaMeetingsMain.DumpReply>();
-		GenericResponseCollector<DidaMeetingsMain.DumpReply> dump_collector = new GenericResponseCollector<DidaMeetingsMain.DumpReply>(
-				dump_responses, n_servers);
-
-		for (int i = 0; i < n_servers; i++) {
-			CollectorStreamObserver<DidaMeetingsMain.DumpReply> dump_observer = new CollectorStreamObserver<DidaMeetingsMain.DumpReply>(
-					dump_collector);
-			async_stubs[i].dump(dump_request.build(), dump_observer);
-		}
-		dump_collector.waitForQuorum(responses_needed);
-		if (dump_responses.size() >= responses_needed) {
-			Iterator<DidaMeetingsMain.DumpReply> dump_iterator = dump_responses.iterator();
-			DidaMeetingsMain.DumpReply dump_reply = dump_iterator.next();
-			result = dump_reply.getResult();
-			if (result) {
-				System.out.println("Dump requested\n");
-			} else {
-				System.out.println("Dump failed\n");
-			}
-		} else
-			System.out.println("Panic...error on dump request\n");
-
-		return result;
+		this.meetingIdsRangeForRandomLoopCommands = 1000;
+		this.participantIdsRangeForRandomLoopCommands = 1000;
+		this.topicIdsRangeForRandomLoopCommands = 1000;
 	}
 
 	private void doStuff() {
 		final int OPEN_THRESHOLD = 5;
 		final int OPEN_TARGET = 10;
 		final int ACTION_PROBABILITY_RANGE = 4;
-		open_meetings = new Hashtable<Integer, Meeting>();
 
 		int counter = 0;
 
-		while (counter < loop_size) {
-			int n_open = open_meetings.size();
-			int n_closed = closed_meetings.size();
+		while (counter < numIterations) {
+			Hashtable<Integer, Meeting> openMeetings = this.clientMeetingManager.getOpenMeetings();
+			Hashtable<Integer, Meeting> closedMeetings = this.clientMeetingManager.getClosedMeetings();
+			int numOpenMeetings = openMeetings.size();
+			int numClosedMeetings = closedMeetings.size();
 
-			if (n_open < OPEN_THRESHOLD) {
-				int mid = rnd.nextInt(meetings_range);
-				// System.out.println("open " + mid + "\n");
-				if (this.open(mid)) {
-					Meeting new_meeting = new Meeting(mid, this.MAX_PARTICIPANTS);
-					open_meetings.put(mid, new_meeting);
+			if (numOpenMeetings < OPEN_THRESHOLD) {
+				int meetingId = random.nextInt(meetingIdsRangeForRandomLoopCommands);
+				// System.out.println("open " + meetingId + "\n");
+				if (this.clientMeetingManager.open(meetingId)) {
+					Meeting new_meeting = new Meeting(meetingId, ClientMeetingManager.MAX_PARTICIPANTS);
+					openMeetings.put(meetingId, new_meeting);
 				}
 			} else {
-				int action = rnd.nextInt(ACTION_PROBABILITY_RANGE);
+				int action = random.nextInt(ACTION_PROBABILITY_RANGE);
 				if (action < (ACTION_PROBABILITY_RANGE * 0.25)) {
 					// open and close meetings
-					action = rnd.nextInt(ACTION_PROBABILITY_RANGE);
-					if (((n_open < OPEN_TARGET) && (action >= (ACTION_PROBABILITY_RANGE * 0.25)))
-							|| ((n_open >= OPEN_TARGET) && (action < (ACTION_PROBABILITY_RANGE * 0.25)))) {
-						int mid = rnd.nextInt(meetings_range);
+					action = random.nextInt(ACTION_PROBABILITY_RANGE);
+					if (((numOpenMeetings < OPEN_TARGET) && (action >= (ACTION_PROBABILITY_RANGE * 0.25)))
+							|| ((numOpenMeetings >= OPEN_TARGET) && (action < (ACTION_PROBABILITY_RANGE * 0.25)))) {
+						int meetingId = random.nextInt(meetingIdsRangeForRandomLoopCommands);
 
-						// System.out.println("open " + mid + "\n");
-						this.open(mid);
-					} else if (n_open > 0) {
-						int selection = rnd.nextInt(n_open);
-						Enumeration<Integer> ids = this.open_meetings.keys();
-						int mid = 0;
+						// System.out.println("open " + meetingId + "\n");
+						this.clientMeetingManager.open(meetingId);
+					} else if (numOpenMeetings > 0) {
+						int selection = random.nextInt(numOpenMeetings);
+						Enumeration<Integer> ids = openMeetings.keys();
+						int meetingId = 0;
 
 						while (ids.hasMoreElements() && (selection >= 0)) {
-							mid = ids.nextElement();
+							meetingId = ids.nextElement();
 							selection--;
 						}
 
-						// System.out.println("close " + mid + "\n");
-						if (this.close(mid)) {
-							Meeting meeting = this.open_meetings.get(mid);
-							open_meetings.remove(mid);
+						// System.out.println("close " + meetingId + "\n");
+						if (this.clientMeetingManager.close(meetingId)) {
+							Meeting meeting = openMeetings.get(meetingId);
+							openMeetings.remove(meetingId);
 						}
 					}
 				} else if (action < (ACTION_PROBABILITY_RANGE * 0.50)) {
 					// add topics to participants
 					Meeting meeting = null;
-					int mid = 0;
+					int meetingId = 0;
 
-					int open_or_close = rnd.nextInt(2);
+					int open_or_close = random.nextInt(2);
 					if (open_or_close == 0) {
-						int selection = rnd.nextInt(n_open);
-						Enumeration<Integer> ids = this.open_meetings.keys();
+						int selection = random.nextInt(numOpenMeetings);
+						Enumeration<Integer> ids = openMeetings.keys();
 
 						while (ids.hasMoreElements() && (selection >= 0)) {
-							mid = ids.nextElement();
+							meetingId = ids.nextElement();
 							selection--;
 						}
-						meeting = this.open_meetings.get(mid);
+						meeting = openMeetings.get(meetingId);
 					} else {
-						int selection = rnd.nextInt(n_closed);
-						Enumeration<Integer> ids = this.closed_meetings.keys();
+						int selection = random.nextInt(numClosedMeetings);
+						Enumeration<Integer> ids = closedMeetings.keys();
 
 						while (ids.hasMoreElements() && (selection >= 0)) {
-							mid = ids.nextElement();
+							meetingId = ids.nextElement();
 							selection--;
 						}
-						meeting = this.closed_meetings.get(mid);
+						meeting = closedMeetings.get(meetingId);
 					}
 					if (meeting != null) {
 						Enumeration<Integer> participants = meeting.participantsWithoutTopic();
 						int n_candidates = meeting.numberOfParticipantsWithoutTopic();
 						if (n_candidates > 0) {
-							int selection = rnd.nextInt(n_candidates);
-							int pid = 0;
+							int selection = random.nextInt(n_candidates);
+							int participantId = 0;
 							while (participants.hasMoreElements() && (selection >= 0)) {
-								pid = participants.nextElement();
+								participantId = participants.nextElement();
 								selection--;
 							}
-							int topic = rnd.nextInt(this.topic_range);
-							meeting.setTopic(pid, topic);
-							topic(mid, pid, topic);
+							int topic = random.nextInt(this.topicIdsRangeForRandomLoopCommands);
+							meeting.setTopic(participantId, topic);
+							this.clientMeetingManager.topic(meetingId, participantId, topic);
 						}
 					}
-				} else if (n_open > 0) {
+				} else if (numOpenMeetings > 0) {
 					// add participants to meetings
-					int selection = rnd.nextInt(n_open);
-					Enumeration<Integer> ids = this.open_meetings.keys();
-					int mid = 0;
+					int selection = random.nextInt(numOpenMeetings);
+					Enumeration<Integer> ids = openMeetings.keys();
+					int meetingId = 0;
 
 					while (ids.hasMoreElements() && (selection >= 0)) {
-						mid = ids.nextElement();
+						meetingId = ids.nextElement();
 						selection--;
 					}
-					int pid = rnd.nextInt(participant_range);
+					int participantId = random.nextInt(participantIdsRangeForRandomLoopCommands);
 
-					// System.out.println("add participant " + pid + " to meetings " + mid + "\n");
-					this.add(mid, pid);
+					// System.out.println("add participant " + participantId + " to meetings " + meetingId + "\n");
+					this.clientMeetingManager.add(meetingId, participantId);
 				}
 			}
 			counter++;
@@ -381,31 +187,31 @@ public class DidaMeetingsApp {
 					if (option_parameter == null)
 						System.err.println("missing meetingrange");
 					else
-						meetings_range = Integer.parseInt(option_parameter);
+						meetingIdsRangeForRandomLoopCommands = Integer.parseInt(option_parameter);
 					break;
 				case "--trange":
 					if (option_parameter == null)
 						System.err.println("missing topicrange");
 					else
-						topic_range = Integer.parseInt(option_parameter);
+						topicIdsRangeForRandomLoopCommands = Integer.parseInt(option_parameter);
 					break;
 				case "--prange":
 					if (option_parameter == null)
 						System.err.println("missing participantrange");
 					else
-						participant_range = Integer.parseInt(option_parameter);
+						participantIdsRangeForRandomLoopCommands = Integer.parseInt(option_parameter);
 					break;
 				case "--lenght":
 					if (option_parameter == null)
 						System.err.println("missing looplenght");
 					else
-						loop_size = Integer.parseInt(option_parameter);
+						numIterations = Integer.parseInt(option_parameter);
 					break;
 				case "--sleep":
 					if (option_parameter == null)
 						System.err.println("missing sleeprange");
 					else
-						sleep_range = Integer.parseInt(option_parameter);
+						maxSleepSeconds = Integer.parseInt(option_parameter);
 					break;
 				case "-i":
 					interactive_mode = true;
@@ -453,11 +259,11 @@ public class DidaMeetingsApp {
 					System.out.println("open " + parameter1);
 					if (parameter1 != null) {
 						try {
-							int mid = Integer.parseInt(parameter1);
-							if (open(mid))
-								System.out.println("meeting with id " + mid + " is open.");
+							int meetingId = Integer.parseInt(parameter1);
+							if (this.clientMeetingManager.open(meetingId))
+								System.out.println("meeting with id " + meetingId + " is open.");
 							else
-								System.out.println("failed to open " + mid);
+								System.out.println("failed to open " + meetingId);
 						} catch (NumberFormatException e) {
 							System.out.println("usage: open meeting_id");
 						}
@@ -468,11 +274,11 @@ public class DidaMeetingsApp {
 					System.out.println("close " + parameter1);
 					if (parameter1 != null) {
 						try {
-							int mid = Integer.parseInt(parameter1);
-							if (close(mid))
-								System.out.println("meeting with id " + mid + " is closed.");
+							int meetingId = Integer.parseInt(parameter1);
+							if (this.clientMeetingManager.close(meetingId))
+								System.out.println("meeting with id " + meetingId + " is closed.");
 							else
-								System.out.println("failed to close " + mid);
+								System.out.println("failed to close " + meetingId);
 						} catch (NumberFormatException e) {
 							System.out.println("usage: close meeting_id");
 						}
@@ -483,15 +289,15 @@ public class DidaMeetingsApp {
 					System.out.println("topic " + parameter1 + " " + parameter2 + " " + parameter3);
 					if (parameter1 != null && parameter2 != null && parameter3 != null) {
 						try {
-							int mid = Integer.parseInt(parameter1);
-							int pid = Integer.parseInt(parameter2);
-							int tid = Integer.parseInt(parameter3);
-							if (topic(mid, pid, tid))
+							int meetingId = Integer.parseInt(parameter1);
+							int participantId = Integer.parseInt(parameter2);
+							int topicId = Integer.parseInt(parameter3);
+							if (this.clientMeetingManager.topic(meetingId, participantId, topicId))
 								System.out.println(
-										"added topic " + tid + " to participant " + pid + " in meeting  " + mid);
+										"added topic " + topicId + " to participant " + participantId + " in meeting  " + meetingId);
 							else
 								System.out.println(
-										"failed to add topic " + tid + " to participant " + pid + " in meeting " + mid);
+										"failed to add topic " + topicId + " to participant " + participantId + " in meeting " + meetingId);
 						} catch (NumberFormatException e) {
 							System.out.println("usage: topic meeting_id participant_id topic_id");
 						}
@@ -502,13 +308,13 @@ public class DidaMeetingsApp {
 					System.out.println("add " + parameter1 + " " + parameter2);
 					if (parameter1 != null && parameter2 != null) {
 						try {
-							int mid = Integer.parseInt(parameter1);
-							int pid = Integer.parseInt(parameter2);
-							if (add(mid, pid))
-								System.out.println("participant " + pid + " added to meeting with id " + mid + ".");
+							int meetingId = Integer.parseInt(parameter1);
+							int participantId = Integer.parseInt(parameter2);
+							if (this.clientMeetingManager.add(meetingId, participantId))
+								System.out.println("participant " + participantId + " added to meeting with id " + meetingId + ".");
 							else
 								System.out.println(
-										"failed to add  participant " + pid + " to meeting with id " + mid + ".");
+										"failed to add  participant " + participantId + " to meeting with id " + meetingId + ".");
 						} catch (NumberFormatException e) {
 							System.out.println("usage: add meeting_id participant_id");
 						}
@@ -517,7 +323,7 @@ public class DidaMeetingsApp {
 					break;
 				case "show":
 					try {
-						show();
+						this.clientMeetingManager.show(this.async_stubs);
 					} catch (Exception e) {
 					}
 					break;
@@ -525,7 +331,7 @@ public class DidaMeetingsApp {
 					System.out.println("lenght " + parameter1);
 					if (parameter1 != null) {
 						try {
-							loop_size = Integer.parseInt(parameter1);
+							numIterations = Integer.parseInt(parameter1);
 						} catch (NumberFormatException e) {
 							System.out.println("usage: lenght loop-lenght");
 						}
@@ -536,7 +342,7 @@ public class DidaMeetingsApp {
 					System.out.println("mrange " + parameter1);
 					if (parameter1 != null) {
 						try {
-							meetings_range = Integer.parseInt(parameter1);
+							meetingIdsRangeForRandomLoopCommands = Integer.parseInt(parameter1);
 						} catch (NumberFormatException e) {
 							System.out.println("usage: mrange meetings-range");
 						}
@@ -547,7 +353,7 @@ public class DidaMeetingsApp {
 					System.out.println("prange " + parameter1);
 					if (parameter1 != null) {
 						try {
-							participant_range = Integer.parseInt(parameter1);
+							participantIdsRangeForRandomLoopCommands = Integer.parseInt(parameter1);
 						} catch (NumberFormatException e) {
 							System.out.println("usage: prange participants-range");
 						}
@@ -558,7 +364,7 @@ public class DidaMeetingsApp {
 					System.out.println("time " + parameter1);
 					if (parameter1 != null) {
 						try {
-							sleep_range = Integer.parseInt(parameter1);
+							maxSleepSeconds = Integer.parseInt(parameter1);
 						} catch (NumberFormatException e) {
 							System.out.println("usage: time sleep-range");
 						}
@@ -583,26 +389,6 @@ public class DidaMeetingsApp {
 		}
 	}
 
-	private void initComms() {
-		// Let us use plaintext communication because we do not have certificates
-		this.channels = new ManagedChannel[n_servers];
-
-		for (int i = 0; i < n_servers; i++) {
-			this.channels[i] = ManagedChannelBuilder.forTarget(targets[i]).usePlaintext().build();
-		}
-
-		this.async_stubs = new DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[n_servers];
-
-		for (int i = 0; i < n_servers; i++) {
-			this.async_stubs[i] = DidaMeetingsMainServiceGrpc.newStub(channels[i]);
-		}
-	}
-
-	private void terminateComms() {
-		for (int i = 0; i < n_servers; i++) {
-			this.channels[i].shutdownNow();
-		}
-	}
 
 	public void main_loop(String[] args) throws Exception {
 		System.out.println(DidaMeetingsApp.class.getSimpleName());
@@ -621,8 +407,8 @@ public class DidaMeetingsApp {
 		}
 
 		// set client id
-		this.client_id = Integer.parseInt(args[0]);
-		if ((this.client_id < 1) || (this.client_id > 99)) {
+		this.clientId = Integer.parseInt(args[0]);
+		if ((this.clientId < 1) || (this.clientId > 99)) {
 			System.err.println("Error: client id needs to be in interval [0,99].");
 			return;
 		}
@@ -634,27 +420,28 @@ public class DidaMeetingsApp {
 		// set scheduler
 		this.schedule = args[3].charAt(0);
 		this.scheduler = new ConfigurationScheduler(schedule);
-		this.n_servers = scheduler.allparticipants().size();
+		this.serverCount = scheduler.allparticipants().size();
 
+		
 		// check arguments
 		this.parseArgs(args);
-
+		
 		// print parameters
-		System.out.println("Client id = " + this.client_id + " serverhost = " + this.host + " port = " + this.port);
-		System.out.println("Client meetings_range = " + this.meetings_range + " participants_range = "
-				+ this.participant_range + " sleep_range = " + this.sleep_range + " loop_size = " + this.loop_size);
+		System.out.println("Client id = " + this.clientId + " serverhost = " + this.host + " port = " + this.port);
+		System.out.println("Client meetingIdsRangeForRandomLoopCommands = " + this.meetingIdsRangeForRandomLoopCommands + " participants_range = "
+		+ this.participantIdsRangeForRandomLoopCommands + " maxSleepSeconds = " + this.maxSleepSeconds + " numIterations = " + this.numIterations);
 		System.out.println("Interactive mode = " + this.interactive_mode);
-
-		// set servers
-		for (int i = 0; i < this.n_servers; i++) {
-			int target_port = this.port + i;
-			this.targets[i] = new String();
-			this.targets[i] = this.host + ":" + target_port;
-			System.out.printf("targets[%d] = %s%n", i, this.targets[i]);
-		}
-
+		
+		this.grpcClientManager = new GrpcClientManager(this.host, this.port, this.serverCount);
+		
 		// init the communication stuff
-		this.initComms();
+		this.grpcClientManager.initComms();
+
+		DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] asyncStubs = this.grpcClientManager.getAsyncStubs();
+		
+		this.clientMeetingManager = new ClientMeetingManager(
+			asyncStubs, this.serverCount, this.clientId, this.sequenceNumber, this.responsesNeeded
+		);
 
 		// do work
 		if (interactive_mode == false)
@@ -664,7 +451,7 @@ public class DidaMeetingsApp {
 
 		// shutdown
 		System.out.println("closing channels...");
-		this.terminateComms();
+		this.grpcClientManager.terminateComms();
 		System.out.println("Exiting...");
 
 	}
