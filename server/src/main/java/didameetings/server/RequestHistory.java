@@ -23,15 +23,6 @@ public class RequestHistory {
                 .orElse(null);
     }
 
-    public synchronized RequestRecord getIfProcessed(int requestId) {
-        RequestRecord record = this.requests.get(requestId);
-        return (record != null && !record.isPending()) ? record : null;
-    }
-
-    public synchronized RequestRecord getIfExists(int requestId) {
-        return requests.get(requestId);
-    }
-
     public synchronized void addToPending(int requestId, RequestRecord record) {
         this.requests.put(requestId, record);
     }
