@@ -8,6 +8,8 @@ import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;
 
+import java.util.ArrayList;
+
 public class AddCommand implements Command<ClientContext> {
   @Override
   public String id() {
@@ -52,14 +54,11 @@ public class AddCommand implements Command<ClientContext> {
     }
 
     collector.waitUntilDone();
-    AddReply response = collector.getCollectedResponses().getFirst();
-    if (response.getResult()) {
-      System.out.println(
-          "Participant " + participantId + " added to meeting with id " + meetingId + ".");
+    ArrayList<AddReply> replies = collector.getCollectedResponses();
+    if (replies.size() >= nServers && replies.getFirst().getResult()) {
+      System.out.println("Added Participant " + participantId + " to meeting with id " + meetingId + ".");
     } else {
-      System.out.println(
-          "Failed to add  participant " + participantId + " to meeting with id " + meetingId
-              + ".");
+      System.out.println("Failed to add participant " + participantId + " to meeting with id " + meetingId + ".");
     }
   }
 

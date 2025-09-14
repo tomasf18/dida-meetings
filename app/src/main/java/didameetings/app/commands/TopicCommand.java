@@ -9,6 +9,8 @@ import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;
 
+import java.util.ArrayList;
+
 public class TopicCommand implements Command<ClientContext> {
   @Override
   public String id() {
@@ -60,8 +62,8 @@ public class TopicCommand implements Command<ClientContext> {
     }
 
     collector.waitUntilDone();
-    TopicReply response = collector.getCollectedResponses().getFirst();
-    if (response.getResult()) {
+    ArrayList<TopicReply> responses = collector.getCollectedResponses();
+    if (responses.size() >= nServers && responses.getFirst().getResult()) {
       System.out.println(
           "Added topic " + topicId + " to participant " + participantId + " for meeting " + meetingId);
     } else {

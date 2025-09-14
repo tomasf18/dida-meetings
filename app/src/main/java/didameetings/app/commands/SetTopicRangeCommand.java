@@ -16,6 +16,7 @@ public class SetTopicRangeCommand implements Command<ClientContext> {
         throw new IllegalArgumentException("Must specify topic range");
       }
       ctx.setTopicRange(Integer.parseInt(args[1]));
+      System.out.println("Successfully set topic range " + args[1]);
     } catch (NumberFormatException e) {
       throw new NumberFormatException("Invalid number of meetings specified");
     }

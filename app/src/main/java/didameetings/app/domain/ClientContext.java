@@ -63,6 +63,10 @@ public class ClientContext {
     this.appConfig.setNumIterations(numIterations);
   }
 
+  public AppConfig getAppConfig() {
+    return this.appConfig;
+  }
+
   public GrpcClientManager getService() {
     return grpcClientManager;
   }

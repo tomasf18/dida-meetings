@@ -8,6 +8,8 @@ import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;
 
+import java.util.ArrayList;
+
 public class OpenCommand implements Command<ClientContext> {
   @Override
   public String id() {
@@ -44,8 +46,8 @@ public class OpenCommand implements Command<ClientContext> {
     }
 
     collector.waitUntilDone();
-    OpenReply response = collector.getCollectedResponses().getFirst();
-    if (response.getResult()) {
+    ArrayList<OpenReply> replies = collector.getCollectedResponses();
+    if (replies.size() >= nServers && replies.getFirst().getResult()) {
       System.out.println("Opened meeting " + meetingId);
     } else {
       System.out.println("Failed to open meeting " + meetingId);
@@ -53,6 +55,6 @@ public class OpenCommand implements Command<ClientContext> {
   }
 
   public void printUsage() {
-    System.out.println("usage: open meetingId");
+    System.out.println("Usage: open <meetingId>");
   }
 }

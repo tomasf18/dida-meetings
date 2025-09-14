@@ -16,6 +16,7 @@ public class SetRandomModeCommand implements Command<ClientContext> {
     try {
       int numIterations = Integer.parseInt(args[1]);
       ctx.setNumIterations(numIterations);
+      System.out.println("Successfully set num iterations " + numIterations);
     } catch (NumberFormatException e) {
       throw new IllegalArgumentException("numIterations must be an integer");
     }

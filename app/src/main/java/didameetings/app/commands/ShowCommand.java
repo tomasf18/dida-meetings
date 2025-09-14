@@ -8,6 +8,8 @@ import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;
 
+import java.util.ArrayList;
+
 public class ShowCommand implements Command<ClientContext> {
   @Override
   public String id() {
@@ -31,8 +33,8 @@ public class ShowCommand implements Command<ClientContext> {
     }
 
     collector.waitUntilDone();
-    DumpReply response = collector.getCollectedResponses().getFirst();
-    if (response.getResult()) {
+    ArrayList<DumpReply> responses = collector.getCollectedResponses();
+    if (responses.size() >= nServers && responses.getFirst().getResult()) {
       System.out.println("Dump requested successfully ");
     } else {
       System.out.println("Failed to request dump");

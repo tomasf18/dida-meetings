@@ -16,6 +16,7 @@ public class SetMeetingRangeCommand implements Command<ClientContext> {
         throw new IllegalArgumentException("Must specify meeting range");
       }
       ctx.setMeetingRange(Integer.parseInt(args[1]));
+      System.out.println("Successfully set meeting range " + args[1]);
     } catch (NumberFormatException e) {
       throw new NumberFormatException("Invalid number of meetings specified");
     }

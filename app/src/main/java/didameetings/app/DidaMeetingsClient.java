@@ -24,7 +24,14 @@ public class DidaMeetingsClient {
     ClientContext context = new ClientContext();
 
     System.out.println(DidaMeetingsClient.class.getSimpleName());
-    context.setup(args, commandProcessor);
+
+    try {
+      context.setup(args, commandProcessor);
+    } catch (IllegalArgumentException e) {
+      System.err.println(e.getMessage());
+      context.getAppConfig().printUsage();
+      System.exit(1);
+    }
 
     if (context.isInteractiveMode()) {
       commandProcessor.parseInteractiveCommands(context);

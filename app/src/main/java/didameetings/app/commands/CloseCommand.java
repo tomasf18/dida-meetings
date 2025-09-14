@@ -8,6 +8,8 @@ import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;
 
+import java.util.ArrayList;
+
 public class CloseCommand implements Command<ClientContext> {
   @Override
   public String id() {
@@ -44,8 +46,8 @@ public class CloseCommand implements Command<ClientContext> {
     }
 
     collector.waitUntilDone();
-    CloseReply response = collector.getCollectedResponses().getFirst();
-    if (response.getResult()) {
+    ArrayList<CloseReply> responses = collector.getCollectedResponses();
+    if (responses.size() >= nServers && responses.getFirst().getResult()) {
       System.out.println("Closed meeting " + meetingId);
     } else {
       System.out.println("Failed to close meeting " + meetingId);

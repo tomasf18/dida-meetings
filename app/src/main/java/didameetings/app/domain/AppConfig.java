@@ -62,8 +62,7 @@ public class AppConfig {
     }
 
     if (args.length < ARGS_LENGTH) {
-      printUsage();
-      return;
+      throw new IllegalArgumentException("Incorrect number of arguments");
     }
 
     // Parse mandatory client arguments
@@ -77,7 +76,6 @@ public class AppConfig {
 
     // print parameters
     printParameters();
-    return;
   }
 
   private void parseHostArg() {
@@ -129,7 +127,7 @@ public class AppConfig {
     }
   }
 
-  private void printUsage() {
+  public void printUsage() {
     System.out.println("Usage: <clientId> <host> <port> <schedule> [options]");
     System.out.println("Options:");
     System.out.println("  --mrange=<meetingrange>");

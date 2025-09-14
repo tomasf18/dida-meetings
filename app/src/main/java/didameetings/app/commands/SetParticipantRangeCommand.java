@@ -16,6 +16,7 @@ public class SetParticipantRangeCommand implements Command<ClientContext> {
         throw new IllegalArgumentException("Must specify participant range");
       }
       ctx.setParticipantRange(Integer.parseInt(args[1]));
+      System.out.println("Successfully set participant range " + args[1]);
     } catch (NumberFormatException e) {
       throw new NumberFormatException("Invalid number of meetings specified");
     }
