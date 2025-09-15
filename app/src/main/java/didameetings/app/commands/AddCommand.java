@@ -1,41 +1,69 @@
 package didameetings.app.commands;
 
+import didameetings.DidaMeetingsMain.AddReply;
+import didameetings.DidaMeetingsMain.AddRequest;
+import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
 import didameetings.app.domain.ClientContext;
+import didameetings.app.domain.GrpcClientManager;
+import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
+import didameetings.util.GenericResponseCollector;
+
+import java.util.ArrayList;
 
 public class AddCommand implements Command<ClientContext> {
-    @Override
-    public String id() {
-        return "add";
+  @Override
+  public String id() {
+    return "add";
+  }
+
+  @Override
+  public void execute(ClientContext ctx, String[] args) {
+    if (args.length < 3) {
+      throw new IllegalArgumentException("Missing arguments!");
     }
 
-    @Override
-    public void execute(ClientContext ctx, String[] args) {
-        if (args.length > 2) {
-            String parameter1 = args[1];
-            String parameter2 = args[2];
-            if (parameter1 != null && parameter2 != null) {
-                System.out.println("add " + parameter1 + " " + parameter2);
-                try {
-                    int meetingId = Integer.parseInt(parameter1);
-                    int participantId = Integer.parseInt(parameter2);
-                    if (ctx.addParticipantToMeeting(meetingId, participantId))
-                        System.out.println(
-                                "participant " + participantId + " added to meeting with id " + meetingId + ".");
-                    else
-                        System.out.println(
-                                "failed to add  participant " + participantId + " to meeting with id " + meetingId
-                                        + ".");
-                } catch (NumberFormatException e) {
-                    printUsage();
-                }
-            } else {
-                printUsage();
-            }
-        }
+    int meetingId;
+    int participantId;
+
+    try {
+      meetingId = Integer.parseInt(args[1]);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("Invalid meeting id!");
     }
 
-    public void printUsage() {
-        System.out.println("usage: add meetingId participantId");
+    try {
+      participantId = Integer.parseInt(args[2]);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("Invalid participant id!");
     }
+
+    GrpcClientManager service = ctx.getService();
+    int requestId = ctx.getNextRequestId();
+    int nServers = ctx.getNumberOfServers();
+
+    AddRequest request = AddRequest.newBuilder()
+        .setReqId(requestId)
+        .setMeetingId(meetingId)
+        .setParticipantId(participantId)
+        .build();
+
+    GenericResponseCollector<AddReply> collector = new GenericResponseCollector<>(nServers);
+
+    for (int i = 0; i < nServers; i++) {
+      service.call(i, request, DidaMeetingsMainServiceStub::add, new CollectorStreamObserver<>(collector));
+    }
+
+    collector.waitUntilDone();
+    ArrayList<AddReply> replies = collector.getCollectedResponses();
+    if (replies.size() >= nServers && replies.getFirst().getResult()) {
+      System.out.println("Added Participant " + participantId + " to meeting with id " + meetingId + ".");
+    } else {
+      System.out.println("Failed to add participant " + participantId + " to meeting with id " + meetingId + ".");
+    }
+  }
+
+  public void printUsage() {
+    System.out.println("Usage: add <meetingId> <participantId>");
+  }
 }

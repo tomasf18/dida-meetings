@@ -1,34 +1,61 @@
 package didameetings.app.commands;
 
-import didameetings.util.Command;
+import didameetings.DidaMeetingsMain.OpenReply;
+import didameetings.DidaMeetingsMain.OpenRequest;
+import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
 import didameetings.app.domain.ClientContext;
+import didameetings.app.domain.GrpcClientManager;
+import didameetings.util.CollectorStreamObserver;
+import didameetings.util.Command;
+import didameetings.util.GenericResponseCollector;
+
+import java.util.ArrayList;
 
 public class OpenCommand implements Command<ClientContext> {
-    @Override
-    public String id() {
-        return "open";
+  @Override
+  public String id() {
+    return "open";
+  }
+
+  @Override
+  public void execute(ClientContext ctx, String[] args) {
+    if (args.length < 2) {
+      throw new IllegalArgumentException("Missing arguments!");
     }
 
-    @Override
-    public void execute(ClientContext ctx, String[] args) {
-        if (args.length > 1) {
-            String parameter = args[1];
-            System.out.println("open " + parameter);
-            try {
-                int meetingId = Integer.parseInt(parameter);
-                if (ctx.openMeeting(meetingId))
-                    System.out.println("meeting with id " + meetingId + " is open.");
-                else
-                    System.out.println("failed to open " + meetingId);
-            } catch (NumberFormatException e) {
-                printUsage();
-            }
-        } else {
-            printUsage();
-        }
+    int meetingId;
+
+    try {
+      meetingId = Integer.parseInt(args[1]);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("Invalid meeting id!");
     }
 
-    public void printUsage() {
-        System.out.println("usage: open meetingId");
+    GrpcClientManager service = ctx.getService();
+    int requestId = ctx.getNextRequestId();
+    int nServers = ctx.getNumberOfServers();
+
+    OpenRequest request = OpenRequest.newBuilder()
+        .setReqId(requestId)
+        .setMeetingId(meetingId)
+        .build();
+
+    GenericResponseCollector<OpenReply> collector = new GenericResponseCollector<>(nServers);
+
+    for (int i = 0; i < nServers; i++) {
+      service.call(i, request, DidaMeetingsMainServiceStub::open, new CollectorStreamObserver<>(collector));
     }
+
+    collector.waitUntilDone();
+    ArrayList<OpenReply> replies = collector.getCollectedResponses();
+    if (replies.size() >= nServers && replies.getFirst().getResult()) {
+      System.out.println("Opened meeting " + meetingId);
+    } else {
+      System.out.println("Failed to open meeting " + meetingId);
+    }
+  }
+
+  public void printUsage() {
+    System.out.println("Usage: open <meetingId>");
+  }
 }
