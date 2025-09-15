@@ -1,14 +1,18 @@
-package didameetings.server;
+package didameetings.server.grpc;
 
 import didameetings.DidaMeetingsMaster.*;
+import didameetings.server.state.MainLoop;
+import didameetings.server.state.ServerState;
 import didameetings.DidaMeetingsMasterServiceGrpc;
 import io.grpc.stub.StreamObserver;
 
-public class DidaMeetingsMasterServiceImpl extends DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceImplBase {
-  DidaMeetingsServerState serverState;
+public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceImplBase {
+  private final ServerState serverState;
+  private final MainLoop loop;
 
-  public DidaMeetingsMasterServiceImpl(DidaMeetingsServerState state) {
+  public GrpcMasterService(ServerState state, MainLoop loop) {
     this.serverState = state;
+    this.loop = loop;
   }
 
   @Override
@@ -29,7 +33,7 @@ public class DidaMeetingsMasterServiceImpl extends DidaMeetingsMasterServiceGrpc
     if (newBallot > this.serverState.getCurrentBallot()) {
       this.serverState.setCurrentBallot(newBallot);
 
-      this.serverState.main_loop.wakeup();
+      this.loop.wakeup();
 
       completedBallot = this.serverState.waitForCompletedBallot(newBallot);
     } else {

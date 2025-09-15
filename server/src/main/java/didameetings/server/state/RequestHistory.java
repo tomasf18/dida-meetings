@@ -1,4 +1,4 @@
-package didameetings.server;
+package didameetings.server.state;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
