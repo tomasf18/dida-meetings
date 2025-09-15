@@ -1,0 +1,77 @@
+package didameetings.console.commands;
+
+import didameetings.DidaMeetingsMaster.DebugCrashRequest;
+import didameetings.DidaMeetingsMaster.DebugReply;
+import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
+import didameetings.console.domain.ConsoleContext;
+import didameetings.console.grpc.GrpcConsoleManager;
+import didameetings.util.CollectorStreamObserver;
+import didameetings.util.Command;
+import didameetings.util.GenericResponseCollector;
+
+public class DebugCommand implements Command<ConsoleContext> {
+  @Override
+  public String id() {
+    return "debug";
+  }
+
+  @Override
+  public void execute(ConsoleContext ctx, String[] args) {
+    if (args.length < 3) {
+      throw new IllegalArgumentException("Missing arguments!");
+    }
+
+    try {
+      int replica = Integer.parseInt(args[1]);
+      String mode = args[1].toLowerCase();
+
+      switch (mode) {
+        case "freeze" -> freeze(ctx, replica, true);
+        case "unfreeze" -> freeze(ctx, replica, false);
+        case "slow-mode-on" -> slowMode(ctx, replica, true);
+        case "slow-mode-off" -> slowMode(ctx, replica, false);
+        case "crash" -> crash(ctx, replica);
+        default -> throw new IllegalArgumentException("Invalid debug mode provided");
+      }
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("Invalid replica id!");
+    }
+  }
+
+  private void freeze(ConsoleContext ctx, int replica, boolean freeze) {
+    // TODO
+  }
+
+  private void slowMode(ConsoleContext ctx, int replica, boolean on) {
+    // TODO
+  }
+
+  private void crash(ConsoleContext ctx, int replica) {
+    GrpcConsoleManager service = ctx.getService();
+    int requestId = ctx.getNextRequestId();
+
+    DebugCrashRequest request = DebugCrashRequest.newBuilder()
+        .setReqId(requestId)
+        .build();
+
+    GenericResponseCollector<DebugReply> collector = new GenericResponseCollector<>(1);
+    CollectorStreamObserver<DebugReply> observer = new CollectorStreamObserver<>(collector);
+
+    service.call(replica, request, DidaMeetingsMasterServiceStub::debugCrash, observer);
+
+    collector.waitUntilDone();
+
+    DebugReply reply = collector.getCollectedResponses().getFirst();
+    boolean acknowledged = reply.getAck();
+    if (acknowledged) {
+      System.out.println("Debug operation acknowledged");
+    } else {
+      System.out.println("Debug operation not acknowledged");
+    }
+  }
+
+  @Override
+  public void printUsage() {
+    System.out.println("Usage: debug [mode: freeze | unfreeze | slow-mode-on | slow-mode-off | crash] <replica>");
+  }
+}

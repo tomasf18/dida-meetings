@@ -1,24 +1,24 @@
 package didameetings.configs;
 
-import java.util.*;
+import java.util.List;
 
-public abstract interface Schedule {
+public interface Schedule {
 
-    public String getScheduleChar();
+  String getScheduleChar();
 
-    List<Integer> learners(int ballot);
+  List<Integer> learners(int ballot);
 
-    List<Integer> acceptors(int ballot);
+  List<Integer> acceptors(int ballot);
 
-    List<Integer> acceptorsinrange(int low_ballot, int high_ballot);
+  List<Integer> acceptorsInRange(int low_ballot, int high_ballot);
 
-    boolean isacceptor(int node, int ballot);
+  boolean isAcceptor(int node, int ballot);
 
-    List<Integer> allparticipants();
+  List<Integer> allParticipants();
 
-    List<Integer> allparticipantsinballot(int ballot);
+  List<Integer> allParticipantsInBallot(int ballot);
 
-    Integer leader(int ballot);
+  int leader(int ballot);
 
-    Integer quorum(int ballot);
+  int quorumSize(int ballot);
 }

@@ -1,35 +1,34 @@
-
 package didameetings.server;
 
-import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class RequestHistory {
-    private Map<Integer, RequestRecord> requests;
+  private Map<Integer, RequestRecord> requests;
 
-    public RequestHistory() {
-        this.requests = new LinkedHashMap<>();
-    }
+  public RequestHistory() {
+    this.requests = new LinkedHashMap<>();
+  }
 
-    public synchronized RequestRecord getIfPending(int requestId) {
-        RequestRecord record = this.requests.get(requestId);
-        return (record != null && record.isPending()) ? record : null;
-    }
+  public synchronized RequestRecord getIfPending(int requestId) {
+    RequestRecord record = this.requests.get(requestId);
+    return (record != null && record.isPending()) ? record : null;
+  }
 
-    public synchronized RequestRecord getFirstPending() {
-        return requests.values().stream()
-                .filter(r -> r.isPending())
-                .findFirst()
-                .orElse(null);
-    }
+  public synchronized RequestRecord getFirstPending() {
+    return requests.values().stream()
+        .filter(r -> r.isPending())
+        .findFirst()
+        .orElse(null);
+  }
 
-    public synchronized void addToPending(int requestId, RequestRecord record) {
-        this.requests.put(requestId, record);
-    }
+  public synchronized void addToPending(int requestId, RequestRecord record) {
+    this.requests.put(requestId, record);
+  }
 
-    public synchronized RequestRecord moveToProcessed(int requestId) {
-        RequestRecord record = this.requests.get(requestId);
-        record.setPendingStatus(false);
-        return record;
-    }
+  public synchronized RequestRecord moveToProcessed(int requestId) {
+    RequestRecord record = this.requests.get(requestId);
+    record.setPendingStatus(false);
+    return record;
+  }
 }

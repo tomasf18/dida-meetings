@@ -1,5 +1,7 @@
 package didameetings.util;
 
+import io.grpc.StatusRuntimeException;
+
 import java.util.List;
 import java.util.Scanner;
 
@@ -31,7 +33,14 @@ public class CommandProcessor<Ctx> {
         continue;
       }
 
-      nextCmd.execute(ctx, args);
+      try {
+        nextCmd.execute(ctx, args);
+      } catch (IllegalArgumentException e) {
+        System.out.println(args[0] + ": " + e.getMessage());
+        nextCmd.printUsage();
+      } catch (StatusRuntimeException e) {
+        System.out.println("Remote Call Error: " + e.getStatus().getDescription());
+      }
     }
   }
 
