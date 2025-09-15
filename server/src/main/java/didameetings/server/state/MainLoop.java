@@ -143,7 +143,7 @@ public class MainLoop implements Runnable {
         }
       }
       if (next_entry.isDecided() == false) {
-        System.out.println("Entry not isDecided(): waiting");
+        System.out.println("Entry not decided: waiting");
         this.has_work = false;
         while (this.has_work == false) {
           try {
