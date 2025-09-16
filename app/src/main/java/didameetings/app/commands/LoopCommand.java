@@ -37,10 +37,19 @@ public class LoopCommand implements Command<ClientContext> {
 
     @Override
     public void execute(ClientContext clientContext, String[] args) {
+        int numberOfIterations = 0;
+        try {
+            numberOfIterations = Integer.parseInt(args[1]);
+        } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+            System.err.println("Invalid number of iterations. Please provide a valid integer.");
+            printUsage();
+            return;
+        }
+        
         Map<Integer, Meeting> openMeetings = clientContext.getOpenMeetings();
         Map<Integer, Meeting> closedMeetings = clientContext.getClosedMeetings();
 
-        for (int i = 0; i < clientContext.getNumIterations(); i++) {
+        for (int i = 0; i < numberOfIterations; i++) {
             int numOpen = openMeetings.size();
             int numClosed = closedMeetings.size();
 
@@ -160,6 +169,6 @@ public class LoopCommand implements Command<ClientContext> {
 
     @Override
     public void printUsage() {
-        System.out.println("Usage: loop");
+        System.out.println("Usage: loop <numberOfIterations>");
     }
 }
