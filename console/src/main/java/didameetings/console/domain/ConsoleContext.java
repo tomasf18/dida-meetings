@@ -14,7 +14,7 @@ public class ConsoleContext {
   private int lastBallot = -1;
   private int completedBallot = -1;
   private int sequenceNumber = 0;
-  private GrpcConsoleManager service;
+  private GrpcConsoleManager grpcService;
 
   public ConsoleContext(String[] args) {
     this.args = args;
@@ -37,12 +37,12 @@ public class ConsoleContext {
     parsePortArg();
     parseScheduleArg();
 
-    service = new GrpcConsoleManager(numberOfServers, host, basePort);
-    service.initializeComms();
+    grpcService = new GrpcConsoleManager(numberOfServers, host, basePort);
+    grpcService.initializeComms();
   }
 
   public void terminate() {
-    service.terminateComms();
+    grpcService.terminateComms();
   }
 
   private void parseHostArg() {
@@ -90,8 +90,8 @@ public class ConsoleContext {
     this.completedBallot = completedBallot;
   }
 
-  public GrpcConsoleManager getService() {
-    return this.service;
+  public GrpcConsoleManager getGrpcService() {
+    return this.grpcService;
   }
 
   enum ArgumentMap {HOST, PORT, SCHEDULE}

@@ -70,6 +70,7 @@ public class DidaMeetingsMasterServiceImpl extends DidaMeetingsMasterServiceGrpc
     // TODO
   }
 
+  // The server applies a random delay before it processees any request from the client or from other servers (except requests from the console)
   @Override
   public void debugSlowMode(DebugSlowModeRequest request,
                             StreamObserver<DebugReply> responseObserver) {

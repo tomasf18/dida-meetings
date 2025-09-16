@@ -40,7 +40,7 @@ public class NewBallotCommand implements Command<ConsoleContext> {
       throw new IllegalArgumentException("Invalid replica number!");
     }
 
-    GrpcConsoleManager service = ctx.getService();
+    GrpcConsoleManager service = ctx.getGrpcService();
     int requestId = ctx.getNextRequestId();
     ctx.setLastBallot(ballot);
 

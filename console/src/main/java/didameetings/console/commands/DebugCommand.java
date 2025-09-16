@@ -2,6 +2,7 @@ package didameetings.console.commands;
 
 import didameetings.DidaMeetingsMaster.DebugCrashRequest;
 import didameetings.DidaMeetingsMaster.DebugReply;
+import didameetings.DidaMeetingsMaster.DebugSlowModeRequest;
 import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.console.domain.ConsoleContext;
 import didameetings.console.grpc.GrpcConsoleManager;
@@ -43,11 +44,31 @@ public class DebugCommand implements Command<ConsoleContext> {
   }
 
   private void slowMode(ConsoleContext ctx, int replica, boolean on) {
-    // TODO
+    GrpcConsoleManager service = ctx.getGrpcService();
+    int requestId = ctx.getNextRequestId();
+
+    DebugSlowModeRequest request = DebugSlowModeRequest.newBuilder()
+        .setReqId(requestId)
+        .setState(on)
+        .build();
+
+    GenericResponseCollector<DebugReply> collector = new GenericResponseCollector<>(1);
+    CollectorStreamObserver<DebugReply> observer = new CollectorStreamObserver<>(collector);
+
+    service.call(replica, request, DidaMeetingsMasterServiceStub::debugSlowMode, observer);
+    collector.waitUntilDone();
+
+    DebugReply reply = collector.getCollectedResponses().getFirst();
+    boolean acknowledged = reply.getAck();
+    if (acknowledged) {
+      System.out.println("Debug operation acknowledged");
+    } else {
+      System.out.println("Debug operation not acknowledged");
+    }
   }
 
   private void crash(ConsoleContext ctx, int replica) {
-    GrpcConsoleManager service = ctx.getService();
+    GrpcConsoleManager service = ctx.getGrpcService();
     int requestId = ctx.getNextRequestId();
 
     DebugCrashRequest request = DebugCrashRequest.newBuilder()
