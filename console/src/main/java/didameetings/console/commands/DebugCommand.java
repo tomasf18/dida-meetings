@@ -22,7 +22,7 @@ public class DebugCommand implements Command<ConsoleContext> {
     }
 
     try {
-      int replica = Integer.parseInt(args[1]);
+      int replica = Integer.parseInt(args[2]);
       String mode = args[1].toLowerCase();
 
       switch (mode) {

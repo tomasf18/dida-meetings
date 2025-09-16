@@ -18,7 +18,7 @@ public class HelpCommand implements Command<ClientContext> {
             \tadd <meetingId> <participantId>
             \ttopic <meetingId> <participantId> <topicId>
             \tshow
-            \tloop <iterations>
+            \tloop <numberOfIterations>
             \tmrange <meetingRange>
             \tprange <participantRange>
             \ttrange <topicRange>
