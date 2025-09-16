@@ -1,6 +1,4 @@
-package didameetings.server.state;
-
-import didameetings.server.domain.meeting.DidaMeetingsCommand;
+package didameetings.server.domain;
 
 public class RequestRecord {
   private int requestId;

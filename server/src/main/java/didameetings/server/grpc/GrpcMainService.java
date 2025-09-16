@@ -5,19 +5,19 @@ package didameetings.server.grpc;
 import didameetings.DidaMeetingsMain;
 import didameetings.DidaMeetingsMainServiceGrpc;
 import io.grpc.stub.StreamObserver;
-import didameetings.server.domain.meeting.DidaMeetingsCommand;
-import didameetings.server.domain.meeting.DidaMeetingsAction;
+import didameetings.server.domain.DidaMeetingsAction;
+import didameetings.server.domain.DidaMeetingsCommand;
+import didameetings.server.domain.RequestRecord;
 import didameetings.server.state.MainLoop;
-import didameetings.server.state.RequestRecord;
-import didameetings.server.state.ServerState;
+import didameetings.server.state.ServerContext;
 
 public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceImplBase {
 
-  private final ServerState serverState;
+  private final ServerContext serverContext;
   private final MainLoop loop;
 
-  public GrpcMainService(ServerState state, MainLoop loop) {
-    this.serverState = state;
+  public GrpcMainService(ServerContext state, MainLoop loop) {
+    this.serverContext = state;
     this.loop = loop;
   }
 
@@ -39,7 +39,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("Adding open request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
-    this.serverState.getReqHistory().addToPending(reqId, requestRecord);
+    this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
     this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
@@ -70,7 +70,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("Adding add request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
-    this.serverState.getReqHistory().addToPending(reqId, requestRecord);
+    this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
     this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
@@ -104,7 +104,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("Adding topic request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
-    this.serverState.getReqHistory().addToPending(reqId, requestRecord);
+    this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
     this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
@@ -136,7 +136,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("Adding close request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
-    this.serverState.getReqHistory().addToPending(reqId, requestRecord);
+    this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
     this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
@@ -167,7 +167,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("Adding dump request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
-    this.serverState.getReqHistory().addToPending(reqId, requestRecord);
+    this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
     this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 

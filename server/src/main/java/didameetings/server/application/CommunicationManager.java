@@ -1,4 +1,4 @@
-package didameetings.server.transport;
+package didameetings.server.application;
 
 import didameetings.DidaMeetingsPaxosServiceGrpc;
 import io.grpc.ManagedChannel;
@@ -6,13 +6,13 @@ import io.grpc.ManagedChannelBuilder;
 
 import java.util.List;
 
-public class ClusterCommunicator {
+public class CommunicationManager {
 
     private final String[] targets;
     private final ManagedChannel[] channels;
     private final DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[] asyncStubs;
 
-    public ClusterCommunicator(List<Integer> participantIds, int basePort) {
+    public CommunicationManager(List<Integer> participantIds, int basePort) {
         int n = participantIds.size();
         this.targets = new String[n];
         this.channels = new ManagedChannel[n];
@@ -36,11 +36,5 @@ public class ClusterCommunicator {
 
     public String[] getTargets() {
         return targets;
-    }
-
-    public void shutdownAll() {
-        for (ManagedChannel c : channels) {
-            c.shutdown();
-        }
     }
 }

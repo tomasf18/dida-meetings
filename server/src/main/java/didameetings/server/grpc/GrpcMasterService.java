@@ -2,16 +2,16 @@ package didameetings.server.grpc;
 
 import didameetings.DidaMeetingsMaster.*;
 import didameetings.server.state.MainLoop;
-import didameetings.server.state.ServerState;
+import didameetings.server.state.ServerContext;
 import didameetings.DidaMeetingsMasterServiceGrpc;
 import io.grpc.stub.StreamObserver;
 
 public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceImplBase {
-  private final ServerState serverState;
+  private final ServerContext serverContext;
   private final MainLoop loop;
 
-  public GrpcMasterService(ServerState state, MainLoop loop) {
-    this.serverState = state;
+  public GrpcMasterService(ServerContext state, MainLoop loop) {
+    this.serverContext = state;
     this.loop = loop;
   }
 
@@ -25,19 +25,19 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
     int completedBallot = request.getCompletedBallot();
 
     // for debug purposes
-    System.out.println("Current ballot = " + this.serverState.getCurrentBallot() + " new ballot = " + newBallot
+    System.out.println("Current ballot = " + this.serverContext.getCurrentBallot() + " new ballot = " + newBallot
         + " completed ballot = " + completedBallot);
 
-    this.serverState.setCompletedBallot(completedBallot);
+    this.serverContext.setCompletedBallot(completedBallot);
 
-    if (newBallot > this.serverState.getCurrentBallot()) {
-      this.serverState.setCurrentBallot(newBallot);
+    if (newBallot > this.serverContext.getCurrentBallot()) {
+      this.serverContext.setCurrentBallot(newBallot);
 
       this.loop.wakeup();
 
-      completedBallot = this.serverState.waitForCompletedBallot(newBallot);
+      completedBallot = this.serverContext.waitForCompletedBallot(newBallot);
     } else {
-      completedBallot = this.serverState.getCompletedBallot();
+      completedBallot = this.serverContext.getCompletedBallot();
     }
 
     NewBallotReply response = NewBallotReply.newBuilder()

@@ -1,4 +1,4 @@
-package didameetings.server.domain.paxos;
+package didameetings.server.domain;
 
 public class PaxosInstance {
   int instance_nb;

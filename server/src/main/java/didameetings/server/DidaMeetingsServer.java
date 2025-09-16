@@ -3,10 +3,10 @@ package didameetings.server;
 import io.grpc.BindableService;
 import io.grpc.ServerBuilder;
 import io.grpc.Server;
+import didameetings.server.application.CommunicationManager;
 import didameetings.server.grpc.*;
-import didameetings.server.state.ServerState;
-import didameetings.server.transport.ClusterCommunicator;
 import didameetings.server.state.MainLoop;
+import didameetings.server.state.ServerContext;
 
 public class DidaMeetingsServer {
 
@@ -16,7 +16,7 @@ public class DidaMeetingsServer {
      * of this class.
      * This is, all objects share the same variable.
      */
-    static ServerState serverState;
+    static ServerContext serverContext;
 
     /**
      * Server host port.
@@ -46,19 +46,19 @@ public class DidaMeetingsServer {
         char scheduler = args[2].charAt(0);
         int max = Integer.parseInt(args[3]);
 
-        serverState = new ServerState(replicaId, scheduler, max);
+        serverContext = new ServerContext(replicaId, scheduler, max);
 
-        ClusterCommunicator communicator = new ClusterCommunicator(
-                serverState.getSchedule().allParticipants(), basePort);
+        CommunicationManager communicator = new CommunicationManager(
+                serverContext.getSchedule().allParticipants(), basePort);
 
-        MainLoop mainLoop = new MainLoop(serverState, communicator);
+        MainLoop mainLoop = new MainLoop(serverContext, communicator);
         new Thread(mainLoop, "main-loop").start();
 
         port = basePort + replicaId;
 
-        final BindableService service_impl = new GrpcMainService(serverState, mainLoop);
-        final BindableService master_impl = new GrpcMasterService(serverState, mainLoop);
-        final BindableService paxos_impl = new GrpcPaxosService(serverState, mainLoop, communicator);
+        final BindableService service_impl = new GrpcMainService(serverContext, mainLoop);
+        final BindableService master_impl = new GrpcMasterService(serverContext, mainLoop);
+        final BindableService paxos_impl = new GrpcPaxosService(serverContext, mainLoop, communicator);
 
         // Create a new server to listen on port.
         Server server = ServerBuilder.forPort(port).addService(service_impl).addService(master_impl)

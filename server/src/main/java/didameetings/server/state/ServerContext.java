@@ -3,9 +3,10 @@ package didameetings.server.state;
 import didameetings.configs.ConfigurationScheduler;
 import didameetings.configs.Schedule;
 import didameetings.core.MeetingManager;
-import didameetings.server.domain.paxos.*;
+import didameetings.server.domain.PaxosInstance;
+import didameetings.server.domain.PaxosLog;
 
-public class ServerState {
+public class ServerContext {
     // Configuration
     int maxParticipants;
     int replicaId;
@@ -21,7 +22,7 @@ public class ServerState {
     private int currentBallot;
     private int completedBallot;
 
-    public ServerState(int replicaId, char schedule, int maxParticipants) {
+    public ServerContext(int replicaId, char schedule, int maxParticipants) {
         this.replicaId = replicaId;
         this.schedule = ConfigurationScheduler.createSchedule(schedule);
         this.maxParticipants = maxParticipants;

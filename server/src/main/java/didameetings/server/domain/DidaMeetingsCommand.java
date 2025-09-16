@@ -1,4 +1,4 @@
-package didameetings.server.domain.meeting;
+package didameetings.server.domain;
 
 public class DidaMeetingsCommand {
   private DidaMeetingsAction action;
