@@ -1,6 +1,9 @@
 package didameetings.app.domain;
 
+import java.util.Map;
+
 import didameetings.util.CommandProcessor;
+import didameetings.core.Meeting;
 
 public class ClientContext {
 
@@ -47,12 +50,24 @@ public class ClientContext {
     this.appConfig.setMeetingRange(meetingRange);
   }
 
+  public int getMeetingRange() {
+    return this.appConfig.getMeetingRange();
+  }
+
   public void setParticipantRange(int participantRange) {
     this.appConfig.setParticipantRange(participantRange);
   }
 
+  public int getParticipantRange() {
+    return this.appConfig.getParticipantRange();
+  }
+
   public void setTopicRange(int topicRange) {
     this.appConfig.setTopicRange(topicRange);
+  }
+
+  public int getTopicRange() {
+    return this.appConfig.getTopicRange();
   }
 
   public int getNumberOfServers() {
@@ -61,6 +76,10 @@ public class ClientContext {
 
   public void setNumIterations(int numIterations) {
     this.appConfig.setNumIterations(numIterations);
+  }
+
+  public int getNumIterations() {
+    return this.appConfig.getNumIterations();
   }
 
   public AppConfig getAppConfig() {
@@ -74,5 +93,13 @@ public class ClientContext {
   public int getNextRequestId() {
     this.sequenceNumber++;
     return this.sequenceNumber * 100 + this.appConfig.getClientId();
+  }
+
+  public Map<Integer, Meeting> getOpenMeetings() {
+    return this.clientMeetingManager.getOpenMeetings();
+  }
+
+  public Map<Integer, Meeting> getClosedMeetings() {
+    return this.clientMeetingManager.getClosedMeetings();
   }
 }

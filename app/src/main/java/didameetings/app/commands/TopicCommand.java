@@ -53,6 +53,8 @@ public class TopicCommand implements Command<ClientContext> {
     TopicRequest request = TopicRequest.newBuilder()
         .setReqId(requestId)
         .setMeetingId(meetingId)
+        .setParticipantId(participantId)
+        .setTopicId(topicId)
         .build();
 
     GenericResponseCollector<TopicReply> collector = new GenericResponseCollector<>(nServers);
