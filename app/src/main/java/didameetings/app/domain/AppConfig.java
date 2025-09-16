@@ -11,6 +11,7 @@ public class AppConfig {
   private static final int CLIENT_ID_MINIMUM = 1;
   private static final int CLIENT_ID_MAXIMUM = 99;
   private final Schedule schedule;
+  
   // Meeting and participant ranges
   private int meetingIdsRangeForRandomLoopCommands;
   private int participantIdsRangeForRandomLoopCommands;
@@ -22,6 +23,7 @@ public class AppConfig {
   private String host;
   private int port;
   private int numberOfServers;
+
   // Client config
   private int clientId;
   private int sequenceNumber;
