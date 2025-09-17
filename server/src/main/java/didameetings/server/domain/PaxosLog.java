@@ -1,4 +1,4 @@
-package didameetings.server;
+package didameetings.server.domain;
 
 import java.util.Hashtable;
 

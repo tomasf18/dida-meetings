@@ -1,8 +1,4 @@
-package didameetings.server;
-
-enum DidaMeetingsAction {
-  OPEN, ADD, TOPIC, CLOSE, DUMP
-};
+package didameetings.server.domain;
 
 public class DidaMeetingsCommand {
   private DidaMeetingsAction action;

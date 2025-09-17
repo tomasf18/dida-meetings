@@ -1,7 +1,9 @@
-package didameetings.server;
+package didameetings.server.state;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import didameetings.server.domain.RequestRecord;
 
 public class RequestHistory {
   private Map<Integer, RequestRecord> requests;
