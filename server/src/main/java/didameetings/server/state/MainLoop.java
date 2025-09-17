@@ -25,10 +25,11 @@ public class MainLoop implements Runnable {
   }
 
   public void run() {
-    while (true) {
+    while (!Thread.currentThread().isInterrupted()) {
       this.next_log_entry++;
       this.processEntry(this.next_log_entry);
     }
+    System.out.println("MainLoop stopped.");
   }
 
   public synchronized void wakeup() {
@@ -40,16 +41,17 @@ public class MainLoop implements Runnable {
 
     PaxosInstance next_entry = this.serverContext.getPaxosLog().testAndSetEntry(entry_number);
 
-    while (next_entry.isDecided() == false) {
+    while (!next_entry.isDecided()) {
       paxosCoordinator.runPhases(entry_number, next_entry);
 
-      if (next_entry.isDecided() == false) {
+      if (!next_entry.isDecided()) {
         System.out.println("Entry not decided: waiting");
         this.has_work = false;
-        while (this.has_work == false) {
+        while (!this.has_work) {
           try {
             wait();
-          } catch (InterruptedException e) {
+          } catch (InterruptedException _) {
+            System.out.println("MainLoop interrupted.");
           }
         }
       }
@@ -64,7 +66,7 @@ public class MainLoop implements Runnable {
       System.out.println("Record not available!");
       try {
         wait();
-      } catch (InterruptedException e) {
+      } catch (InterruptedException _) {
       }
       request_record = this.serverContext.getReqHistory().getIfPending(next_entry.getCommandId());
     }
