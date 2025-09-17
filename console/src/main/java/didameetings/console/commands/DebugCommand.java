@@ -9,6 +9,8 @@ import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;
 
+import java.util.ArrayList;
+
 public class DebugCommand implements Command<ConsoleContext> {
   @Override
   public String id() {
@@ -60,10 +62,8 @@ public class DebugCommand implements Command<ConsoleContext> {
     service.call(replica, request, DidaMeetingsMasterServiceStub::debugCrash, observer);
 
     collector.waitUntilDone();
-
-    DebugReply reply = collector.getCollectedResponses().getFirst();
-    boolean acknowledged = reply.getAck();
-    if (acknowledged) {
+    ArrayList<DebugReply> responses = collector.getCollectedResponses();
+    if (!responses.isEmpty() && responses.getFirst().getAck()) {
       System.out.println("Debug operation acknowledged");
     } else {
       System.out.println("Debug operation not acknowledged");
