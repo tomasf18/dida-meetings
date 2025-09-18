@@ -17,7 +17,7 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
   @Override
   public void newBallot(NewBallotRequest request,
-                        StreamObserver<NewBallotReply> responseObserver) {
+      StreamObserver<NewBallotReply> responseObserver) {
     System.out.println(request);
 
     int requestId = request.getReqId();
@@ -51,7 +51,7 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
   @Override
   public void debugCrash(DebugCrashRequest request,
-                         StreamObserver<DebugReply> responseObserver) {
+      StreamObserver<DebugReply> responseObserver) {
     System.out.println(request);
 
     int requestId = request.getReqId();
@@ -73,7 +73,8 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
     try {
       Thread.sleep(1000); // give transport a moment to flush before crashing server
-    } catch (InterruptedException _) {}
+    } catch (InterruptedException _) {
+    }
 
     // Abrupt crash: no shutdown hooks, no cleanup, awaitTermination never returns
     Runtime.getRuntime().halt(1);
@@ -81,14 +82,17 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
   @Override
   public void debugFreeze(DebugFreezeRequest request,
-                          StreamObserver<DebugReply> responseObserver) {
+      StreamObserver<DebugReply> responseObserver) {
     System.out.println(request);
 
     int requestId = request.getReqId();
     boolean state = request.getState();
     boolean ack = true;
 
-    this.serverContext.setFrozen(state);
+    if (state)
+      this.serverContext.getFreezeLock().freeze();
+    else
+      this.serverContext.getFreezeLock().unfreeze();
 
     DebugReply response = DebugReply.newBuilder()
         .setReqId(requestId)
@@ -101,7 +105,7 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
   @Override
   public void debugSlowMode(DebugSlowModeRequest request,
-                            StreamObserver<DebugReply> responseObserver) {
+      StreamObserver<DebugReply> responseObserver) {
     // TODO
   }
 }

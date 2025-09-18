@@ -25,10 +25,9 @@ public class ServerContext {
     private int completedBallot;
 
     // Debug modes
-    private boolean isFrozen;
-    private Object freezeLock;
+    private FreezeLock freezeLock;
 
-    public ServerContext(int replicaId, char schedule, int maxParticipants, Object freezeLock) {
+    public ServerContext(int replicaId, char schedule, int maxParticipants, FreezeLock freezeLock) {
         this.replicaId = replicaId;
         this.schedule = ConfigurationScheduler.createSchedule(schedule);
         this.maxParticipants = maxParticipants;
@@ -40,7 +39,6 @@ public class ServerContext {
         this.currentBallot = 0;
         this.completedBallot = -1;
 
-        this.isFrozen = false;
         this.freezeLock = freezeLock;
     }
 
@@ -150,16 +148,7 @@ public class ServerContext {
         return this.completedBallot;
     }
 
-    public synchronized boolean isFrozen() {
-        return this.isFrozen;
-    }
-
-    public synchronized void setFrozen(boolean state) {
-        synchronized (freezeLock) {
-            this.isFrozen = state;
-            if (!state) {
-                freezeLock.notifyAll();
-            }
-        }
+    public FreezeLock getFreezeLock() {
+        return this.freezeLock;
     }
 }
