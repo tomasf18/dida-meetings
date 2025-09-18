@@ -21,11 +21,13 @@ public class ServerContext {
     Thread mainLoopHandle;
 
     // Consensus state
-    private int debugMode;
     private int currentBallot;
     private int completedBallot;
 
-    public ServerContext(int replicaId, char schedule, int maxParticipants) {
+    // Debug modes
+    private FreezeLock freezeLock;
+
+    public ServerContext(int replicaId, char schedule, int maxParticipants, FreezeLock freezeLock) {
         this.replicaId = replicaId;
         this.schedule = ConfigurationScheduler.createSchedule(schedule);
         this.maxParticipants = maxParticipants;
@@ -36,7 +38,8 @@ public class ServerContext {
 
         this.currentBallot = 0;
         this.completedBallot = -1;
-        this.debugMode = 0;
+
+        this.freezeLock = freezeLock;
     }
 
     public int getMaxParticipants() {
@@ -55,7 +58,9 @@ public class ServerContext {
         return this.schedule;
     }
 
-    public void setMainLoopHandle(Thread mainLoopHandle) { this.mainLoopHandle = mainLoopHandle; }
+    public void setMainLoopHandle(Thread mainLoopHandle) {
+        this.mainLoopHandle = mainLoopHandle;
+    }
 
     public Thread getMainLoopHandle() { return mainLoopHandle; }
 
@@ -143,11 +148,7 @@ public class ServerContext {
         return this.completedBallot;
     }
 
-    public synchronized int getDebugMode() {
-        return this.debugMode;
-    }
-
-    public synchronized void setDebugMode(int mode) {
-        this.debugMode = mode;
+    public FreezeLock getFreezeLock() {
+        return this.freezeLock;
     }
 }
