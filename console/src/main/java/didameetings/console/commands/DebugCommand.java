@@ -1,6 +1,7 @@
 package didameetings.console.commands;
 
 import didameetings.DidaMeetingsMaster.DebugCrashRequest;
+import didameetings.DidaMeetingsMaster.DebugFreezeRequest;
 import didameetings.DidaMeetingsMaster.DebugReply;
 import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.console.domain.ConsoleContext;
@@ -41,7 +42,25 @@ public class DebugCommand implements Command<ConsoleContext> {
   }
 
   private void freeze(ConsoleContext ctx, int replica, boolean freeze) {
-    // TODO
+    GrpcConsoleManager service = ctx.getService();
+    int requestId = ctx.getNextRequestId();
+
+    DebugFreezeRequest request = DebugFreezeRequest.newBuilder()
+        .setReqId(requestId).setState(freeze)
+        .build();
+
+    GenericResponseCollector<DebugReply> collector = new GenericResponseCollector<>(1);
+    CollectorStreamObserver<DebugReply> observer = new CollectorStreamObserver<>(collector);
+
+    service.call(replica, request, DidaMeetingsMasterServiceStub::debugFreeze, observer);
+
+    collector.waitUntilDone();
+    ArrayList<DebugReply> responses = collector.getCollectedResponses();
+    if (!responses.isEmpty() && responses.getFirst().getAck()) {
+      System.out.println("Debug operation acknowledged");
+    } else {
+      System.out.println("Debug operation not acknowledged");
+    }
   }
 
   private void slowMode(ConsoleContext ctx, int replica, boolean on) {

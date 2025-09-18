@@ -82,7 +82,21 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
   @Override
   public void debugFreeze(DebugFreezeRequest request,
                           StreamObserver<DebugReply> responseObserver) {
-    // TODO
+    System.out.println(request);
+
+    int requestId = request.getReqId();
+    boolean state = request.getState();
+    boolean ack = true;
+
+    this.serverContext.setFrozen(state);
+
+    DebugReply response = DebugReply.newBuilder()
+        .setReqId(requestId)
+        .setAck(ack)
+        .build();
+
+    responseObserver.onNext(response);
+    responseObserver.onCompleted();
   }
 
   @Override

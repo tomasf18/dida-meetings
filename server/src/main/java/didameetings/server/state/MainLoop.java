@@ -11,17 +11,19 @@ public class MainLoop implements Runnable {
   private final ServerContext serverContext;
   private final CommandExecutor commandExecutor;
   private final PaxosCoordinator paxosCoordinator;
+  private final Object freezeLock;
 
   private boolean has_work;
   private int next_log_entry;
 
-  public MainLoop(ServerContext state, CommunicationManager communicator) {
+  public MainLoop(ServerContext state, CommunicationManager communicator, Object freezeLock) {
     this.serverContext = state;
     this.has_work = false;
     this.next_log_entry = -1;
     this.commandExecutor = new CommandExecutor(this.serverContext.getMeetingManager(),
         this.serverContext.getMaxParticipants());
     this.paxosCoordinator = new PaxosCoordinator(this.serverContext, communicator);
+    this.freezeLock = freezeLock;
   }
 
   public void run() {
@@ -74,6 +76,14 @@ public class MainLoop implements Runnable {
     DidaMeetingsCommand command = request_record.getRequest();
     boolean result = false;
 
+    synchronized (freezeLock) {
+      while (this.serverContext.isFrozen()) {
+        try {
+          freezeLock.wait();
+        } catch (InterruptedException _) {
+        }
+      }
+    }
     result = commandExecutor.execute(command);
 
     // sending response
