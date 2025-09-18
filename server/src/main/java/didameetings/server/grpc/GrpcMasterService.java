@@ -90,9 +90,9 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
     boolean ack = true;
 
     if (state)
-      this.serverContext.getFreezeLock().freeze();
+      this.serverContext.getDebugMode().freeze();
     else
-      this.serverContext.getFreezeLock().unfreeze();
+      this.serverContext.getDebugMode().unfreeze();
 
     DebugReply response = DebugReply.newBuilder()
         .setReqId(requestId)
@@ -106,6 +106,23 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
   @Override
   public void debugSlowMode(DebugSlowModeRequest request,
       StreamObserver<DebugReply> responseObserver) {
-    // TODO
+    System.out.println(request);
+
+    int requestId = request.getReqId();
+    boolean state = request.getState();
+    boolean ack = true;
+
+    if (state)
+      this.serverContext.getDebugMode().enableSlowMode();
+    else
+      this.serverContext.getDebugMode().disableSlowMode();
+
+    DebugReply response = DebugReply.newBuilder()
+        .setReqId(requestId)
+        .setAck(ack)
+        .build();
+
+    responseObserver.onNext(response);
+    responseObserver.onCompleted();
   }
 }

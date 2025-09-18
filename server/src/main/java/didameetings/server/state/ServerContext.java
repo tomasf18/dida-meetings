@@ -25,9 +25,9 @@ public class ServerContext {
     private int completedBallot;
 
     // Debug modes
-    private FreezeLock freezeLock;
+    private DebugMode debugMode;
 
-    public ServerContext(int replicaId, char schedule, int maxParticipants, FreezeLock freezeLock) {
+    public ServerContext(int replicaId, char schedule, int maxParticipants, DebugMode debugMode) {
         this.replicaId = replicaId;
         this.schedule = ConfigurationScheduler.createSchedule(schedule);
         this.maxParticipants = maxParticipants;
@@ -39,7 +39,7 @@ public class ServerContext {
         this.currentBallot = 0;
         this.completedBallot = -1;
 
-        this.freezeLock = freezeLock;
+        this.debugMode = debugMode;
     }
 
     public int getMaxParticipants() {
@@ -148,7 +148,7 @@ public class ServerContext {
         return this.completedBallot;
     }
 
-    public FreezeLock getFreezeLock() {
-        return this.freezeLock;
+    public DebugMode getDebugMode() {
+        return this.debugMode;
     }
 }

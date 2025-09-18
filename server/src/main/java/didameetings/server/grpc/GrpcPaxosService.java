@@ -29,6 +29,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
   public void phaseOne(DidaMeetingsPaxos.PhaseOneRequest request,
                        StreamObserver<DidaMeetingsPaxos.PhaseOneReply> responseObserver) {
     // System.out.println("Receive phase1 request: \n" + request);
+    serverContext.getDebugMode().slowModeSleep();
 
     int instance = request.getInstance();
     int ballot = request.getRequestBallot();
@@ -71,6 +72,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
   public void phaseTwo(DidaMeetingsPaxos.PhaseTwoRequest request,
                        StreamObserver<DidaMeetingsPaxos.PhaseTwoReply> responseObserver) {
     // System.out.println ("Receive phase two request: \n" + request);
+    serverContext.getDebugMode().slowModeSleep();
 
     int instance = request.getInstance();
     int ballot = request.getRequestBallot();
@@ -139,6 +141,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
   public void learn(DidaMeetingsPaxos.LearnRequest request,
                     StreamObserver<DidaMeetingsPaxos.LearnReply> responseObserver) {
     // System.out.println("Receive learn request: \n" + request);
+    serverContext.getDebugMode().slowModeSleep();
 
     int instance = request.getInstance();
     int ballot = request.getBallot();

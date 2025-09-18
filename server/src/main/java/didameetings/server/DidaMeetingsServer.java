@@ -5,7 +5,7 @@ import io.grpc.ServerBuilder;
 import io.grpc.Server;
 import didameetings.server.application.CommunicationManager;
 import didameetings.server.grpc.*;
-import didameetings.server.state.FreezeLock;
+import didameetings.server.state.DebugMode;
 import didameetings.server.state.MainLoop;
 import didameetings.server.state.ServerContext;
 
@@ -42,14 +42,14 @@ public class DidaMeetingsServer {
         char scheduler = args[2].charAt(0);
         int max = Integer.parseInt(args[3]);
 
-        FreezeLock freezeLock = new FreezeLock();
+        DebugMode debugMode = new DebugMode();
 
-        serverContext = new ServerContext(replicaId, scheduler, max, freezeLock);
+        serverContext = new ServerContext(replicaId, scheduler, max, debugMode);
 
         CommunicationManager communicator = new CommunicationManager(
                 serverContext.getSchedule().allParticipants(), basePort);
 
-        MainLoop mainLoop = new MainLoop(serverContext, communicator, freezeLock);
+        MainLoop mainLoop = new MainLoop(serverContext, communicator, debugMode);
         Thread mainLoopHandle = new Thread(mainLoop);
 
         // Start main loop thread and save handle for terminating it later
