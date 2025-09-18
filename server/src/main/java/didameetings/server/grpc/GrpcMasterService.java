@@ -9,12 +9,10 @@ import io.grpc.stub.StreamObserver;
 public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceImplBase {
   private final ServerContext serverContext;
   private final MainLoop loop;
-  private final Thread mainLoopHandle;
 
-  public GrpcMasterService(ServerContext state, MainLoop loop, Thread MainLoopHandle) {
+  public GrpcMasterService(ServerContext state, MainLoop loop) {
     this.serverContext = state;
     this.loop = loop;
-    this.mainLoopHandle = MainLoopHandle;
   }
 
   @Override
@@ -58,6 +56,7 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
     int requestId = request.getReqId();
     boolean ack = true;
+    Thread mainLoopHandle = serverContext.getMainLoopHandle();
 
     // Interrupt Main Loop thread
     if (mainLoopHandle != null && mainLoopHandle.isAlive()) {

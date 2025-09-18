@@ -57,6 +57,8 @@ public class ServerContext {
 
     public void setMainLoopHandle(Thread mainLoopHandle) { this.mainLoopHandle = mainLoopHandle; }
 
+    public Thread getMainLoopHandle() { return mainLoopHandle; }
+
     public synchronized RequestHistory getReqHistory() {
         return this.reqHistory;
     }

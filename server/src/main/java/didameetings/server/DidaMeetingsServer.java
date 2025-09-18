@@ -18,12 +18,7 @@ public class DidaMeetingsServer {
      */
     static ServerContext serverContext;
 
-    /**
-     * Server host port.
-     */
-    private static int port;
-
-    public static void main(String[] args) throws Exception {
+  public static void main(String[] args) throws Exception {
 
         System.out.println(DidaMeetingsServer.class.getSimpleName());
 
@@ -58,10 +53,11 @@ public class DidaMeetingsServer {
         mainLoopHandle.start();
         serverContext.setMainLoopHandle(mainLoopHandle);
 
-        port = basePort + replicaId;
+        //Server host port.
+        int port = basePort + replicaId;
 
         final BindableService service_impl = new GrpcMainService(serverContext, mainLoop);
-        final BindableService master_impl = new GrpcMasterService(serverContext, mainLoop, mainLoopHandle);
+        final BindableService master_impl = new GrpcMasterService(serverContext, mainLoop);
         final BindableService paxos_impl = new GrpcPaxosService(serverContext, mainLoop, communicator);
 
         // Create a new server to listen on port.
