@@ -17,6 +17,9 @@ public class ServerContext {
     RequestHistory reqHistory;
     PaxosLog paxosLog;
 
+    // Main Loop Thread Handle
+    Thread mainLoopHandle;
+
     // Consensus state
     private int debugMode;
     private int currentBallot;
@@ -51,6 +54,10 @@ public class ServerContext {
     public Schedule getSchedule() {
         return this.schedule;
     }
+
+    public void setMainLoopHandle(Thread mainLoopHandle) { this.mainLoopHandle = mainLoopHandle; }
+
+    public Thread getMainLoopHandle() { return mainLoopHandle; }
 
     public synchronized RequestHistory getReqHistory() {
         return this.reqHistory;

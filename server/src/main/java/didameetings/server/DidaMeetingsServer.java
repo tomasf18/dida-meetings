@@ -18,12 +18,7 @@ public class DidaMeetingsServer {
      */
     static ServerContext serverContext;
 
-    /**
-     * Server host port.
-     */
-    private static int port;
-
-    public static void main(String[] args) throws Exception {
+  public static void main(String[] args) throws Exception {
 
         System.out.println(DidaMeetingsServer.class.getSimpleName());
 
@@ -52,9 +47,14 @@ public class DidaMeetingsServer {
                 serverContext.getSchedule().allParticipants(), basePort);
 
         MainLoop mainLoop = new MainLoop(serverContext, communicator);
-        new Thread(mainLoop, "main-loop").start();
+        Thread mainLoopHandle = new Thread(mainLoop);
 
-        port = basePort + replicaId;
+        // Start main loop thread and save handle for terminating it later
+        mainLoopHandle.start();
+        serverContext.setMainLoopHandle(mainLoopHandle);
+
+        //Server host port.
+        int port = basePort + replicaId;
 
         final BindableService service_impl = new GrpcMainService(serverContext, mainLoop);
         final BindableService master_impl = new GrpcMasterService(serverContext, mainLoop);
@@ -71,13 +71,17 @@ public class DidaMeetingsServer {
         // Add shutdown hook to gracefully stop the server
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             System.out.println("Shutdown signal received. Stopping server...");
-            if (server != null) {
-                server.shutdown();
-                try {
-                    server.awaitTermination();
-                } catch (InterruptedException e) {
-                    System.err.println("Server termination interrupted: " + e.getMessage());
-                }
+
+            server.shutdown();
+            try {
+                server.awaitTermination();
+            } catch (InterruptedException e) {
+                System.err.println("Server termination interrupted: " + e.getMessage());
+            }
+            // Gracefully close the Main Loop Thread
+            if (mainLoopHandle.isAlive()) {
+                System.out.println("Stopping main-loop thread...");
+                mainLoopHandle.interrupt();
             }
             System.out.println("Server stopped.");
         }));

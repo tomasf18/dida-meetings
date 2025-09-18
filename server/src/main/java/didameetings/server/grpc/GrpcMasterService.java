@@ -56,8 +56,12 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
     int requestId = request.getReqId();
     boolean ack = true;
+    Thread mainLoopHandle = serverContext.getMainLoopHandle();
 
-    // Close server: TODO
+    // Interrupt Main Loop thread
+    if (mainLoopHandle != null && mainLoopHandle.isAlive()) {
+      mainLoopHandle.interrupt();
+    }
 
     DebugReply response = DebugReply.newBuilder()
         .setReqId(requestId)
@@ -66,6 +70,13 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
     responseObserver.onNext(response);
     responseObserver.onCompleted();
+
+    try {
+      Thread.sleep(1000); // give transport a moment to flush before crashing server
+    } catch (InterruptedException _) {}
+
+    // Abrupt crash: no shutdown hooks, no cleanup, awaitTermination never returns
+    Runtime.getRuntime().halt(1);
   }
 
   @Override
