@@ -82,7 +82,7 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
   @Override
   public void debugFreeze(DebugFreezeRequest request,
-      StreamObserver<DebugReply> responseObserver) {
+      StreamObserver<DebugReply> responseObserver) {    
     System.out.println(request);
 
     int requestId = request.getReqId();
@@ -106,6 +106,7 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
   @Override
   public void debugSlowMode(DebugSlowModeRequest request,
       StreamObserver<DebugReply> responseObserver) {
+    serverContext.getDebugMode().unfreeze(); // ensure we are not frozen
     System.out.println(request);
 
     int requestId = request.getReqId();

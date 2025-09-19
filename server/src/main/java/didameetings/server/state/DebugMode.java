@@ -50,11 +50,16 @@ public class DebugMode {
         if (currentMode == Mode.SLOW) {
             try {
                 Thread.sleep(randomSleepTime());
+                notifyAll(); // in case someone is waiting for unfreeze
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
         }
     }
+
+    public Mode getCurrentMode() {
+        return currentMode;
+    } 
 
     // sleep between 1 and 5 seconds
     private int randomSleepTime() {
