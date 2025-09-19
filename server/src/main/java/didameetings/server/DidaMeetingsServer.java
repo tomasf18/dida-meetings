@@ -3,7 +3,7 @@ package didameetings.server;
 import io.grpc.BindableService;
 import io.grpc.ServerBuilder;
 import io.grpc.Server;
-import didameetings.server.application.CommunicationManager;
+import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.grpc.*;
 import didameetings.server.state.DebugMode;
 import didameetings.server.state.MainLoop;
@@ -46,7 +46,7 @@ public class DidaMeetingsServer {
 
         serverContext = new ServerContext(replicaId, scheduler, max, debugMode);
 
-        CommunicationManager communicator = new CommunicationManager(
+        GrpcServerManagement communicator = new GrpcServerManagement(
                 serverContext.getSchedule().allParticipants(), basePort);
 
         MainLoop mainLoop = new MainLoop(serverContext, communicator, debugMode);

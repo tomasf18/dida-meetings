@@ -56,7 +56,7 @@ public class DebugMode {
         }
     }
 
-    // Sleep between 1 and 5 seconds
+    // sleep between 1 and 5 seconds
     private int randomSleepTime() {
         return 1000 + random.nextInt(4001);
     }

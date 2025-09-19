@@ -86,10 +86,10 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
     System.out.println(request);
 
     int requestId = request.getReqId();
-    boolean state = request.getState();
+    boolean debugModeEnabled = request.getState();
     boolean ack = true;
 
-    if (state)
+    if (debugModeEnabled)
       this.serverContext.getDebugMode().freeze();
     else
       this.serverContext.getDebugMode().unfreeze();
@@ -109,10 +109,10 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
     System.out.println(request);
 
     int requestId = request.getReqId();
-    boolean state = request.getState();
+    boolean debugModeEnabled = request.getState();
     boolean ack = true;
 
-    if (state)
+    if (debugModeEnabled)
       this.serverContext.getDebugMode().enableSlowMode();
     else
       this.serverContext.getDebugMode().disableSlowMode();
