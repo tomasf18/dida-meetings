@@ -1,46 +1,46 @@
 package didameetings.server.domain;
 
 public class PaxosInstance {
-  int instance_nb;
-  int command_id;
-  int read_ballot;
-  int write_ballot;
-  int accept_ballot;
-  int n_accepts;
+  int instanceNumber;
+  int commandId;
+  int readBallot;
+  int writeBallot;
+  int acceptBallot;
+  int numberOfAccepts;
   boolean decided;
-  boolean value_is_locked;
+  boolean valueIsLocked;
 
   public PaxosInstance() {
-    this.instance_nb = 0;
-    this.command_id = 0;
-    this.read_ballot = -1;
-    this.write_ballot = -1;
-    this.accept_ballot = -1;
-    this.n_accepts = 0;
+    this.instanceNumber = 0;
+    this.commandId = 0;
+    this.readBallot = -1;
+    this.writeBallot = -1;
+    this.acceptBallot = -1;
+    this.numberOfAccepts = 0;
     this.decided = false;
-    this.value_is_locked = false;
+    this.valueIsLocked = false;
   }
 
   public PaxosInstance(int id) {
-    this.instance_nb = id;
-    this.command_id = 0;
-    this.read_ballot = -1;
-    this.write_ballot = -1;
-    this.accept_ballot = -1;
-    this.n_accepts = 0;
+    this.instanceNumber = id;
+    this.commandId = 0;
+    this.readBallot = -1;
+    this.writeBallot = -1;
+    this.acceptBallot = -1;
+    this.numberOfAccepts = 0;
     this.decided = false;
-    this.value_is_locked = false;
+    this.valueIsLocked = false;
   }
 
   public PaxosInstance(int id, int ballot) {
-    this.instance_nb = id;
-    this.command_id = 0;
-    this.read_ballot = ballot;
-    this.write_ballot = -1;
-    this.accept_ballot = -1;
-    this.n_accepts = 0;
+    this.instanceNumber = id;
+    this.commandId = 0;
+    this.readBallot = ballot;
+    this.writeBallot = -1;
+    this.acceptBallot = -1;
+    this.numberOfAccepts = 0;
     this.decided = false;
-    this.value_is_locked = false;
+    this.valueIsLocked = false;
   }
 
   // Getters and setters
@@ -50,35 +50,35 @@ public class PaxosInstance {
   }
 
   public int getAcceptBallot() {
-    return this.accept_ballot;
+    return this.acceptBallot;
   }
 
   public int getCommandId() {
-    return this.command_id;
+    return this.commandId;
   }
 
   public int getWriteBallot() {
-    return this.write_ballot;
+    return this.writeBallot;
   }
 
   public int getAccepts() {
-    return this.n_accepts;
+    return this.numberOfAccepts;
   }
 
   public void setReadBallot(int newRBallot) {
-    this.read_ballot = newRBallot;
+    this.readBallot = newRBallot;
   }
 
   public void setCommandId(int newCommand) {
-    this.command_id = newCommand;
+    this.commandId = newCommand;
   }
 
   public void setWriteBallot(int newWBallot) {
-    this.write_ballot = newWBallot;
+    this.writeBallot = newWBallot;
   }
 
   public void increaseAccepts() {
-    this.n_accepts++;
+    this.numberOfAccepts++;
   }
 
   public void setDecided(boolean val) {
@@ -86,10 +86,10 @@ public class PaxosInstance {
   }
 
   public void setAcceptBallot(int newABallot) {
-    this.accept_ballot = newABallot;
+    this.acceptBallot = newABallot;
   }
 
-  public void setNAccepts(int n) {
-    this.n_accepts = n;
+  public void setNumberOfAccepts(int n) {
+    this.numberOfAccepts = n;
   }
 }

@@ -2,36 +2,36 @@ package didameetings.server.domain;
 
 public class DidaMeetingsCommand {
   private DidaMeetingsAction action;
-  private int meeting_id;
-  private int participant_id;
-  private int topic_id;
+  private int meetingId;
+  private int participantId;
+  private int topicId;
 
-  public DidaMeetingsCommand(DidaMeetingsAction command_type) {
-    this.action = command_type;
-    this.meeting_id = 0;
-    this.participant_id = 0;
-    this.topic_id = -1;
+  public DidaMeetingsCommand(DidaMeetingsAction commandType) {
+    this.action = commandType;
+    this.meetingId = 0;
+    this.participantId = 0;
+    this.topicId = -1;
   }
 
-  public DidaMeetingsCommand(DidaMeetingsAction command_type, int meetingId) {
-    this.action = command_type;
-    this.meeting_id = meetingId;
-    this.participant_id = 0;
-    this.topic_id = -1;
+  public DidaMeetingsCommand(DidaMeetingsAction commandType, int meetingId) {
+    this.action = commandType;
+    this.meetingId = meetingId;
+    this.participantId = 0;
+    this.topicId = -1;
   }
 
-  public DidaMeetingsCommand(DidaMeetingsAction command_type, int meetingId, int participantId) {
-    this.action = command_type;
-    this.meeting_id = meetingId;
-    this.participant_id = participantId;
-    this.topic_id = -1;
+  public DidaMeetingsCommand(DidaMeetingsAction commandType, int meetingId, int participantId) {
+    this.action = commandType;
+    this.meetingId = meetingId;
+    this.participantId = participantId;
+    this.topicId = -1;
   }
 
-  public DidaMeetingsCommand(DidaMeetingsAction command_type, int meetingId, int participantId, int topicId) {
-    this.action = command_type;
-    this.meeting_id = meetingId;
-    this.participant_id = participantId;
-    this.topic_id = topicId;
+  public DidaMeetingsCommand(DidaMeetingsAction commandType, int meetingId, int participantId, int topicId) {
+    this.action = commandType;
+    this.meetingId = meetingId;
+    this.participantId = participantId;
+    this.topicId = topicId;
   }
 
   // Getter methods for all fields
@@ -40,14 +40,14 @@ public class DidaMeetingsCommand {
   }
 
   public int getMeetingId() {
-    return this.meeting_id;
+    return this.meetingId;
   }
 
   public int getParticipantId() {
-    return this.participant_id;
+    return this.participantId;
   }
 
   public int getTopicId() {
-    return this.topic_id;
+    return this.topicId;
   }
 }

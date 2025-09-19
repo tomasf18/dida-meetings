@@ -6,13 +6,13 @@ import io.grpc.ManagedChannelBuilder;
 
 import java.util.List;
 
-public class CommunicationManager {
+public class GrpcServerManagement {
 
     private final String[] targets;
     private final ManagedChannel[] channels;
     private final DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[] asyncStubs;
 
-    public CommunicationManager(List<Integer> participantIds, int basePort) {
+    public GrpcServerManagement(List<Integer> participantIds, int basePort) {
         int n = participantIds.size();
         this.targets = new String[n];
         this.channels = new ManagedChannel[n];

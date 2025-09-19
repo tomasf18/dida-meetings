@@ -24,6 +24,8 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   @Override
   public void open(DidaMeetingsMain.OpenRequest request,
                    StreamObserver<DidaMeetingsMain.OpenReply> responseObserver) {
+    serverContext.getDebugMode().slowModeSleep();
+    
     // for debug purposes
     System.out.println("Receiving open request:" + request);
 
@@ -54,6 +56,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
   @Override
   public void add(DidaMeetingsMain.AddRequest request, StreamObserver<DidaMeetingsMain.AddReply> responseObserver) {
+    serverContext.getDebugMode().slowModeSleep();
     // for debug purposes
     System.out.println("Receiving add request:" + request);
 
@@ -87,6 +90,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   @Override
   public void topic(DidaMeetingsMain.TopicRequest request,
                     StreamObserver<DidaMeetingsMain.TopicReply> responseObserver) {
+    serverContext.getDebugMode().slowModeSleep();
     // for debug purposes
     System.out.println("Receiving topic request:" + request);
 
@@ -121,6 +125,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   @Override
   public void close(DidaMeetingsMain.CloseRequest request,
                     StreamObserver<DidaMeetingsMain.CloseReply> responseObserver) {
+    serverContext.getDebugMode().slowModeSleep();
     // for debug purposes
     System.out.println("Receiving close request:" + request);
 
@@ -153,6 +158,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   @Override
   public void dump(DidaMeetingsMain.DumpRequest request,
                    StreamObserver<DidaMeetingsMain.DumpReply> responseObserver) {
+    serverContext.getDebugMode().slowModeSleep();
     // for debug purposes
     System.out.println("Receiving dump request:" + request);
 
