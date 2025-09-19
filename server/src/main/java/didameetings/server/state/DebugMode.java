@@ -46,7 +46,7 @@ public class DebugMode {
         return currentMode == Mode.SLOW;
     }
 
-    public void slowModeSleep() {
+    public synchronized void slowModeSleep() {
         if (currentMode == Mode.SLOW) {
             try {
                 Thread.sleep(randomSleepTime());
