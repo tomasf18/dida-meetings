@@ -10,7 +10,7 @@ enum Mode {
 
 public class DebugMode {
     private Mode currentMode = Mode.NONE;
-    Random random = new java.util.Random();
+    private final Random random = new java.util.Random();
 
     public synchronized void freeze() {
         currentMode = Mode.FREEZE;
