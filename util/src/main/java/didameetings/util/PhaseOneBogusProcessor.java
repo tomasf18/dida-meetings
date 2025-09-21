@@ -9,20 +9,20 @@ public class PhaseOneBogusProcessor extends GenericResponseProcessor<DidaMeeting
   private Schedule scheduler;
   private boolean accepted;
   private int value;
-  private int valballot;
-  private int maxballot;
-  private int low_ballot;
-  private int high_ballot;
+  private int valBallot; // write timestamp of the value (when a process receives a Promise(timestamp/ballot), and it already has acceepted a value in the past, it should send that value and the associated timestamp/ballot, and this is valBallot)
+  private int maxBallot;
+  private int lowBallot;
+  private int highBallot;
 
   public PhaseOneBogusProcessor(Schedule s, int l, int h) {
-    // System.out.println("Phase 1 processor constructor with low_ballot =" + l + "
-    // high_ballot = " + h);
+    // System.out.println("Phase 1 processor constructor with lowBallot =" + l + "
+    // highBallot = " + h);
     this.accepted = true;
     this.value = -1;
-    this.valballot = -1;
-    this.maxballot = -1;
-    this.low_ballot = l;
-    this.high_ballot = h;
+    this.valBallot = -1;
+    this.maxBallot = -1;
+    this.lowBallot = l;
+    this.highBallot = h;
     this.scheduler = s;
   }
 
@@ -35,18 +35,18 @@ public class PhaseOneBogusProcessor extends GenericResponseProcessor<DidaMeeting
   }
 
   public int getValballot() {
-    return this.valballot;
+    return this.valBallot;
   }
 
   public int getMaxballot() {
-    return this.maxballot;
+    return this.maxBallot;
   }
 
   public synchronized boolean onNext(ArrayList<DidaMeetingsPaxos.PhaseOneReply> all_responses,
                                      DidaMeetingsPaxos.PhaseOneReply last_response) {
-    this.maxballot = last_response.getMaxBallot();
+    this.maxBallot = last_response.getMaxBallot();
     this.value = last_response.getValue();
-    this.valballot = last_response.getValBallot();
+    this.valBallot = last_response.getValBallot();
     return true;
   }
 }

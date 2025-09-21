@@ -21,8 +21,8 @@ public class PaxosInstance {
     this.valueIsLocked = false;
   }
 
-  public PaxosInstance(int id) {
-    this.instanceNumber = id;
+  public PaxosInstance(int instanceNumber) {
+    this.instanceNumber = instanceNumber;
     this.commandId = 0;
     this.readBallot = -1;
     this.writeBallot = -1;
@@ -32,8 +32,8 @@ public class PaxosInstance {
     this.valueIsLocked = false;
   }
 
-  public PaxosInstance(int id, int ballot) {
-    this.instanceNumber = id;
+  public PaxosInstance(int instanceNumber, int ballot) {
+    this.instanceNumber = instanceNumber;
     this.commandId = 0;
     this.readBallot = ballot;
     this.writeBallot = -1;
