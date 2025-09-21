@@ -5,7 +5,7 @@ import didameetings.configs.Schedule;
 
 import java.util.ArrayList;
 
-public class PhaseOneProcessor extends GenericResponseProcessor<DidaMeetingsPaxos.PhaseOneReply> {
+public class PhaseOneResponseProcessor extends GenericResponseProcessor<DidaMeetingsPaxos.PhaseOneReply> {
   private Schedule scheduler;
   private boolean accepted;
   private int value;
@@ -14,7 +14,7 @@ public class PhaseOneProcessor extends GenericResponseProcessor<DidaMeetingsPaxo
   private int lowBallot;
   private int highBallot;
 
-  public PhaseOneProcessor(Schedule s, int l, int h) {
+  public PhaseOneResponseProcessor(Schedule s, int l, int h) {
     // System.out.println("Phase 1 processor constructor with lowBallot =" + l + "
     // highBallot = " + h);
     this.accepted = true;

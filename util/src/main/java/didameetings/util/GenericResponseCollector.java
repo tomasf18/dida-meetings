@@ -9,17 +9,17 @@ public class GenericResponseCollector<T> {
   private int pending;
   private boolean done;
 
-  public GenericResponseCollector(int maxresponses) {
+  public GenericResponseCollector(int maxResponses) {
     this.processor = null;
     this.received = 0;
-    this.pending = maxresponses;
+    this.pending = maxResponses;
     this.done = false;
   }
 
-  public GenericResponseCollector(int maxresponses, GenericResponseProcessor<T> p) {
+  public GenericResponseCollector(int maxResponses, GenericResponseProcessor<T> p) {
     this.processor = p;
     this.received = 0;
-    this.pending = maxresponses;
+    this.pending = maxResponses;
     this.done = false;
   }
 
@@ -56,7 +56,7 @@ public class GenericResponseCollector<T> {
       } catch (InterruptedException _) {
       }
     }
-    if (this.done == false) {
+    if (!this.done) {
       System.out.println("\n[GenericResponseCollector] Quorum of " + quorum + " reached with " + this.received + " responses");
       this.done = true;
     } else {
