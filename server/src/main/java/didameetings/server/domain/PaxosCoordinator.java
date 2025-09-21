@@ -8,7 +8,7 @@ import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.state.ServerContext;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.GenericResponseCollector;
-import didameetings.util.PhaseOneBogusProcessor;
+import didameetings.util.PhaseOneProcessor;
 import didameetings.util.PhaseTwoResponseProcessor;
 
 public class PaxosCoordinator {
@@ -86,24 +86,20 @@ public class PaxosCoordinator {
         int lowBallot = Math.max(completedBallot, 0); // Ignore completedBallot until step 3
         int highBallot = currentBallot; // we'll understand why these are renamed to lowBallot and highBallot in step 3
 
-        PhaseOneBogusProcessor phaseOneProcessor = new PhaseOneBogusProcessor(this.serverContext.getSchedule(),
+        PhaseOneProcessor phaseOneProcessor = new PhaseOneProcessor(this.serverContext.getSchedule(),
                 lowBallot, highBallot);
 
-        ArrayList<DidaMeetingsPaxos.PhaseOneReply> phaseOneResponses = new ArrayList<DidaMeetingsPaxos.PhaseOneReply>();
         GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply> phaseOneCollector = new GenericResponseCollector<>(
                 numberOfAcceptors, phaseOneProcessor);
 
         for (int i = 0; i < numberOfAcceptors; i++) {
-            CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply> phaseOneObserver = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply>(
+            CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply> phaseOneObserver = new CollectorStreamObserver<>(
                     phaseOneCollector);
             communicator.getStub(acceptors.get(i)).phaseOne(phaseOneRequest, phaseOneObserver);
         }
 
-        phaseOneCollector.waitForQuorum(numberOfAcceptors / 2 + 1); // Where does waitUntilDone differ from waitForQuorum? The first one
-                                                                    // executes until it receives acks or nacks form verybody, and the second one until
-                                                                    // it receives a quorum of acks, since his "received" variable
-                                                                    // only increments for addResponse
-        if (phaseOneProcessor.getAccepted() == false) { // case of when there is another leader with higher ballot
+        phaseOneCollector.waitForQuorum(serverContext.getSchedule().quorumSize(currentBallot));
+        if (!phaseOneProcessor.getAccepted()) { // case of when there is another leader with higher ballot
             ballotAborted = true;
             int maxBallot = phaseOneProcessor.getMaxballot();
             if (maxBallot > this.serverContext.getCurrentBallot()) { 
