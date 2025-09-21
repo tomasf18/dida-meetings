@@ -28,10 +28,11 @@ public class MainLoop implements Runnable {
 
   public void run() {
     while (!Thread.currentThread().isInterrupted()) {
+      System.out.println("\n[MainLoop] Entering run() - nextLogEntry=" + (this.nextLogEntry + 1));
       this.nextLogEntry++;
       this.processEntry(this.nextLogEntry);
     }
-    System.out.println("MainLoop stopped.");
+    System.out.println("[MainLoop] MainLoop stopped.");
   }
 
   public synchronized void wakeup() {
@@ -40,35 +41,36 @@ public class MainLoop implements Runnable {
   }
 
   public synchronized void processEntry(int entryNumber) {
-
+  System.out.println("[MainLoop] processEntry(" + entryNumber + ") - Creating new Paxos Instance slot");
     PaxosInstance nextEntry = this.serverContext.getPaxosLog().testAndSetEntry(entryNumber);
 
     while (!nextEntry.isDecided()) {
       paxosCoordinator.runPhases(entryNumber, nextEntry);
-
+      System.out.println("\n[MainLoop] Waiting for entry " + entryNumber + " to be decided");
       if (!nextEntry.isDecided()) {
-        System.out.println("Entry not decided: waiting");
+        System.out.println("[MainLoop] Entry " + entryNumber + " not decided: waiting");
         this.hasWork = false;
         while (!this.hasWork) {
           try {
             wait();
+            System.out.println("\n[MainLoop] Woke up. Trying to runPhases() for Paxos instance " + entryNumber);
           } catch (InterruptedException _) {
-            System.out.println("MainLoop interrupted.");
+            System.out.println("[MainLoop] Interrupted while waiting for entry " + entryNumber);
           }
         }
       }
     }
 
-    System.out.println("Log entry with number " + this.nextLogEntry + " has been decided with command id = "
-        + nextEntry.getCommandId());
+  System.out.println("[MainLoop] Log entry " + this.nextLogEntry + " decided with commandId=" + nextEntry.getCommandId());
     RequestRecord requestRecord = this.serverContext.getReqHistory().getIfPending(nextEntry.getCommandId());
 
     // if I receive the paxos decision before the request
     while (requestRecord == null) {
-      System.out.println("Record not available!");
+      System.out.println("[MainLoop] Pending request record for commandId=" + nextEntry.getCommandId() + " not available, waiting...");
       try {
         wait();
       } catch (InterruptedException _) {
+        System.out.println("[MainLoop] Interrupted while waiting for request record.");
       }
       requestRecord = this.serverContext.getReqHistory().getIfPending(nextEntry.getCommandId());
     }

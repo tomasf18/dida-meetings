@@ -18,26 +18,30 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
   @Override
   public void newBallot(NewBallotRequest request,
       StreamObserver<NewBallotReply> responseObserver) {
-    System.out.println(request);
+    System.out.println("\n[GrpcMasterService] Entering newBallot()");
+    System.out.println("[GrpcMasterService] Received NewBallotRequest:");
+    System.out.println("  reqId=" + request.getReqId());
+    System.out.println("  newBallot=" + request.getNewBallot());
+    System.out.println("  completedBallot=" + request.getCompletedBallot());
 
     int requestId = request.getReqId();
     int newBallot = request.getNewBallot();
-    int completedBallot = request.getCompletedBallot();
+    int completedBallot = request.getCompletedBallot(); // ignore until step 3
 
     // for debug purposes
     System.out.println("Current ballot = " + this.serverContext.getCurrentBallot() + " new ballot = " + newBallot
         + " completed ballot = " + completedBallot);
 
-    this.serverContext.setCompletedBallot(completedBallot);
+    this.serverContext.setCompletedBallot(completedBallot); // ignore until step 3
 
     if (newBallot > this.serverContext.getCurrentBallot()) {
       this.serverContext.setCurrentBallot(newBallot);
 
-      this.loop.wakeup();
+      this.loop.wakeup(); // to run "runPhases" with the new ballot
 
-      completedBallot = this.serverContext.waitForCompletedBallot(newBallot);
+      completedBallot = this.serverContext.waitForCompletedBallot(newBallot); // ignore until step 3
     } else {
-      completedBallot = this.serverContext.getCompletedBallot();
+      completedBallot = this.serverContext.getCompletedBallot(); // ignore until step 3
     }
 
     NewBallotReply response = NewBallotReply.newBuilder()
@@ -52,7 +56,9 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
   @Override
   public void debugCrash(DebugCrashRequest request,
       StreamObserver<DebugReply> responseObserver) {
-    System.out.println(request);
+    System.out.println("\n[GrpcMasterService] Entering debugCrash()");
+    System.out.println("[GrpcMasterService] Received DebugCrashRequest:");
+    System.out.println("  reqId=" + request.getReqId());
 
     int requestId = request.getReqId();
     boolean ack = true;
@@ -82,8 +88,11 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
   @Override
   public void debugFreeze(DebugFreezeRequest request,
-      StreamObserver<DebugReply> responseObserver) {    
-    System.out.println(request);
+      StreamObserver<DebugReply> responseObserver) {
+    System.out.println("\n[GrpcMasterService] Entering debugFreeze()");
+    System.out.println("[GrpcMasterService] Received DebugFreezeRequest:");
+    System.out.println("  reqId=" + request.getReqId());
+    System.out.println("  state=" + request.getState());
 
     int requestId = request.getReqId();
     boolean debugModeEnabled = request.getState();
@@ -107,7 +116,10 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
   public void debugSlowMode(DebugSlowModeRequest request,
       StreamObserver<DebugReply> responseObserver) {
     serverContext.getDebugMode().unfreeze(); // ensure we are not frozen
-    System.out.println(request);
+    System.out.println("\n[GrpcMasterService] Entering debugSlowMode()");
+    System.out.println("[GrpcMasterService] Received DebugSlowModeRequest:");
+    System.out.println("  reqId=" + request.getReqId());
+    System.out.println("  state=" + request.getState());
 
     int requestId = request.getReqId();
     boolean debugModeEnabled = request.getState();

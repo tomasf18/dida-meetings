@@ -19,21 +19,20 @@ public class DidaMeetingsServer {
      */
     static ServerContext serverContext;
 
-  public static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws Exception {
 
-        System.out.println(DidaMeetingsServer.class.getSimpleName());
-
-        // Print received arguments.
-        System.out.printf("Received %d arguments%n", args.length);
+        System.out.println("\n[DidaMeetingsServer] Starting main()");
+        System.out.println("[DidaMeetingsServer] Class: " + DidaMeetingsServer.class.getSimpleName());
+        System.out.println("[DidaMeetingsServer] Received " + args.length + " arguments:");
         for (int i = 0; i < args.length; i++) {
-            System.out.printf("arg[%d] = %s%n", i, args[i]);
+            System.out.println("  arg[" + i + "] = " + args[i]);
         }
 
         // Check arguments.
         if (args.length < 4) {
-            System.err.println("Argument(s) missing!");
-            System.err.printf("Usage: java %s baseport replica-id scheduler max_participants\n",
-                    DidaMeetingsServer.class.getName());
+            System.err.println("[DidaMeetingsServer] Argument(s) missing!");
+            System.err.println("[DidaMeetingsServer] Usage: java " + DidaMeetingsServer.class.getName()
+                    + " baseport replica-id scheduler max_participants");
             return;
         }
 
@@ -53,11 +52,13 @@ public class DidaMeetingsServer {
         Thread mainLoopHandle = new Thread(mainLoop);
 
         // Start main loop thread and save handle for terminating it later
+        System.out.println("[DidaMeetingsServer] Starting main loop thread...");
         mainLoopHandle.start();
         serverContext.setMainLoopHandle(mainLoopHandle);
 
-        //Server host port.
+        // Server host port.
         int port = basePort + replicaId;
+        System.out.println("[DidaMeetingsServer] Server will listen on port " + port);
 
         final BindableService service_impl = new GrpcMainService(serverContext, mainLoop);
         final BindableService master_impl = new GrpcMasterService(serverContext, mainLoop);
@@ -66,30 +67,28 @@ public class DidaMeetingsServer {
         // Create a new server to listen on port.
         Server server = ServerBuilder.forPort(port).addService(service_impl).addService(master_impl)
                 .addService(paxos_impl).build();
-        // Start the server.
         server.start();
-        // Server threads are running in the background.
-        System.out.println("Server started");
+        System.out.println("\n[DidaMeetingsServer] Server started and listening on port " + port);
 
         // Add shutdown hook to gracefully stop the server
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            System.out.println("Shutdown signal received. Stopping server...");
-
+            System.out.println("[DidaMeetingsServer] Shutdown signal received. Stopping server...");
             server.shutdown();
             try {
                 server.awaitTermination();
             } catch (InterruptedException e) {
-                System.err.println("Server termination interrupted: " + e.getMessage());
+                System.err.println("[DidaMeetingsServer] Server termination interrupted: " + e.getMessage());
             }
             // Gracefully close the Main Loop Thread
             if (mainLoopHandle.isAlive()) {
-                System.out.println("Stopping main-loop thread...");
+                System.out.println("[DidaMeetingsServer] Stopping main-loop thread...");
                 mainLoopHandle.interrupt();
             }
-            System.out.println("Server stopped.");
+            System.out.println("[DidaMeetingsServer] Server stopped.");
         }));
 
         // Do not exit the main thread. Wait until server is terminated.
+        System.out.println("[DidaMeetingsServer] Main thread waiting for server termination...");
         server.awaitTermination();
     }
 }
