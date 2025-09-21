@@ -50,13 +50,18 @@ public class GenericResponseCollector<T> {
   }
 
   public synchronized void waitForQuorum(int quorum) {
-    while ((!this.done) && (this.received < quorum)) {
+    while ((!this.done) && (this.received < quorum)) { // the loop ends when either done becomes true (e.g., because of a NACK in phase 1) or when quorum is reached
       try {
         wait();
       } catch (InterruptedException _) {
       }
     }
-    this.done = true; // ???? if the condition is met, then the done variable is set to true, so why is this line here? 
+    if (this.done == false) {
+      System.out.println("\n[GenericResponseCollector] Quorum of " + quorum + " reached with " + this.received + " responses");
+      this.done = true;
+    } else {
+      System.out.println("\n[GenericResponseCollector] Done became true before reaching quorum of " + quorum + " with " + this.received + " responses");
+    }
   }
 
   public synchronized void waitUntilDone() {

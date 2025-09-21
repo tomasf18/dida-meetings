@@ -25,67 +25,66 @@ public class PaxosCoordinator {
     public void runPhases(int entryNumber, PaxosInstance nextEntry) {
 
         RequestRecord requestRecord = this.serverContext.getReqHistory().getFirstPending();
-        int ballot = this.serverContext.getCurrentBallot();
+        int currentBallot = this.serverContext.getCurrentBallot();
         int completedBallot = this.serverContext.getCompletedBallot(); // ignore until step 3
 
-        List<Integer> acceptors = this.serverContext.getSchedule().acceptors(ballot);
-        int quorumSize = this.serverContext.getSchedule().quorumSize(ballot);
+        List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
+        int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
         int numberOfAcceptors = acceptors.size();
 
         System.out.println("\n[PaxosCoordinator] Entering runPhases() for entryNumber=" + entryNumber);
-        System.out.println("[PaxosCoordinator] Current ballot=" + ballot + ", completedBallot=" + completedBallot);
-        if ((ballot > -1) && (requestRecord != null)
-                && (this.serverContext.getSchedule().leader(ballot) == this.serverContext.getReplicaId())) {
+        System.out.println("[PaxosCoordinator] Current ballot=" + currentBallot + ", completedBallot=" + completedBallot);
+
+        if ((currentBallot > -1) && (requestRecord != null)
+                && (this.serverContext.getSchedule().leader(currentBallot) == this.serverContext.getReplicaId())) {
 
             System.out.println("[PaxosCoordinator] I am the leader for requestId=" + requestRecord.getId());
+            
             boolean ballotAborted = false;
             int phaseOneReadBallot = -1;
-            int phaseTwoValue = requestRecord.getId(); // should be phaseOneProcessor.setValue(requestRecord.getId())
-
+            
+            int phaseTwoValue = requestRecord.getId(); // command ID (value) I want to propose
+            System.out.println("[PaxosCoordinator] The value I want to propose for entryNumber=" + entryNumber + " is " + phaseTwoValue);
+                    
             // Paxos Phase One
             System.out.println("[PaxosCoordinator] Running Paxos Phase 1 for entryNumber=" + entryNumber);
 
-            runPhaseOne(entryNumber, ballot, completedBallot, acceptors, numberOfAcceptors, phaseTwoValue); // ignore completedBallot until step 3
+            phaseTwoValue = runPhaseOne(entryNumber, currentBallot, completedBallot, acceptors, numberOfAcceptors, phaseTwoValue); 
 
             // Paxos Phase Two
             if (ballotAborted == false) {
                 System.out.println("[PaxosCoordinator] Running Paxos Phase 2 for entryNumber=" + entryNumber);
-
-                runPhaseTwo(entryNumber, ballot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
-                // ballot should not be this, because currentBallot might have changed in phase
-                // 1 (this.serverContext.setCurrentBallot(maxballot))
-                // so it should be this.serverContext.getCurrentBallot()
-                // phaseTwoValue should be the returned value from phase 1 (runPhaseOne should
-                // return it)
+                // if it reaches here, it means currentBallot is unchanged and phaseTwoValue might be the one defined above or the one returned by phase 1
+                runPhaseTwo(entryNumber, currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
             }
 
             // After phase2
             if (ballotAborted == false) {
-                this.serverContext.setCompletedBallot(ballot);
+                this.serverContext.setCompletedBallot(currentBallot);
                 nextEntry.setCommandId(phaseTwoValue);
                 nextEntry.setDecided(true);
             }
         } else if (requestRecord == null) {
             System.out.println("[PaxosCoordinator] No request to process for entryNumber=" + entryNumber);
         } else {
-            System.out.println("[PaxosCoordinator] I'm not the leader for ballot=" + ballot);
+            System.out.println("[PaxosCoordinator] I'm not the leader for ballot=" + currentBallot);
         }
     }
 
-    private void runPhaseOne(int entryNumber, int ballot, int completedBallot, // Ignore completedBallot until step 3
+    private int runPhaseOne(int entryNumber, int currentBallot, int completedBallot, // Ignore completedBallot until step 3
             List<Integer> acceptors, int numberOfAcceptors, int phaseTwoValue) {
         // send phase1
         DidaMeetingsPaxos.PhaseOneRequest phaseOneRequest = DidaMeetingsPaxos.PhaseOneRequest
                 .newBuilder()
                 .setInstance(entryNumber)
-                .setRequestBallot(ballot)
+                .setRequestBallot(currentBallot)
                 .build();
 
         System.out.println("\n[PaxosCoordinator] Entering runPhaseOne()");
-        System.out.println("[PaxosCoordinator] Sending PhaseOneRequest: instance=" + entryNumber + ", ballot=" + ballot);
+        System.out.println("[PaxosCoordinator] Sending PhaseOneRequest: instance=" + entryNumber + ", ballot=" + currentBallot);
 
         int lowBallot = Math.max(completedBallot, 0); // Ignore completedBallot until step 3
-        int highBallot = ballot;
+        int highBallot = currentBallot; // we'll understand why these are renamed to lowBallot and highBallot in step 3
 
         PhaseOneBogusProcessor phaseOneProcessor = new PhaseOneBogusProcessor(this.serverContext.getSchedule(),
                 lowBallot, highBallot);
@@ -100,30 +99,24 @@ public class PaxosCoordinator {
             communicator.getStub(acceptors.get(i)).phaseOne(phaseOneRequest, phaseOneObserver);
         }
 
-        phaseOneCollector.waitUntilDone(); // waitUntilDone differs from waitForQuorum is that the wait until done
-                                           // executes until it receives acks or nacks form verybody, and the quorum is
-                                           // for reveive a qquorum of acks, since his.received variable in the
-                                           // functions only increments for addResonse
-        if (phaseOneProcessor.getAccepted() == false) { // case of when there is another leader with highr ballot
+        phaseOneCollector.waitForQuorum(numberOfAcceptors / 2 + 1); // Where does waitUntilDone differ from waitForQuorum? The first one
+                                                                    // executes until it receives acks or nacks form verybody, and the second one until
+                                                                    // it receives a quorum of acks, since his "received" variable
+                                                                    // only increments for addResponse
+        if (phaseOneProcessor.getAccepted() == false) { // case of when there is another leader with higher ballot
             ballotAborted = true;
-            int maxballot = phaseOneProcessor.getMaxballot();
-            if (maxballot > this.serverContext.getCurrentBallot()) { // this "serverContext.getCurrentBallot()" can be
-                                                                     // replaced by "ballot", since ballot is
-                                                                     // initialised with
-                                                                     // this.serverContext.getCurrentBallot() in
-                                                                     // "runPhases()" and never changes
-                this.serverContext.setCurrentBallot(maxballot);
-                // we should also return phaseOneProcessor.getValue() because among the
-                // responses we received, onNext() (with the updated logic to be implementd) at
-                // this time has already changed that value to the value which was associated
-                // with the received max value from the acceptors responses
+            int maxBallot = phaseOneProcessor.getMaxballot();
+            if (maxBallot > this.serverContext.getCurrentBallot()) { 
+                this.serverContext.setCurrentBallot(maxBallot);
             }
-        } else if (phaseOneProcessor.getValballot() > -1)
-            phaseTwoValue = phaseOneProcessor.getValue(); // should return phaseTwoValue as no higher value was read in
-                                                          // phase 1 (back to runPhases())
+        } else if (phaseOneProcessor.getValballot() > -1) { // meaning that at least one acceptor had already accepted a value for this instance
+            phaseTwoValue = phaseOneProcessor.getValue(); // so update phaseTwoValue to that value, overriding the one I wanted to propose
+        }
 
         System.out.println("[PaxosCoordinator] Phase 1 ended: aborted=" + ballotAborted + ", readBallot="
                 + phaseOneProcessor.getValballot() + ", value=" + phaseTwoValue);
+
+        return phaseTwoValue;
     }
 
     private void runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors,

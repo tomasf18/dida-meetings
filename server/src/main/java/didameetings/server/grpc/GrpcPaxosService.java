@@ -35,32 +35,32 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     serverContext.getDebugMode().slowModeSleep();
 
     int instance = request.getInstance();
-    int ballot = request.getRequestBallot();
-    PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance, ballot);
+    int ballotFromProposer = request.getRequestBallot();
+    PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance, ballotFromProposer);
     boolean accepted = false;
     int value = entry.getCommandId();
-    int valballot = entry.getWriteBallot();
+    int writeBallot = entry.getWriteBallot(); // ballot of the value I have accepted (-1 if I have not accepted any value yet)
 
-    if (ballot >= this.serverContext.getCurrentBallot()) {
+    if (ballotFromProposer >= this.serverContext.getCurrentBallot()) {
       accepted = true;
-      this.serverContext.setCurrentBallot(ballot);
-      entry.setReadBallot(ballot);
+      this.serverContext.setCurrentBallot(ballotFromProposer);
+      entry.setReadBallot(ballotFromProposer);
     }
 
-    int maxballot = this.serverContext.getCurrentBallot();
+    int currentBallot = this.serverContext.getCurrentBallot();
 
     DidaMeetingsPaxos.PhaseOneReply.Builder responseBuilder = DidaMeetingsPaxos.PhaseOneReply.newBuilder();
     responseBuilder.setInstance(instance);
     responseBuilder.setServerId(this.serverContext.getReplicaId());
-    responseBuilder.setRequestBallot(ballot);
+    responseBuilder.setRequestBallot(ballotFromProposer);
     responseBuilder.setAccepted(accepted);
     responseBuilder.setValue(value);
-    responseBuilder.setValBallot(valballot);
-    responseBuilder.setMaxBallot(maxballot);
+    responseBuilder.setValBallot(writeBallot);
+    responseBuilder.setMaxBallot(currentBallot);
 
     DidaMeetingsPaxos.PhaseOneReply response = responseBuilder.build();
 
-    System.out.println("[GrpcPaxosService] Sending PhaseOneReply: \n instance=" + instance + ", \n serverId=" + this.serverContext.getReplicaId() + ", \n requestBallot=" + ballot + ", \n accepted=" + accepted + ", \n value=" + value + ", \n valBallot=" + valballot + ", \n maxBallot=" + maxballot);
+    System.out.println("[GrpcPaxosService] Sending PhaseOneReply: \n instance=" + instance + ", \n serverId=" + this.serverContext.getReplicaId() + ", \n requestBallot=" + ballotFromProposer + ", \n accepted=" + accepted + ", \n value=" + value + ", \n valBallot=" + writeBallot + ", \n maxBallot=" + currentBallot);
 
     responseObserver.onNext(response);
     responseObserver.onCompleted();
@@ -173,7 +173,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
         }
       } else if (ballot > entry.getAcceptBallot()) {
         System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");
-        System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : resetting to new ballot and value");
+        System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot and value");
         entry.setCommandId(value);
         entry.setAcceptBallot(ballot);
         entry.setNumberOfAccepts(1);
