@@ -9,17 +9,17 @@ public class GenericResponseCollector<T> {
   private int pending;
   private boolean done;
 
-  public GenericResponseCollector(int maxresponses) {
+  public GenericResponseCollector(int maxResponses) {
     this.processor = null;
     this.received = 0;
-    this.pending = maxresponses;
+    this.pending = maxResponses;
     this.done = false;
   }
 
-  public GenericResponseCollector(int maxresponses, GenericResponseProcessor<T> p) {
+  public GenericResponseCollector(int maxResponses, GenericResponseProcessor<T> p) {
     this.processor = p;
     this.received = 0;
-    this.pending = maxresponses;
+    this.pending = maxResponses;
     this.done = false;
   }
 
@@ -50,13 +50,18 @@ public class GenericResponseCollector<T> {
   }
 
   public synchronized void waitForQuorum(int quorum) {
-    while ((!this.done) && (this.received < quorum)) {
+    while ((!this.done) && (this.received < quorum)) { // the loop ends when either done becomes true (e.g., because of a NACK in phase 1) or when quorum is reached
       try {
         wait();
       } catch (InterruptedException _) {
       }
     }
-    this.done = true;
+    if (!this.done) {
+      System.out.println("\n[GenericResponseCollector] Quorum of " + quorum + " reached with " + this.received + " responses");
+      this.done = true;
+    } else {
+      System.out.println("\n[GenericResponseCollector] Done became true before reaching quorum of " + quorum + " with " + this.received + " responses");
+    }
   }
 
   public synchronized void waitUntilDone() {

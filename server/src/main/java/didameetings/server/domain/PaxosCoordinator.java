@@ -1,134 +1,151 @@
 package didameetings.server.domain;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import didameetings.DidaMeetingsPaxos;
-import didameetings.server.application.CommunicationManager;
+import didameetings.DidaMeetingsPaxos.*;
+import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.state.ServerContext;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.GenericResponseCollector;
-import didameetings.util.PhaseOneBogusProcessor;
+import didameetings.util.PhaseOneResponseProcessor;
 import didameetings.util.PhaseTwoResponseProcessor;
 
 public class PaxosCoordinator {
-    private final ServerContext ctx;
-    private final CommunicationManager communicator;
-    private boolean ballot_aborted;
+  private final ServerContext serverContext;
+  private final GrpcServerManagement communicator;
+  private boolean ballotAborted;
 
-    public PaxosCoordinator(ServerContext ctx, CommunicationManager comm) {
-        this.ctx = ctx;
-        this.communicator = comm;
-        this.ballot_aborted = false;
+  public PaxosCoordinator(ServerContext serverContext, GrpcServerManagement comm) {
+    this.serverContext = serverContext;
+    this.communicator = comm;
+    this.ballotAborted = false;
+  }
+
+  public void runPhases(int entryNumber, PaxosInstance nextEntry) {
+
+    RequestRecord requestRecord = this.serverContext.getReqHistory().getFirstPending();
+    int currentBallot = this.serverContext.getCurrentBallot();
+    int completedBallot = this.serverContext.getCompletedBallot(); // ignore until step 3
+
+    List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
+    int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
+    int numberOfAcceptors = acceptors.size();
+
+    System.out.println("\n[PaxosCoordinator] Entering runPhases() for entryNumber=" + entryNumber);
+    System.out.println("[PaxosCoordinator] Current ballot=" + currentBallot + ", completedBallot=" + completedBallot);
+
+    if ((currentBallot > -1) && (requestRecord != null)
+        && (this.serverContext.getSchedule().leader(currentBallot) == this.serverContext.getReplicaId())) {
+
+      System.out.println("[PaxosCoordinator] I am the leader for requestId=" + requestRecord.getId());
+
+      boolean ballotAborted = false;
+      //int phaseOneReadBallot = -1; // not yet known...
+
+      int phaseTwoValue = requestRecord.getId(); // command ID (value) I want to propose
+      System.out.println("[PaxosCoordinator] The value I want to propose for entryNumber=" + entryNumber + " is " + phaseTwoValue);
+
+      // Paxos Phase One
+      System.out.println("[PaxosCoordinator] Running Paxos Phase 1 for entryNumber=" + entryNumber);
+
+      /* If the current configuration is config_0, and we are the first replica,
+          then we can derive that no other leaders have existed. Therefore, we don't need to probe the network
+          and can skip phase one altogether
+       */
+      if (this.serverContext.getReplicaId() != 0 || currentBallot != 0) {
+        phaseTwoValue = runPhaseOne(entryNumber, currentBallot, completedBallot, acceptors, numberOfAcceptors, phaseTwoValue);
+      }
+
+      // Paxos Phase Two
+      if (!ballotAborted) {
+        System.out.println("[PaxosCoordinator] Running Paxos Phase 2 for entryNumber=" + entryNumber);
+        // if it reaches here, it means currentBallot is unchanged and phaseTwoValue might be the one defined above or the one returned by phase 1
+        runPhaseTwo(entryNumber, currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
+      }
+
+      // After phase2
+      if (!ballotAborted) {
+        this.serverContext.setCompletedBallot(currentBallot);
+        nextEntry.setCommandId(phaseTwoValue);
+        nextEntry.setDecided(true);
+      }
+    } else if (requestRecord == null) {
+      System.out.println("[PaxosCoordinator] No request to process for entryNumber=" + entryNumber);
+    } else {
+      System.out.println("[PaxosCoordinator] I'm not the leader for ballot=" + currentBallot);
+    }
+  }
+
+  private int runPhaseOne(int entryNumber, int currentBallot, int completedBallot, // Ignore completedBallot until step 3
+                          List<Integer> acceptors, int numberOfAcceptors, int phaseTwoValue) {
+    // send phase1
+    PhaseOneRequest phaseOneRequest = PhaseOneRequest
+        .newBuilder()
+        .setInstance(entryNumber)
+        .setRequestBallot(currentBallot)
+        .build();
+
+    System.out.println("\n[PaxosCoordinator] Entering runPhaseOne()");
+    System.out.println("[PaxosCoordinator] Sending PhaseOneRequest: instance=" + entryNumber + ", ballot=" + currentBallot);
+
+    int lowBallot = Math.max(completedBallot, 0); // Ignore completedBallot until step 3
+    int highBallot = currentBallot; // we'll understand why these are renamed to lowBallot and highBallot in step 3
+
+    PhaseOneResponseProcessor phaseOneResponseProcessor = new PhaseOneResponseProcessor(this.serverContext.getSchedule(),
+        lowBallot, highBallot);
+
+    GenericResponseCollector<PhaseOneReply> phaseOneCollector = new GenericResponseCollector<>(
+        numberOfAcceptors, phaseOneResponseProcessor);
+
+    for (int i = 0; i < numberOfAcceptors; i++) {
+      CollectorStreamObserver<PhaseOneReply> phaseOneObserver = new CollectorStreamObserver<>(phaseOneCollector);
+      communicator.getStub(acceptors.get(i)).phaseOne(phaseOneRequest, phaseOneObserver);
     }
 
-    public void runPhases(int entry_number, PaxosInstance next_entry) {
-
-        RequestRecord request_record = this.ctx.getReqHistory().getFirstPending();
-        int ballot = this.ctx.getCurrentBallot();
-        int completed_ballot = this.ctx.getCompletedBallot();
-
-        List<Integer> acceptors = this.ctx.getSchedule().acceptors(ballot);
-        int quorum = this.ctx.getSchedule().quorumSize(ballot);
-        int n_acceptors = acceptors.size();
-
-        if ((ballot > -1) && (request_record != null)
-                && (this.ctx.getSchedule().leader(ballot) == this.ctx.getReplicaId())) {
-
-            System.out.println("I am the leader for request with id " + request_record.getId());
-            boolean ballot_aborted = false;
-            int phase_one_readballot = -1;
-            int phase_two_value = request_record.getId();
-
-            // Paxos Phase One
-            System.out.println("Going to run paxos phase 1");
-
-            runPhaseOne(entry_number, ballot, completed_ballot, acceptors, n_acceptors, phase_two_value);
-
-            // Paxos Phase Two
-            if (ballot_aborted == false) {
-                System.out.println("Going to run paxos phase 2");
-
-                runPhaseTwo(entry_number, ballot, phase_two_value, acceptors, n_acceptors, quorum);
-            }
-
-            // After phase2
-            if (ballot_aborted == false) {
-                this.ctx.setCompletedBallot(ballot);
-                next_entry.setCommandId(phase_two_value);
-                next_entry.setDecided(true);
-            }
-        }
+    phaseOneCollector.waitForQuorum(serverContext.getSchedule().quorumSize(currentBallot));
+    if (!phaseOneResponseProcessor.getAccepted()) { // case of when there is another leader with higher ballot
+      ballotAborted = true;
+      int maxBallot = phaseOneResponseProcessor.getMaxballot();
+      if (maxBallot > this.serverContext.getCurrentBallot()) {
+        this.serverContext.setCurrentBallot(maxBallot);
+      }
+    } else if (phaseOneResponseProcessor.getValballot() > -1) { // meaning that at least one acceptor had already accepted a value for this instance
+      phaseTwoValue = phaseOneResponseProcessor.getValue(); // so update phaseTwoValue to that value, overriding the one I wanted to propose
     }
 
-    private void runPhaseOne(int entry_number, int ballot, int completed_ballot, List<Integer> acceptors,
-            int n_acceptors, int phase_two_value) {
-        // send phase1
-        DidaMeetingsPaxos.PhaseOneRequest.Builder phase_one_request_builder = DidaMeetingsPaxos.PhaseOneRequest
-                .newBuilder();
-        phase_one_request_builder.setInstance(entry_number);
-        phase_one_request_builder.setRequestBallot(ballot);
+    System.out.println("[PaxosCoordinator] Phase 1 ended: aborted=" + ballotAborted + ", readBallot="
+        + phaseOneResponseProcessor.getValballot() + ", value=" + phaseTwoValue);
 
-        DidaMeetingsPaxos.PhaseOneRequest phase_one_request = phase_one_request_builder.build();
-        System.out.println("Going to send phase 1" + phase_one_request);
+    return phaseTwoValue;
+  }
 
-        int low_ballot = Math.max(completed_ballot, 0);
-        int high_ballot = ballot;
+  private void runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors,
+                           int numberOfAcceptors, int quorumSize) {
+    // send phase2
+    PhaseTwoRequest phaseTwoRequest = PhaseTwoRequest.newBuilder()
+        .setInstance(entryNumber)
+        .setRequestBallot(ballot)
+        .setValue(phaseTwoValue)
+        .build();
 
-        PhaseOneBogusProcessor phase_one_processor = new PhaseOneBogusProcessor(this.ctx.getSchedule(),
-                low_ballot, high_ballot);
+    PhaseTwoResponseProcessor phaseTwoProcessor = new PhaseTwoResponseProcessor(quorumSize);
 
-        ArrayList<DidaMeetingsPaxos.PhaseOneReply> phase_one_responses = new ArrayList<DidaMeetingsPaxos.PhaseOneReply>();
-        GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply> phase_one_collector = new GenericResponseCollector<>(
-                n_acceptors, phase_one_processor);
+    System.out.println("\n[PaxosCoordinator] Entering runPhaseTwo()");
+    System.out.println("[PaxosCoordinator] Sending PhaseTwoRequest: instance=" + entryNumber + ", ballot=" + ballot
+        + ", value=" + phaseTwoValue);
 
-        for (int i = 0; i < n_acceptors; i++) {
-            CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply> phase_one_observer = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply>(
-                    phase_one_collector);
-            communicator.getStub(acceptors.get(i)).phaseOne(phase_one_request, phase_one_observer);
-        }
-
-        phase_one_collector.waitUntilDone();
-        if (phase_one_processor.getAccepted() == false) {
-            ballot_aborted = true;
-            int maxballot = phase_one_processor.getMaxballot();
-            if (maxballot > this.ctx.getCurrentBallot())
-                this.ctx.setCurrentBallot(maxballot);
-        } else if (phase_one_processor.getValballot() > -1)
-            phase_two_value = phase_one_processor.getValue();
-
-        System.out.println("Paxos phase 1 ended with aborted = " + ballot_aborted + " and read ballot = "
-                + phase_one_processor.getValballot() + " and value " + phase_two_value);
+    GenericResponseCollector<PhaseTwoReply> phaseTwoCollector = new GenericResponseCollector<>(numberOfAcceptors, phaseTwoProcessor);
+    for (int i = 0; i < numberOfAcceptors; i++) {
+      CollectorStreamObserver<PhaseTwoReply> phaseTwoObserver = new CollectorStreamObserver<>(phaseTwoCollector);
+      communicator.getStub(acceptors.get(i)).phaseTwo(phaseTwoRequest, phaseTwoObserver);
     }
 
-    private void runPhaseTwo(int entry_number, int ballot, int phase_two_value, List<Integer> acceptors,
-            int n_acceptors, int quorum) {
-        // send phase2
-        DidaMeetingsPaxos.PhaseTwoRequest.Builder phase_two_request = DidaMeetingsPaxos.PhaseTwoRequest
-                .newBuilder();
-        phase_two_request.setInstance(entry_number);
-        phase_two_request.setRequestBallot(ballot);
-        phase_two_request.setValue(phase_two_value);
-
-        PhaseTwoResponseProcessor phase_two_processor = new PhaseTwoResponseProcessor(quorum);
-
-        System.out.println("Calling peers with phase_two_request = " + phase_two_request);
-        ArrayList<DidaMeetingsPaxos.PhaseTwoReply> phase_two_responses = new ArrayList<DidaMeetingsPaxos.PhaseTwoReply>();
-        GenericResponseCollector<DidaMeetingsPaxos.PhaseTwoReply> phase_two_collector = new GenericResponseCollector<>(
-                n_acceptors, phase_two_processor);
-        for (int i = 0; i < n_acceptors; i++) {
-            CollectorStreamObserver<DidaMeetingsPaxos.PhaseTwoReply> phase_two_observer = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseTwoReply>(
-                    phase_two_collector);
-            communicator.getStub(acceptors.get(i)).phaseTwo(phase_two_request.build(),
-                    phase_two_observer);
-        }
-
-        System.out.println("Waiting for responses...");
-        phase_two_collector.waitUntilDone();
-        if (phase_two_processor.getAccepted() == false) {
-            ballot_aborted = true;
-            this.ctx.setCurrentBallot(phase_two_processor.getMaxballot());
-        }
-        System.out.println("Paxos phase 2 ended with ballot_aborted = " + ballot_aborted);
+    System.out.println("[PaxosCoordinator] Waiting for PhaseTwo responses...");
+    phaseTwoCollector.waitForQuorum(serverContext.getSchedule().quorumSize(ballot));
+    if (!phaseTwoProcessor.getAccepted()) {
+      ballotAborted = true;
+      this.serverContext.setCurrentBallot(phaseTwoProcessor.getMaxballot());
     }
+    System.out.println("[PaxosCoordinator] Phase 2 ended: ballotAborted=" + ballotAborted);
+  }
 }

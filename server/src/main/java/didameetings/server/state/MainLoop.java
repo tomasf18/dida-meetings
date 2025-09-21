@@ -1,7 +1,7 @@
 package didameetings.server.state;
 
 import didameetings.server.application.CommandExecutor;
-import didameetings.server.application.CommunicationManager;
+import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.domain.DidaMeetingsCommand;
 import didameetings.server.domain.PaxosCoordinator;
 import didameetings.server.domain.PaxosInstance;
@@ -11,73 +11,81 @@ public class MainLoop implements Runnable {
   private final ServerContext serverContext;
   private final CommandExecutor commandExecutor;
   private final PaxosCoordinator paxosCoordinator;
+  private final DebugMode debugMode;
 
-  private boolean has_work;
-  private int next_log_entry;
+  private boolean hasWork;
+  private int nextLogEntry;
 
-  public MainLoop(ServerContext state, CommunicationManager communicator) {
+  public MainLoop(ServerContext state, GrpcServerManagement communicator, DebugMode debugMode) {
     this.serverContext = state;
-    this.has_work = false;
-    this.next_log_entry = -1;
+    this.hasWork = false;
+    this.nextLogEntry = -1;
     this.commandExecutor = new CommandExecutor(this.serverContext.getMeetingManager(),
         this.serverContext.getMaxParticipants());
     this.paxosCoordinator = new PaxosCoordinator(this.serverContext, communicator);
+    this.debugMode = debugMode;
   }
 
   public void run() {
-    while (true) {
-      this.next_log_entry++;
-      this.processEntry(this.next_log_entry);
+    while (!Thread.currentThread().isInterrupted()) {
+      System.out.println("\n[MainLoop] Entering run() - nextLogEntry=" + (this.nextLogEntry + 1));
+      this.nextLogEntry++;
+      this.processEntry(this.nextLogEntry);
     }
+    System.out.println("[MainLoop] MainLoop stopped.");
   }
 
   public synchronized void wakeup() {
-    this.has_work = true;
+    this.hasWork = true;
     notify();
   }
 
-  public synchronized void processEntry(int entry_number) {
+  public synchronized void processEntry(int entryNumber) {
+  System.out.println("[MainLoop] processEntry(" + entryNumber + ") - Creating new Paxos Instance slot");
+    PaxosInstance nextEntry = this.serverContext.getPaxosLog().testAndSetEntry(entryNumber);
 
-    PaxosInstance next_entry = this.serverContext.getPaxosLog().testAndSetEntry(entry_number);
-
-    while (next_entry.isDecided() == false) {
-      paxosCoordinator.runPhases(entry_number, next_entry);
-
-      if (next_entry.isDecided() == false) {
-        System.out.println("Entry not decided: waiting");
-        this.has_work = false;
-        while (this.has_work == false) {
+    while (!nextEntry.isDecided()) {
+      paxosCoordinator.runPhases(entryNumber, nextEntry);
+      System.out.println("\n[MainLoop] Waiting for entry " + entryNumber + " to be decided");
+      if (!nextEntry.isDecided()) {
+        System.out.println("[MainLoop] Entry " + entryNumber + " not decided: waiting");
+        this.hasWork = false;
+        while (!this.hasWork) {
           try {
             wait();
-          } catch (InterruptedException e) {
+            System.out.println("\n[MainLoop] Woke up. Trying to runPhases() for Paxos instance " + entryNumber);
+          } catch (InterruptedException _) {
+            System.out.println("[MainLoop] Interrupted while waiting for entry " + entryNumber);
           }
         }
       }
     }
 
-    System.out.println("Log entry with number " + this.next_log_entry + " has been decided with command id = "
-        + next_entry.getCommandId());
-    RequestRecord request_record = this.serverContext.getReqHistory().getIfPending(next_entry.getCommandId());
+  System.out.println("[MainLoop] Log entry " + this.nextLogEntry + " decided with commandId=" + nextEntry.getCommandId());
+    RequestRecord requestRecord = this.serverContext.getReqHistory().getIfPending(nextEntry.getCommandId());
 
     // if I receive the paxos decision before the request
-    while (request_record == null) {
-      System.out.println("Record not available!");
+    while (requestRecord == null) {
+      System.out.println("[MainLoop] Pending request record for commandId=" + nextEntry.getCommandId() + " not available, waiting...");
       try {
         wait();
-      } catch (InterruptedException e) {
+      } catch (InterruptedException _) {
+        System.out.println("[MainLoop] Interrupted while waiting for request record.");
       }
-      request_record = this.serverContext.getReqHistory().getIfPending(next_entry.getCommandId());
+      requestRecord = this.serverContext.getReqHistory().getIfPending(nextEntry.getCommandId());
     }
 
-    DidaMeetingsCommand command = request_record.getRequest();
+    DidaMeetingsCommand command = requestRecord.getRequest();
     boolean result = false;
+
+    this.debugMode.awaitUnfrozen();
 
     result = commandExecutor.execute(command);
 
     // sending response
     System.out.println(
-        "Setting response for command with id = " + next_entry.getCommandId() + " with result = " + result);
-    request_record.setResponse(result);
-    this.serverContext.getReqHistory().moveToProcessed(request_record.getId());
+        "Setting response for command with id = " + nextEntry.getCommandId() + " with result = " + result);
+    requestRecord.setResponse(result);
+    this.serverContext.getReqHistory().moveToProcessed(requestRecord.getId());
   }
 }

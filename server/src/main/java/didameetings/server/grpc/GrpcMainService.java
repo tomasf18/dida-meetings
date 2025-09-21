@@ -23,20 +23,22 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
   @Override
   public void open(DidaMeetingsMain.OpenRequest request,
-                   StreamObserver<DidaMeetingsMain.OpenReply> responseObserver) {
-    // for debug purposes
-    System.out.println("Receiving open request:" + request);
+      StreamObserver<DidaMeetingsMain.OpenReply> responseObserver) {
+    serverContext.getDebugMode().slowModeSleep();
 
+    System.out.println("\n[GrpcMainService] Entering open()");
+    System.out.println("[GrpcMainService] Received OpenRequest:");
+    
     int reqId = request.getReqId();
     int meetingId = request.getMeetingId();
-
-    // for debug purposes
-    System.out.println("reqId " + reqId + " meetingid " + meetingId);
+    
+    System.out.println("  reqId=" + reqId);
+    System.out.println("  meetingId=" + meetingId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.OPEN, meetingId);
 
     // for debug purposes
-    System.out.println("Adding open request with reqId " + reqId + " to pending");
+    System.out.println("[GrpcMainService] Adding open request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
@@ -54,8 +56,12 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
   @Override
   public void add(DidaMeetingsMain.AddRequest request, StreamObserver<DidaMeetingsMain.AddReply> responseObserver) {
-    // for debug purposes
-    System.out.println("Receiving add request:" + request);
+    serverContext.getDebugMode().slowModeSleep();
+    System.out.println("\n[GrpcMainService] Entering add()");
+    System.out.println("[GrpcMainService] Received AddRequest:");
+    System.out.println("  reqId=" + request.getReqId());
+    System.out.println("  meetingId=" + request.getMeetingId());
+    System.out.println("  participantId=" + request.getParticipantId());
 
     int reqId = request.getReqId();
     int meetingId = request.getMeetingId();
@@ -86,9 +92,14 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
   @Override
   public void topic(DidaMeetingsMain.TopicRequest request,
-                    StreamObserver<DidaMeetingsMain.TopicReply> responseObserver) {
-    // for debug purposes
-    System.out.println("Receiving topic request:" + request);
+      StreamObserver<DidaMeetingsMain.TopicReply> responseObserver) {
+    serverContext.getDebugMode().slowModeSleep();
+    System.out.println("\n[GrpcMainService] Entering topic()");
+    System.out.println("[GrpcMainService] Received TopicRequest:");
+    System.out.println("  reqId=" + request.getReqId());
+    System.out.println("  meetingId=" + request.getMeetingId());
+    System.out.println("  participantId=" + request.getParticipantId());
+    System.out.println("  topicId=" + request.getTopicId());
 
     int reqId = request.getReqId();
     int meetingId = request.getMeetingId();
@@ -120,9 +131,12 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
   @Override
   public void close(DidaMeetingsMain.CloseRequest request,
-                    StreamObserver<DidaMeetingsMain.CloseReply> responseObserver) {
-    // for debug purposes
-    System.out.println("Receiving close request:" + request);
+      StreamObserver<DidaMeetingsMain.CloseReply> responseObserver) {
+    serverContext.getDebugMode().slowModeSleep();
+    System.out.println("\n[GrpcMainService] Entering close()");
+    System.out.println("[GrpcMainService] Received CloseRequest:");
+    System.out.println("  reqId=" + request.getReqId());
+    System.out.println("  meetingId=" + request.getMeetingId());
 
     int reqId = request.getReqId();
     int meetingId = request.getMeetingId();
@@ -152,9 +166,11 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
   @Override
   public void dump(DidaMeetingsMain.DumpRequest request,
-                   StreamObserver<DidaMeetingsMain.DumpReply> responseObserver) {
-    // for debug purposes
-    System.out.println("Receiving dump request:" + request);
+      StreamObserver<DidaMeetingsMain.DumpReply> responseObserver) {
+    serverContext.getDebugMode().slowModeSleep();
+    System.out.println("\n[GrpcMainService] Entering dump()");
+    System.out.println("[GrpcMainService] Received DumpRequest:");
+    System.out.println("  reqId=" + request.getReqId());
 
     int reqId = request.getReqId();
 

@@ -1,13 +1,17 @@
 package didameetings.console.commands;
 
 import didameetings.DidaMeetingsMaster.DebugCrashRequest;
+import didameetings.DidaMeetingsMaster.DebugFreezeRequest;
 import didameetings.DidaMeetingsMaster.DebugReply;
+import didameetings.DidaMeetingsMaster.DebugSlowModeRequest;
 import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.console.domain.ConsoleContext;
 import didameetings.console.grpc.GrpcConsoleManager;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.Command;
 import didameetings.util.GenericResponseCollector;
+
+import java.util.ArrayList;
 
 public class DebugCommand implements Command<ConsoleContext> {
   @Override
@@ -39,11 +43,46 @@ public class DebugCommand implements Command<ConsoleContext> {
   }
 
   private void freeze(ConsoleContext ctx, int replica, boolean freeze) {
-    // TODO
+    GrpcConsoleManager service = ctx.getService();
+    int requestId = ctx.getNextRequestId();
+
+    DebugFreezeRequest request = DebugFreezeRequest.newBuilder()
+        .setReqId(requestId).setState(freeze)
+        .build();
+
+    GenericResponseCollector<DebugReply> collector = new GenericResponseCollector<>(1);
+    CollectorStreamObserver<DebugReply> observer = new CollectorStreamObserver<>(collector);
+
+    service.call(replica, request, DidaMeetingsMasterServiceStub::debugFreeze, observer);
+
+    collector.waitUntilDone();
+    ArrayList<DebugReply> responses = collector.getCollectedResponses();
+    if (!responses.isEmpty() && responses.getFirst().getAck()) {
+      System.out.println("Debug operation acknowledged");
+    } else {
+      System.out.println("Debug operation not acknowledged");
+    }
   }
 
   private void slowMode(ConsoleContext ctx, int replica, boolean on) {
-    // TODO
+    GrpcConsoleManager service = ctx.getService();
+    int requestId = ctx.getNextRequestId();
+
+    DebugSlowModeRequest request = DebugSlowModeRequest.newBuilder().setReqId(requestId).setState(on).build();
+
+    GenericResponseCollector<DebugReply> collector = new GenericResponseCollector<>(1);
+    CollectorStreamObserver<DebugReply> observer = new CollectorStreamObserver<>(collector);
+
+    service.call(replica, request, DidaMeetingsMasterServiceStub::debugSlowMode, observer);
+
+    collector.waitUntilDone();
+    ArrayList<DebugReply> responses = collector.getCollectedResponses();
+    
+    if (!responses.isEmpty() && responses.getFirst().getAck()) {
+      System.out.println("Debug operation acknowledged");
+    } else {
+      System.out.println("Debug operation not acknowledged");
+    }
   }
 
   private void crash(ConsoleContext ctx, int replica) {
@@ -60,10 +99,8 @@ public class DebugCommand implements Command<ConsoleContext> {
     service.call(replica, request, DidaMeetingsMasterServiceStub::debugCrash, observer);
 
     collector.waitUntilDone();
-
-    DebugReply reply = collector.getCollectedResponses().getFirst();
-    boolean acknowledged = reply.getAck();
-    if (acknowledged) {
+    ArrayList<DebugReply> responses = collector.getCollectedResponses();
+    if (!responses.isEmpty() && responses.getFirst().getAck()) {
       System.out.println("Debug operation acknowledged");
     } else {
       System.out.println("Debug operation not acknowledged");

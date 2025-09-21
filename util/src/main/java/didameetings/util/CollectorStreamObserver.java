@@ -15,7 +15,7 @@ public class CollectorStreamObserver<T> implements StreamObserver<T> {
   @Override
   public void onNext(T value) {
     // Handle the received response of type T
-    // System.out.println("Received response: " + value);
+    System.out.println("\n[CollectorStreamObserver] Received response: \n" + value.toString());
     if (!this.done) {
       collector.addResponse(value);
       this.done = true;

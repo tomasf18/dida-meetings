@@ -17,12 +17,17 @@ public class ServerContext {
     RequestHistory reqHistory;
     PaxosLog paxosLog;
 
+    // Main Loop Thread Handle
+    Thread mainLoopHandle;
+
     // Consensus state
-    private int debugMode;
     private int currentBallot;
     private int completedBallot;
 
-    public ServerContext(int replicaId, char schedule, int maxParticipants) {
+    // Debug modes
+    private DebugMode debugMode;
+
+    public ServerContext(int replicaId, char schedule, int maxParticipants, DebugMode debugMode) {
         this.replicaId = replicaId;
         this.schedule = ConfigurationScheduler.createSchedule(schedule);
         this.maxParticipants = maxParticipants;
@@ -33,7 +38,8 @@ public class ServerContext {
 
         this.currentBallot = 0;
         this.completedBallot = -1;
-        this.debugMode = 0;
+
+        this.debugMode = debugMode;
     }
 
     public int getMaxParticipants() {
@@ -51,6 +57,12 @@ public class ServerContext {
     public Schedule getSchedule() {
         return this.schedule;
     }
+
+    public void setMainLoopHandle(Thread mainLoopHandle) {
+        this.mainLoopHandle = mainLoopHandle;
+    }
+
+    public Thread getMainLoopHandle() { return mainLoopHandle; }
 
     public synchronized RequestHistory getReqHistory() {
         return this.reqHistory;
@@ -136,11 +148,7 @@ public class ServerContext {
         return this.completedBallot;
     }
 
-    public synchronized int getDebugMode() {
+    public DebugMode getDebugMode() {
         return this.debugMode;
-    }
-
-    public synchronized void setDebugMode(int mode) {
-        this.debugMode = mode;
     }
 }
