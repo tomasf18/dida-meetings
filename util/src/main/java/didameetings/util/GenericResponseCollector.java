@@ -56,7 +56,7 @@ public class GenericResponseCollector<T> {
       } catch (InterruptedException _) {
       }
     }
-    this.done = true;
+    this.done = true; // ???? if the condition is met, then the done variable is set to true, so why is this line here? 
   }
 
   public synchronized void waitUntilDone() {
