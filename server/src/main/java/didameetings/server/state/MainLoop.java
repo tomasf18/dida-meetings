@@ -44,6 +44,8 @@ public class MainLoop implements Runnable {
   System.out.println("[MainLoop] processEntry(" + entryNumber + ") - Creating new Paxos Instance slot");
     PaxosInstance nextEntry = this.serverContext.getPaxosLog().testAndSetEntry(entryNumber);
 
+    //test
+
     while (!nextEntry.isDecided()) {
       paxosCoordinator.runPhases(entryNumber, nextEntry);
       System.out.println("\n[MainLoop] Waiting for entry " + entryNumber + " to be decided");
