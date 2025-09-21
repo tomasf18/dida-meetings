@@ -49,7 +49,13 @@ public class PaxosCoordinator {
             // Paxos Phase One
             System.out.println("[PaxosCoordinator] Running Paxos Phase 1 for entryNumber=" + entryNumber);
 
-            phaseTwoValue = runPhaseOne(entryNumber, currentBallot, completedBallot, acceptors, numberOfAcceptors, phaseTwoValue); 
+            /* If the current configuration is config_0, and we are the first replica,
+                then we can derive that no other leaders have existed. Therefore, we don't need to probe the network
+                and can skip phase one altogether
+             */
+            if (this.serverContext.getReplicaId() != 0 || currentBallot != 0) {
+                phaseTwoValue = runPhaseOne(entryNumber, currentBallot, completedBallot, acceptors, numberOfAcceptors, phaseTwoValue);
+            }
 
             // Paxos Phase Two
             if (ballotAborted == false) {
