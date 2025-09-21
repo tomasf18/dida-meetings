@@ -10,7 +10,7 @@ enum Mode {
 
 public class DebugMode {
     private Mode currentMode = Mode.NONE;
-    Random random = new java.util.Random();
+    private final Random random = new java.util.Random();
 
     public synchronized void freeze() {
         currentMode = Mode.FREEZE;
@@ -46,7 +46,7 @@ public class DebugMode {
         return currentMode == Mode.SLOW;
     }
 
-    public void slowModeSleep() {
+    public synchronized void slowModeSleep() {
         if (currentMode == Mode.SLOW) {
             try {
                 Thread.sleep(randomSleepTime());
