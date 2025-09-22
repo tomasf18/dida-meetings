@@ -39,7 +39,7 @@ public class PaxosCoordinator {
 
       System.out.println("[PaxosCoordinator] I am the leader for requestId=" + requestRecord.getId());
 
-      boolean ballotAborted = false;
+      this.ballotAborted = false;
       //int phaseOneReadBallot = -1; // not yet known...
 
       int phaseTwoValue = requestRecord.getId(); // command ID (value) I want to propose
@@ -57,14 +57,14 @@ public class PaxosCoordinator {
       }
 
       // Paxos Phase Two
-      if (!ballotAborted) {
+      if (!this.ballotAborted) {
         System.out.println("[PaxosCoordinator] Running Paxos Phase 2 for entryNumber=" + entryNumber);
         // if it reaches here, it means currentBallot is unchanged and phaseTwoValue might be the one defined above or the one returned by phase 1
         runPhaseTwo(entryNumber, currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
       }
 
       // After phase2
-      if (!ballotAborted) {
+      if (!this.ballotAborted) {
         this.serverContext.setCompletedBallot(currentBallot);
         nextEntry.setCommandId(phaseTwoValue);
         nextEntry.setDecided(true);
@@ -104,7 +104,7 @@ public class PaxosCoordinator {
 
     phaseOneCollector.waitForQuorum(serverContext.getSchedule().quorumSize(currentBallot));
     if (!phaseOneResponseProcessor.getAccepted()) { // case of when there is another leader with higher ballot
-      ballotAborted = true;
+      this.ballotAborted = true;
       int maxBallot = phaseOneResponseProcessor.getMaxballot();
       if (maxBallot > this.serverContext.getCurrentBallot()) {
         this.serverContext.setCurrentBallot(maxBallot);
@@ -113,7 +113,7 @@ public class PaxosCoordinator {
       phaseTwoValue = phaseOneResponseProcessor.getValue(); // so update phaseTwoValue to that value, overriding the one I wanted to propose
     }
 
-    System.out.println("[PaxosCoordinator] Phase 1 ended: aborted=" + ballotAborted + ", readBallot="
+    System.out.println("[PaxosCoordinator] Phase 1 ended: aborted=" + this.ballotAborted + ", readBallot="
         + phaseOneResponseProcessor.getValballot() + ", value=" + phaseTwoValue);
 
     return phaseTwoValue;
@@ -143,9 +143,9 @@ public class PaxosCoordinator {
     System.out.println("[PaxosCoordinator] Waiting for PhaseTwo responses...");
     phaseTwoCollector.waitForQuorum(serverContext.getSchedule().quorumSize(ballot));
     if (!phaseTwoProcessor.getAccepted()) {
-      ballotAborted = true;
+      this.ballotAborted = true;
       this.serverContext.setCurrentBallot(phaseTwoProcessor.getMaxballot());
     }
-    System.out.println("[PaxosCoordinator] Phase 2 ended: ballotAborted=" + ballotAborted);
+    System.out.println("[PaxosCoordinator] Phase 2 ended: ballotAborted=" + this.ballotAborted);
   }
 }
