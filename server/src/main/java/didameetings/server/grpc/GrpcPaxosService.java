@@ -26,6 +26,56 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
   }
 
   @Override
+  public void multiPaxos(DidaMeetingsPaxos.MultiPaxosRequest request,
+      StreamObserver<DidaMeetingsPaxos.MultiPaxosReply> responseObserver) {
+    System.out.println("\n[GrpcPaxosService] Entering multi-paxos phaseOne");
+    System.out.println("[GrpcPaxosService] Received multi-paxos for ballot = " + request.getRequestBallot());
+    serverContext.getDebugMode().slowModeSleep();
+
+    int ballotFromProposer = request.getRequestBallot();
+    boolean accepted = false;
+
+    if (ballotFromProposer >= this.serverContext.getCurrentBallot()) {
+      accepted = true;
+      serverContext.setCurrentBallot(ballotFromProposer);   
+
+      // set readBallot on all instances not yet decided
+      for (int i = 0; i < serverContext.getPaxosLog().length(); i++) {
+        PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(i, ballotFromProposer);
+        if (!entry.isDecided()) {
+          entry.setReadBallot(ballotFromProposer);
+        }
+      }
+    }
+
+    DidaMeetingsPaxos.MultiPaxosReply.Builder responseBuilder = DidaMeetingsPaxos.MultiPaxosReply.newBuilder()
+        .setServerId(serverContext.getReplicaId())
+        .setRequestBallot(ballotFromProposer)
+        .setAccepted(accepted)
+        .setMaxBallot(serverContext.getCurrentBallot());
+
+    // include all accepted values (instance, ballot, value)
+    for (int i = 0; i < serverContext.getPaxosLog().length(); i++) {
+      PaxosInstance entry = serverContext.getPaxosLog().getEntry(i);
+      if (entry != null && entry.getCommandId() > -1) {
+        DidaMeetingsPaxos.AcceptedValue av = DidaMeetingsPaxos.AcceptedValue.newBuilder()
+            .setInstance(i)
+            .setBallot(entry.getWriteBallot())
+            .setValue(entry.getCommandId())
+            .build();
+        responseBuilder.addValues(av);
+      }
+    }
+
+    DidaMeetingsPaxos.MultiPaxosReply response = responseBuilder.build();
+    System.out.println("[GrpcPaxosService] Sending MultiPaxosReply with "
+        + response.getValuesCount() + " accepted values");
+
+    responseObserver.onNext(response);
+    responseObserver.onCompleted();
+  }
+
+  @Override
   public void phaseOne(DidaMeetingsPaxos.PhaseOneRequest request,
       StreamObserver<DidaMeetingsPaxos.PhaseOneReply> responseObserver) {
     System.out.println("\n[GrpcPaxosService] Entering phaseOne()");

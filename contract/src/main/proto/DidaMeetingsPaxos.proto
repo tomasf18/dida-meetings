@@ -44,7 +44,26 @@ message LearnReply {
   int32 ballot = 2;
 }
 
+message MultiPaxosRequest {
+  int32 requestBallot = 1;
+}
+
+message MultiPaxosReply {
+  bool accepted = 1;
+  int32 serverId = 2;
+  int32 requestBallot = 3;
+  int32 maxBallot = 4;
+  repeated AcceptedValue values = 5;
+}
+
+message AcceptedValue {
+  int32 instance = 1;
+  int32 ballot = 2;
+  int32 value = 3;
+}
+
 service DidaMeetingsPaxosService {
+  rpc multiPaxos (MultiPaxosRequest) returns (MultiPaxosReply);
   rpc phaseOne (PhaseOneRequest) returns (PhaseOneReply);
   rpc phaseTwo (PhaseTwoRequest) returns (PhaseTwoReply);
   rpc learn (LearnRequest) returns (LearnReply);
