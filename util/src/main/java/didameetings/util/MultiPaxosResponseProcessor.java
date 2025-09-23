@@ -9,7 +9,7 @@ import didameetings.DidaMeetingsPaxos.MultiPaxosReply;
 
 public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiPaxosReply> {
 
-    class InstanceState {
+    public class InstanceState {
         int valBallot;
         int value;
 
@@ -17,16 +17,22 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
             this.valBallot = valBallot;
             this.value = value;
         }
+
+        public int getValue() {
+            return this.value;
+        }
     }
 
     private boolean accepted;
     private int maxBallot;
     private Map<Integer, InstanceState> instancesState;
+    private int lastDecided;
 
     public MultiPaxosResponseProcessor() {
         this.accepted = true;
         this.maxBallot = -1;
         this.instancesState = new HashMap<>();
+        this.lastDecided = -1;
     }
 
     public boolean getAccepted() {
@@ -39,6 +45,10 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
 
     public Map<Integer, InstanceState> getInstances() {
         return this.instancesState;
+    }
+
+    public int getLastDecided() {
+        return this.lastDecided;
     }
 
     @Override
@@ -57,6 +67,7 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
 
             // keep the highest (valBallot,value) pair for each instance
             if (instanceValue > 0) {
+                this.lastDecided = Math.max(this.lastDecided, instanceNumber);
                 InstanceState instState = instancesState.get(instanceNumber);
                 if (instState == null || instanceBallot > instState.valBallot) {
                     instancesState.put(instanceNumber, new InstanceState(instanceBallot, instanceValue));

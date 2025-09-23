@@ -1,12 +1,14 @@
 package didameetings.server.domain;
 
 import java.util.List;
+import java.util.Map;
 
 import didameetings.DidaMeetingsPaxos.*;
 import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.state.ServerContext;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.GenericResponseCollector;
+import didameetings.util.MultiPaxosResponseProcessor;
 import didameetings.util.PhaseOneResponseProcessor;
 import didameetings.util.PhaseTwoResponseProcessor;
 
@@ -14,11 +16,17 @@ public class PaxosCoordinator {
   private final ServerContext serverContext;
   private final GrpcServerManagement communicator;
   private boolean ballotAborted;
+  private int nextEntry;
 
   public PaxosCoordinator(ServerContext serverContext, GrpcServerManagement comm) {
     this.serverContext = serverContext;
     this.communicator = comm;
     this.ballotAborted = false;
+    this.nextEntry = 0;
+  }
+
+  public int getNextEntry() {
+    return this.nextEntry;
   }
 
   public void runPhases(int entryNumber, PaxosInstance nextEntry) {
@@ -73,6 +81,48 @@ public class PaxosCoordinator {
       System.out.println("[PaxosCoordinator] No request to process for entryNumber=" + entryNumber);
     } else {
       System.out.println("[PaxosCoordinator] I'm not the leader for ballot=" + currentBallot);
+    }
+  }
+
+  private void runMultiPhaseOne(int currentBallot, List<Integer> acceptors, int numberOfAcceptors, int quorumSize) {
+    // TODO leader verification
+
+    MultiPaxosRequest multiPaxosRequest = MultiPaxosRequest
+        .newBuilder()
+        .setRequestBallot(currentBallot)
+        .build();
+
+    System.out.println("\n[PaxosCoordinator] Entering runMultiPhaseOne()");
+    System.out.println("[PaxosCoordinator] Sending MultiPaxosRequest: ballot = " + currentBallot);
+
+    MultiPaxosResponseProcessor multiPaxosResponseProcessor = new MultiPaxosResponseProcessor();
+    GenericResponseCollector<MultiPaxosReply> multiPaxosCollector = new GenericResponseCollector<>(numberOfAcceptors,
+        multiPaxosResponseProcessor);
+
+    for (int i = 0; i < numberOfAcceptors; i++) {
+      CollectorStreamObserver<MultiPaxosReply> multiPaxosObserver = new CollectorStreamObserver<>(multiPaxosCollector);
+      communicator.getStub(acceptors.get(i)).multiPaxos(multiPaxosRequest, multiPaxosObserver);
+    }
+
+    multiPaxosCollector.waitForQuorum(this.serverContext.getSchedule().quorumSize(currentBallot));
+    if (!multiPaxosResponseProcessor.getAccepted()) { // there is another leader with a higher ballot
+      this.ballotAborted = true;
+      int maxBallot = multiPaxosResponseProcessor.getMaxBallot();
+      if (maxBallot > this.serverContext.getCurrentBallot()) {
+        this.serverContext.setCurrentBallot(maxBallot);
+      }
+    } else { // prepare each instance's phase two
+      Map<Integer, MultiPaxosResponseProcessor.InstanceState> instancesState = multiPaxosResponseProcessor
+          .getInstances();
+      for (Map.Entry<Integer, MultiPaxosResponseProcessor.InstanceState> instance : instancesState.entrySet()) {
+        int entryNumber = instance.getKey();
+        int phaseTwoValue = instance.getValue().getValue();
+        runPhaseTwo(entryNumber, currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
+        // TODO after phaseTwo verify if ballot was aborted (may be necessary)
+      }
+      this.nextEntry = multiPaxosResponseProcessor.getLastDecided() + 1;
+      System.out.println("\n[PaxosCoordinator] All decided entries completed.");
+      System.out.println("[PaxosCoordinator] Next request executes directly phaseTwo");
     }
   }
 
