@@ -23,6 +23,7 @@ public class ServerContext {
     // Consensus state
     private int currentBallot;
     private int completedBallot;
+    private boolean newlyElected;
 
     // Debug modes
     private DebugMode debugMode;
@@ -38,9 +39,12 @@ public class ServerContext {
 
         this.currentBallot = 0;
         this.completedBallot = -1;
+        this.newlyElected = false;
 
         this.debugMode = debugMode;
     }
+
+    public boolean amILeader() { return schedule.leader(currentBallot) == replicaId; }
 
     public int getMaxParticipants() {
         return this.maxParticipants;
@@ -91,6 +95,10 @@ public class ServerContext {
         }
         this.notifyAll();
     }
+
+    public synchronized boolean isNewlyElected() { return this.newlyElected; }
+
+    public synchronized void setNewlyElected(boolean newlyElected) { this.newlyElected = newlyElected; }
 
     /**
      * Looks through the Paxos log (a list of consensus decisions) and returns the

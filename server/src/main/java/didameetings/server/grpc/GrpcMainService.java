@@ -42,7 +42,6 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
     // for debug purposes
@@ -77,7 +76,6 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
     // for debug purposes
@@ -116,7 +114,6 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
     // for debug purposes
@@ -151,7 +148,6 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
     // for debug purposes
@@ -184,7 +180,6 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
     // for debug purposes

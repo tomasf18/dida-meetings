@@ -19,13 +19,14 @@ public class RequestHistory {
 
   public synchronized RequestRecord getFirstPending() {
     return requests.values().stream()
-        .filter(r -> r.isPending())
+        .filter(RequestRecord::isPending)
         .findFirst()
         .orElse(null);
   }
 
   public synchronized void addToPending(int requestId, RequestRecord record) {
     this.requests.put(requestId, record);
+    this.notifyAll();
   }
 
   public synchronized RequestRecord moveToProcessed(int requestId) {

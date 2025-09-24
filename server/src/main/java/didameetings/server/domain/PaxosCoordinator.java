@@ -16,75 +16,76 @@ public class PaxosCoordinator {
   private final ServerContext serverContext;
   private final GrpcServerManagement communicator;
   private boolean ballotAborted;
-  private int nextEntry;
+  //private int nextEntry;
 
   public PaxosCoordinator(ServerContext serverContext, GrpcServerManagement comm) {
     this.serverContext = serverContext;
     this.communicator = comm;
     this.ballotAborted = false;
-    this.nextEntry = 0;
+    //this.nextEntry = 0;
   }
 
-  public int getNextEntry() {
-    return this.nextEntry;
-  }
+//  public int getNextEntry() {
+//    return this.nextEntry;
+//  }
 
-  public void runPhases(int entryNumber, PaxosInstance nextEntry) {
+//  public void runPhases(int entryNumber, PaxosInstance nextEntry) {
+//
+//    RequestRecord requestRecord = this.serverContext.getReqHistory().getFirstPending();
+//    int currentBallot = this.serverContext.getCurrentBallot();
+//    int completedBallot = this.serverContext.getCompletedBallot(); // ignore until step 3
+//
+//    List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
+//    int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
+//    int numberOfAcceptors = acceptors.size();
+//
+//    System.out.println("\n[PaxosCoordinator] Entering runPhases() for entryNumber=" + entryNumber);
+//    System.out.println("[PaxosCoordinator] Current ballot=" + currentBallot + ", completedBallot=" + completedBallot);
+//
+//    if ((currentBallot > -1) && (requestRecord != null)
+//        && (this.serverContext.getSchedule().leader(currentBallot) == this.serverContext.getReplicaId())) {
+//
+//      System.out.println("[PaxosCoordinator] I am the leader for requestId=" + requestRecord.getId());
+//
+//      this.ballotAborted = false;
+//      //int phaseOneReadBallot = -1; // not yet known...
+//
+//      int phaseTwoValue = requestRecord.getId(); // command ID (value) I want to propose
+//      System.out.println("[PaxosCoordinator] The value I want to propose for entryNumber=" + entryNumber + " is " + phaseTwoValue);
+//
+//      // Paxos Phase One
+//      System.out.println("[PaxosCoordinator] Running Paxos Phase 1 for entryNumber=" + entryNumber);
+//
+//      /* If the current configuration is config_0, and we are the first replica,
+//          then we can derive that no other leaders have existed. Therefore, we don't need to probe the network
+//          and can skip phase one altogether
+//       */
+//      if (this.serverContext.getReplicaId() != 0 || currentBallot != 0) {
+//        phaseTwoValue = runPhaseOne(entryNumber, currentBallot, completedBallot, acceptors, numberOfAcceptors, phaseTwoValue);
+//      }
+//
+//      // Paxos Phase Two
+//      if (!this.ballotAborted) {
+//        System.out.println("[PaxosCoordinator] Running Paxos Phase 2 for entryNumber=" + entryNumber);
+//        // if it reaches here, it means currentBallot is unchanged and phaseTwoValue might be the one defined above or the one returned by phase 1
+//        runPhaseTwo(entryNumber, currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
+//      }
+//
+//      // After phase2
+//      if (!this.ballotAborted) {
+//        this.serverContext.setCompletedBallot(currentBallot);
+//        nextEntry.setCommandId(phaseTwoValue);
+//        nextEntry.setDecided(true);
+//      }
+//    } else if (requestRecord == null) {
+//      System.out.println("[PaxosCoordinator] No request to process for entryNumber=" + entryNumber);
+//    } else {
+//      System.out.println("[PaxosCoordinator] I'm not the leader for ballot=" + currentBallot);
+//    }
+//    return entryNumber;
+//  }
 
-    RequestRecord requestRecord = this.serverContext.getReqHistory().getFirstPending();
-    int currentBallot = this.serverContext.getCurrentBallot();
-    int completedBallot = this.serverContext.getCompletedBallot(); // ignore until step 3
-
-    List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
-    int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
-    int numberOfAcceptors = acceptors.size();
-
-    System.out.println("\n[PaxosCoordinator] Entering runPhases() for entryNumber=" + entryNumber);
-    System.out.println("[PaxosCoordinator] Current ballot=" + currentBallot + ", completedBallot=" + completedBallot);
-
-    if ((currentBallot > -1) && (requestRecord != null)
-        && (this.serverContext.getSchedule().leader(currentBallot) == this.serverContext.getReplicaId())) {
-
-      System.out.println("[PaxosCoordinator] I am the leader for requestId=" + requestRecord.getId());
-
-      this.ballotAborted = false;
-      //int phaseOneReadBallot = -1; // not yet known...
-
-      int phaseTwoValue = requestRecord.getId(); // command ID (value) I want to propose
-      System.out.println("[PaxosCoordinator] The value I want to propose for entryNumber=" + entryNumber + " is " + phaseTwoValue);
-
-      // Paxos Phase One
-      System.out.println("[PaxosCoordinator] Running Paxos Phase 1 for entryNumber=" + entryNumber);
-
-      /* If the current configuration is config_0, and we are the first replica,
-          then we can derive that no other leaders have existed. Therefore, we don't need to probe the network
-          and can skip phase one altogether
-       */
-      if (this.serverContext.getReplicaId() != 0 || currentBallot != 0) {
-        phaseTwoValue = runPhaseOne(entryNumber, currentBallot, completedBallot, acceptors, numberOfAcceptors, phaseTwoValue);
-      }
-
-      // Paxos Phase Two
-      if (!this.ballotAborted) {
-        System.out.println("[PaxosCoordinator] Running Paxos Phase 2 for entryNumber=" + entryNumber);
-        // if it reaches here, it means currentBallot is unchanged and phaseTwoValue might be the one defined above or the one returned by phase 1
-        runPhaseTwo(entryNumber, currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
-      }
-
-      // After phase2
-      if (!this.ballotAborted) {
-        this.serverContext.setCompletedBallot(currentBallot);
-        nextEntry.setCommandId(phaseTwoValue);
-        nextEntry.setDecided(true);
-      }
-    } else if (requestRecord == null) {
-      System.out.println("[PaxosCoordinator] No request to process for entryNumber=" + entryNumber);
-    } else {
-      System.out.println("[PaxosCoordinator] I'm not the leader for ballot=" + currentBallot);
-    }
-  }
-
-  private void runMultiPhaseOne(int currentBallot, List<Integer> acceptors, int numberOfAcceptors, int quorumSize) {
+  public int runMultiPhaseOne(int currentBallot, List<Integer> acceptors, int numberOfAcceptors, int quorumSize) {
     // TODO leader verification
 
     MultiPaxosRequest multiPaxosRequest = MultiPaxosRequest
@@ -111,6 +112,7 @@ public class PaxosCoordinator {
       if (maxBallot > this.serverContext.getCurrentBallot()) {
         this.serverContext.setCurrentBallot(maxBallot);
       }
+      return -1;
     } else { // prepare each instance's phase two
       Map<Integer, MultiPaxosResponseProcessor.InstanceState> instancesState = multiPaxosResponseProcessor
           .getInstances();
@@ -120,9 +122,10 @@ public class PaxosCoordinator {
         runPhaseTwo(entryNumber, currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
         // TODO after phaseTwo verify if ballot was aborted (may be necessary)
       }
-      this.nextEntry = multiPaxosResponseProcessor.getLastDecided() + 1;
+      //this.nextEntry = multiPaxosResponseProcessor.getLastDecided() + 1;
       System.out.println("\n[PaxosCoordinator] All decided entries completed.");
       System.out.println("[PaxosCoordinator] Next request executes directly phaseTwo");
+      return multiPaxosResponseProcessor.getLastDecided() + 1;
     }
   }
 
@@ -169,7 +172,7 @@ public class PaxosCoordinator {
     return phaseTwoValue;
   }
 
-  private void runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors,
+  public void runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors,
                            int numberOfAcceptors, int quorumSize) {
     // send phase2
     PhaseTwoRequest phaseTwoRequest = PhaseTwoRequest.newBuilder()
