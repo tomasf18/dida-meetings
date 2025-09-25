@@ -49,8 +49,8 @@ message MultiPaxosRequest {
 }
 
 message MultiPaxosReply {
-  bool accepted = 1;
   int32 serverId = 2;
+  bool accepted = 1;
   int32 requestBallot = 3;
   int32 maxBallot = 4;
   repeated AcceptedValue values = 5;

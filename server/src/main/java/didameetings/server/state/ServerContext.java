@@ -124,7 +124,7 @@ public class ServerContext {
         return ballot;
     }
 
-    /**
+    /** -> Ignore until step 3
      * Updates the server's record of the latest completed ballot by calling
      * findMaxDecidedBallot().
      * It ignores the input ballot and instead calls findMaxDecidedBallot() to get

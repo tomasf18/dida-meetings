@@ -55,7 +55,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
         .setAccepted(accepted)
         .setMaxBallot(serverContext.getCurrentBallot());
 
-    // include all accepted values (instance, ballot, value)
+    // include all accepted values (instance, write ballot, value)
     for (int i = 0; i < serverContext.getPaxosLog().length(); i++) {
       PaxosInstance entry = serverContext.getPaxosLog().getEntry(i);
       if (entry != null && entry.getCommandId() > -1) {

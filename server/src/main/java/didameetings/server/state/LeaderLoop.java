@@ -53,23 +53,27 @@ public class LeaderLoop implements Runnable {
       // While there are request records, "dequeue" and send phase 2
       // dont even wait just dequeue as fast as possible and send it
       try {
-        while (true) {
+        while (!Thread.currentThread().isInterrupted()) {
           this.debugMode.awaitUnfrozen();
-          RequestRecord record;
+          RequestRecord requestRecord;
           synchronized (requestHistory) {
-            while ((record = requestHistory.getFirstPending()) == null) {
+            while ((requestHistory.getFirstPending()) == null) {
               requestHistory.wait();
             }
           }
-          // Process this immediately to avoid leader repeating the same command
-          this.serverContext.getReqHistory().moveToProcessed(record.getId());
+          
+          requestRecord = requestHistory.getFirstPending();
 
-          paxosCoordinator.runPhaseTwo(this.entryNumber, currentBallot, record.getId(), acceptors, acceptors.size(), quorumSize);
+          // Process this immediately to avoid leader repeating the same command
+          this.serverContext.getReqHistory().moveToProcessed(requestRecord.getId());
+
+          paxosCoordinator.runPhaseTwo(this.entryNumber, currentBallot, requestRecord.getId(), acceptors, acceptors.size(), quorumSize);
           this.entryNumber++;
         }
       } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
       }
+
     }
   }
 }
