@@ -10,13 +10,11 @@ public class LeaderLoop implements Runnable {
   private final ServerContext serverContext;
   private final PaxosCoordinator paxosCoordinator;
   private final DebugMode debugMode;
-  private int entryNumber;
 
   public LeaderLoop(ServerContext state, GrpcServerManagement communicator, DebugMode debugMode) {
     this.serverContext = state;
     this.paxosCoordinator = new PaxosCoordinator(this.serverContext, communicator);
     this.debugMode = debugMode;
-    this.entryNumber = 0;
   }
 
   @Override
@@ -45,7 +43,7 @@ public class LeaderLoop implements Runnable {
       // since it will be false we will never enter this block. Then once a configuration is changed, that will trigger
       // newlyElected -> true in that replica, this thread will wakeup and will assume leadership
       if (serverContext.isNewlyElected()) {
-        this.entryNumber = paxosCoordinator.runMultiPhaseOne(currentBallot, acceptors, acceptors.size(), quorumSize);
+        paxosCoordinator.runMultiPhaseOne(currentBallot, acceptors, acceptors.size(), quorumSize);
         serverContext.setNewlyElected(false);
       }
 
@@ -64,8 +62,7 @@ public class LeaderLoop implements Runnable {
           // Process this immediately to avoid leader repeating the same command
           this.serverContext.getReqHistory().moveToProcessed(record.getId());
 
-          paxosCoordinator.runPhaseTwo(this.entryNumber, currentBallot, record.getId(), acceptors, acceptors.size(), quorumSize);
-          this.entryNumber++;
+          paxosCoordinator.runPhaseTwo(currentBallot, record.getId(), acceptors, acceptors.size(), quorumSize);
         }
       } catch (InterruptedException _) {
         Thread.currentThread().interrupt();

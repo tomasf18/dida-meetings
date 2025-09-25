@@ -24,6 +24,7 @@ public class ServerContext {
     private int currentBallot;
     private int completedBallot;
     private boolean newlyElected;
+    private int entryNumber;
 
     // Debug modes
     private DebugMode debugMode;
@@ -40,9 +41,16 @@ public class ServerContext {
         this.currentBallot = 0;
         this.completedBallot = -1;
         this.newlyElected = false;
+        this.entryNumber = 0;
 
         this.debugMode = debugMode;
     }
+
+    public void incrementEntryNumber() { this.entryNumber++; }
+
+    public int getEntryNumber() { return this.entryNumber; }
+
+    public void setEntryNumber(int entryNumber) { this.entryNumber = entryNumber; }
 
     public boolean amILeader() { return schedule.leader(currentBallot) == replicaId; }
 

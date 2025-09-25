@@ -201,16 +201,21 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
 
       this.serverContext.setCurrentBallot(ballot);
 
+      System.out.println("ballot=" + ballot + " | entry accept ballot: " + entry.getAcceptBallot());
       if (ballot == entry.getAcceptBallot()) {
         System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : ballot matches");
         entry.increaseAccepts();
 
         System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : number of accepts " + entry.getAccepts());
         if (entry.getAccepts() >= this.serverContext.getSchedule().quorumSize(ballot)) {
+          System.out.println("ASDASDLKAL\n\n\n\n\nSIDKALSDKAÇLSDK");
           System.out.println("[GrpcPaxosService] Paxos learner: number of accepts reached quorum, waking up the main loop");
           this.serverContext.updateCompletedBallot(ballot);
           System.out.println("[GrpcPaxosService] Paxos learner: setting entry " + instance + " as decided");
+
           entry.setDecided(true);
+          this.serverContext.getReqHistory().moveToProcessed(value);
+          this.serverContext.incrementEntryNumber();
 
           // Get the decided command (value is the commandId)
           RequestRecord requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
@@ -233,13 +238,13 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
           // Set Response
           System.out.println("Setting response for command with id = " + value + " with result = " + result);
           requestRecord.setResponse(result);
-        } else if (ballot > entry.getAcceptBallot()) {
-          System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");
-          System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot and value");
-          entry.setCommandId(value);
-          entry.setAcceptBallot(ballot);
-          entry.setNumberOfAccepts(1);
         }
+      } else if (ballot > entry.getAcceptBallot()) {
+        System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");
+        System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot and value");
+        entry.setCommandId(value);
+        entry.setAcceptBallot(ballot);
+        entry.setNumberOfAccepts(1);
       }
 
       LearnReply response = LearnReply.newBuilder()
