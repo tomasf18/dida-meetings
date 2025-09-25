@@ -29,12 +29,17 @@ public class LeaderLoop implements Runnable {
 
     while (!Thread.currentThread().isInterrupted()) {
       if (!serverContext.amILeader()) {
-        try {
-          wait();
-          continue;
-        } catch (InterruptedException _) {
+        synchronized (serverContext) {
+          try {
+            serverContext.wait(); // releases monitor and waits
+            continue;
+          } catch (InterruptedException _) {
+            Thread.currentThread().interrupt();
+          }
         }
       }
+
+      System.out.println("[LeaderLoop] I'm the leader");
 
       // If leader was just elected, run multi phase 1.
       // If we start all servers with newlyElected = false, we dont even need to check for the first leader ever
@@ -51,17 +56,17 @@ public class LeaderLoop implements Runnable {
       try {
         while (true) {
           this.debugMode.awaitUnfrozen();
-
           RequestRecord record;
           synchronized (requestHistory) {
             while ((record = requestHistory.getFirstPending()) == null) {
               requestHistory.wait();
             }
           }
-
           paxosCoordinator.runPhaseTwo(this.entryNumber, currentBallot, record.getId(), acceptors, acceptors.size(), quorumSize);
         }
-      } catch (InterruptedException _) {}
+      } catch (InterruptedException _) {
+        Thread.currentThread().interrupt();
+      }
     }
   }
 }
