@@ -75,7 +75,7 @@
 //      requestRecord = this.serverContext.getReqHistory().getIfPending(nextEntry.getCommandId());
 //    }
 //
-//    DidaMeetingsCommand command = requestRecord.getRequest();
+//    DidaMeetingsCommand command = requestRecord.getRequestRecord();
 //    boolean result = false;
 //
 //    this.debugMode.awaitUnfrozen();

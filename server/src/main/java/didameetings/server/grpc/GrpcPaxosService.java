@@ -7,7 +7,6 @@ import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.domain.DidaMeetingsCommand;
 import didameetings.server.domain.PaxosInstance;
 import didameetings.server.domain.RequestRecord;
-import didameetings.server.state.LeaderLoop;
 import didameetings.server.state.ServerContext;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.GenericResponseCollector;
@@ -214,7 +213,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
           entry.setDecided(true);
 
           // Get the decided command (value is the commandId)
-          RequestRecord requestRecord = this.serverContext.getReqHistory().getIfPending(value);
+          RequestRecord requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
 
           // if I receive the paxos decision before the request
           while (requestRecord == null) {
@@ -224,7 +223,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
             } catch (InterruptedException _) {
               System.out.println("[MainLoop] Interrupted while waiting for request record.");
             }
-            requestRecord = this.serverContext.getReqHistory().getIfPending(value);
+            requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
           }
 
           // Execute command
@@ -234,7 +233,6 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
           // Set Response
           System.out.println("Setting response for command with id = " + value + " with result = " + result);
           requestRecord.setResponse(result);
-          this.serverContext.getReqHistory().moveToProcessed(requestRecord.getId());
         } else if (ballot > entry.getAcceptBallot()) {
           System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");
           System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot and value");

@@ -26,7 +26,6 @@ public class LeaderLoop implements Runnable {
     List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
     RequestHistory requestHistory = this.serverContext.getReqHistory();
 
-
     while (!Thread.currentThread().isInterrupted()) {
       if (!serverContext.amILeader()) {
         synchronized (serverContext) {
@@ -62,7 +61,11 @@ public class LeaderLoop implements Runnable {
               requestHistory.wait();
             }
           }
+          // Process this immediately to avoid leader repeating the same command
+          this.serverContext.getReqHistory().moveToProcessed(record.getId());
+
           paxosCoordinator.runPhaseTwo(this.entryNumber, currentBallot, record.getId(), acceptors, acceptors.size(), quorumSize);
+          this.entryNumber++;
         }
       } catch (InterruptedException _) {
         Thread.currentThread().interrupt();

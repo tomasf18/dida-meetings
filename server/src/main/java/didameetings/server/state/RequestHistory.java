@@ -29,6 +29,10 @@ public class RequestHistory {
     this.notifyAll();
   }
 
+  public synchronized RequestRecord getRequestRecord(int requestId) {
+    return this.requests.get(requestId);
+  }
+
   public synchronized RequestRecord moveToProcessed(int requestId) {
     RequestRecord record = this.requests.get(requestId);
     record.setPendingStatus(false);
