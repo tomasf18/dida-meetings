@@ -1,12 +1,12 @@
 package didameetings.server;
 
+import didameetings.server.state.LeaderLoop;
 import io.grpc.BindableService;
 import io.grpc.ServerBuilder;
 import io.grpc.Server;
 import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.grpc.*;
 import didameetings.server.state.DebugMode;
-import didameetings.server.state.MainLoop;
 import didameetings.server.state.ServerContext;
 
 public class DidaMeetingsServer {
@@ -48,21 +48,21 @@ public class DidaMeetingsServer {
         GrpcServerManagement communicator = new GrpcServerManagement(
                 serverContext.getSchedule().allParticipants(), basePort);
 
-        MainLoop mainLoop = new MainLoop(serverContext, communicator, debugMode);
-        Thread mainLoopHandle = new Thread(mainLoop);
+        LeaderLoop leaderLoop = new LeaderLoop(serverContext, communicator, debugMode);
+        Thread leaderLoopHandle = new Thread(leaderLoop);
 
         // Start main loop thread and save handle for terminating it later
         System.out.println("[DidaMeetingsServer] Starting main loop thread...");
-        mainLoopHandle.start();
-        serverContext.setMainLoopHandle(mainLoopHandle);
+        leaderLoopHandle.start();
+        serverContext.setMainLoopHandle(leaderLoopHandle);
 
         // Server host port.
         int port = basePort + replicaId;
         System.out.println("[DidaMeetingsServer] Server will listen on port " + port);
 
-        final BindableService service_impl = new GrpcMainService(serverContext, mainLoop);
-        final BindableService master_impl = new GrpcMasterService(serverContext, mainLoop);
-        final BindableService paxos_impl = new GrpcPaxosService(serverContext, mainLoop, communicator);
+        final BindableService service_impl = new GrpcMainService(serverContext);
+        final BindableService master_impl = new GrpcMasterService(serverContext, leaderLoop);
+        final BindableService paxos_impl = new GrpcPaxosService(serverContext, communicator);
 
         // Create a new server to listen on port.
         Server server = ServerBuilder.forPort(port).addService(service_impl).addService(master_impl)
@@ -79,10 +79,10 @@ public class DidaMeetingsServer {
             } catch (InterruptedException e) {
                 System.err.println("[DidaMeetingsServer] Server termination interrupted: " + e.getMessage());
             }
-            // Gracefully close the Main Loop Thread
-            if (mainLoopHandle.isAlive()) {
+            // Gracefully close the Leader Loop Thread
+            if (leaderLoopHandle.isAlive()) {
                 System.out.println("[DidaMeetingsServer] Stopping main-loop thread...");
-                mainLoopHandle.interrupt();
+                leaderLoopHandle.interrupt();
             }
             System.out.println("[DidaMeetingsServer] Server stopped.");
         }));

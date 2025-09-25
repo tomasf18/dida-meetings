@@ -1,6 +1,5 @@
 package didameetings.server.state;
 
-import didameetings.server.application.CommandExecutor;
 import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.domain.PaxosCoordinator;
 import didameetings.server.domain.RequestRecord;
@@ -9,14 +8,12 @@ import java.util.List;
 
 public class LeaderLoop implements Runnable {
   private final ServerContext serverContext;
-  private final CommandExecutor commandExecutor;
   private final PaxosCoordinator paxosCoordinator;
   private final DebugMode debugMode;
   private int entryNumber;
 
   public LeaderLoop(ServerContext state, GrpcServerManagement communicator, DebugMode debugMode) {
     this.serverContext = state;
-    this.commandExecutor = new CommandExecutor(this.serverContext.getMeetingManager(), this.serverContext.getMaxParticipants());
     this.paxosCoordinator = new PaxosCoordinator(this.serverContext, communicator);
     this.debugMode = debugMode;
     this.entryNumber = 0;
@@ -53,6 +50,7 @@ public class LeaderLoop implements Runnable {
       // dont even wait just dequeue as fast as possible and send it
       try {
         while (true) {
+          this.debugMode.awaitUnfrozen();
           RequestRecord record = requestHistory.getFirstPending();
           if (record == null) {
             requestHistory.wait();
