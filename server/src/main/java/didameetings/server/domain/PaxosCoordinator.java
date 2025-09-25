@@ -85,7 +85,7 @@ public class PaxosCoordinator {
 //    return entryNumber;
 //  }
 
-  public int runMultiPhaseOne(int currentBallot, List<Integer> acceptors, int numberOfAcceptors, int quorumSize) {
+  public void runMultiPhaseOne(int currentBallot, List<Integer> acceptors, int numberOfAcceptors, int quorumSize) {
     // TODO leader verification
 
     MultiPaxosRequest multiPaxosRequest = MultiPaxosRequest
@@ -112,20 +112,20 @@ public class PaxosCoordinator {
       if (maxBallot > this.serverContext.getCurrentBallot()) {
         this.serverContext.setCurrentBallot(maxBallot);
       }
-      return -1;
+      this.serverContext.incrementEntryNumber();
     } else { // prepare each instance's phase two
       Map<Integer, MultiPaxosResponseProcessor.InstanceState> instancesState = multiPaxosResponseProcessor
           .getInstances();
       for (Map.Entry<Integer, MultiPaxosResponseProcessor.InstanceState> instance : instancesState.entrySet()) {
-        int entryNumber = instance.getKey();
+        int entry = instance.getKey();
         int phaseTwoValue = instance.getValue().getValue();
-        runPhaseTwo(entryNumber, currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
+        runPhaseTwo(currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
         // TODO after phaseTwo verify if ballot was aborted (may be necessary)
       }
       //this.nextEntry = multiPaxosResponseProcessor.getLastDecided() + 1;
       System.out.println("\n[PaxosCoordinator] All decided entries completed.");
       System.out.println("[PaxosCoordinator] Next request executes directly phaseTwo");
-      return multiPaxosResponseProcessor.getLastDecided() + 1;
+      this.serverContext.setEntryNumber(multiPaxosResponseProcessor.getLastDecided() + 1);
     }
   }
 
@@ -172,9 +172,11 @@ public class PaxosCoordinator {
     return phaseTwoValue;
   }
 
-  public void runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors,
+  public void runPhaseTwo(int ballot, int phaseTwoValue, List<Integer> acceptors,
                            int numberOfAcceptors, int quorumSize) {
     // send phase2
+    int entryNumber = this.serverContext.getEntryNumber();
+
     PhaseTwoRequest phaseTwoRequest = PhaseTwoRequest.newBuilder()
         .setInstance(entryNumber)
         .setRequestBallot(ballot)
