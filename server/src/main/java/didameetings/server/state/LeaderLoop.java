@@ -51,11 +51,14 @@ public class LeaderLoop implements Runnable {
       try {
         while (true) {
           this.debugMode.awaitUnfrozen();
-          RequestRecord record = requestHistory.getFirstPending();
-          if (record == null) {
-            requestHistory.wait();
-            continue;
+
+          RequestRecord record;
+          synchronized (requestHistory) {
+            while ((record = requestHistory.getFirstPending()) == null) {
+              requestHistory.wait();
+            }
           }
+
           paxosCoordinator.runPhaseTwo(this.entryNumber, currentBallot, record.getId(), acceptors, acceptors.size(), quorumSize);
         }
       } catch (InterruptedException _) {}
