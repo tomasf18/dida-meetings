@@ -2,6 +2,7 @@ package didameetings.server.domain;
 
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 
 import didameetings.DidaMeetingsPaxos.*;
 import didameetings.server.application.GrpcServerManagement;
@@ -88,15 +89,25 @@ public class PaxosCoordinator {
   public void runMultiPhaseOne(int currentBallot, List<Integer> acceptors, int numberOfAcceptors, int quorumSize) {
     // TODO leader verification
 
+    ArrayList<Integer> undecidedInstances = new ArrayList<>();
+    
+    // I only want to learn about undecided instances
+    for (int i = 0; i < serverContext.getPaxosLog().length(); i++) {
+      if (!serverContext.getPaxosLog().getEntry(i).isDecided()) {
+        undecidedInstances.add(i);
+      }
+    }
+    
     MultiPaxosRequest multiPaxosRequest = MultiPaxosRequest
         .newBuilder()
         .setRequestBallot(currentBallot)
+        .addAllUnDecidedInstances(undecidedInstances)
         .build();
 
     System.out.println("\n[PaxosCoordinator] Entering runMultiPhaseOne()");
     System.out.println("[PaxosCoordinator] Sending MultiPaxosRequest: ballot = " + currentBallot);
 
-    MultiPaxosResponseProcessor multiPaxosResponseProcessor = new MultiPaxosResponseProcessor();
+    MultiPaxosResponseProcessor multiPaxosResponseProcessor = new MultiPaxosResponseProcessor(undecidedInstances);
     GenericResponseCollector<MultiPaxosReply> multiPaxosCollector = new GenericResponseCollector<>(numberOfAcceptors,
         multiPaxosResponseProcessor);
 

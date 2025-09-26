@@ -36,14 +36,16 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
 
     
     int ballotFromProposer = request.getRequestBallot();
+    List<Integer> proposerUndecidedInstances = request.getUnDecidedInstancesList();
     boolean accepted = false;
     ArrayList<Entry> entries = new ArrayList<>();
     
     // include all values (instance, write ballot, value)
-    for (int i = 0; i < serverContext.getPaxosLog().length(); i++) {
-      PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(i, ballotFromProposer);
+    for (int i = 0; i < proposerUndecidedInstances.size(); i++) {
+      int instanceNumber = proposerUndecidedInstances.get(i);
+      PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(instanceNumber, ballotFromProposer);
       Entry av = Entry.newBuilder()
-        .setInstance(i)
+        .setInstance(instanceNumber)
         .setIsDecided(entry.isDecided())
         .setWriteBallot(entry.getWriteBallot())
         .setValue(entry.getCommandId())
@@ -55,8 +57,9 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
       accepted = true;
       serverContext.setCurrentBallot(ballotFromProposer);
       // set readBallot on all instances not yet decided
-      for (int i = 0; i < serverContext.getPaxosLog().length(); i++) {
-        PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(i, ballotFromProposer);
+      for (int i = 0; i < proposerUndecidedInstances.size(); i++) {
+        int instanceNumber = proposerUndecidedInstances.get(i);
+        PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(instanceNumber, ballotFromProposer);
         if (!entry.isDecided()) {
           entry.setReadBallot(ballotFromProposer);
         }

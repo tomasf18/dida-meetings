@@ -46,6 +46,7 @@ message LearnReply {
 
 message MultiPaxosRequest {
   int32 requestBallot = 1;
+  repeated int32 unDecidedInstances = 2;
 }
 
 message MultiPaxosReply {

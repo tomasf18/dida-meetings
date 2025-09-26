@@ -2,6 +2,7 @@ package didameetings.util;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import didameetings.DidaMeetingsPaxos.MultiPaxosReply;
@@ -34,10 +35,13 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
     private Map<Integer, InstanceState> instancesState;
     private int lastDecided;
 
-    public MultiPaxosResponseProcessor() {
+    public MultiPaxosResponseProcessor(List<Integer> undecidedInstances) {
         this.accepted = true;
         this.maxBallot = -1;
         this.instancesState = new HashMap<>();
+        for (int instanceNumber : undecidedInstances) {
+            this.instancesState.put(instanceNumber, new InstanceState(-1, -1, false));
+        }
         this.lastDecided = -1;
     }
 
@@ -85,8 +89,8 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
                     System.out.println("[PhaseOneBogusProcessor] Instance " + instanceNumber + " is NOT decided");
                 }
 
-                InstanceState instanceState = instancesState.get(instanceNumber);
-                if (instanceState == null || instanceWriteBallot > instanceState.valBallot) {
+                InstanceState instanceState = instancesState.get(instanceNumber); // no need to check for null, we initialized all instances that we know we will receive
+                if (instanceWriteBallot > instanceState.valBallot) {
                     instancesState.put(instanceNumber, new InstanceState(instanceWriteBallot, instanceValue, isDecided));
                 }
             } else {
