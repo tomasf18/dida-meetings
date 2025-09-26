@@ -10,13 +10,13 @@ message PhaseOneRequest {
 }
 
 message PhaseOneReply {
-  int32 instance = 1;
   int32 serverId = 2;
   int32 requestBallot = 3;
   bool  accepted = 4;
+  int32 maxBallot = 7;
+  int32 instance = 1;
   int32 value = 5;
   int32 valBallot = 6;
-  int32 maxBallot = 7;
 }
 
 message PhaseTwoRequest {
@@ -53,13 +53,14 @@ message MultiPaxosReply {
   bool accepted = 1;
   int32 requestBallot = 3;
   int32 maxBallot = 4;
-  repeated AcceptedValue values = 5;
+  repeated Entry entries = 5;
 }
 
-message AcceptedValue {
+message Entry {
   int32 instance = 1;
-  int32 ballot = 2;
-  int32 value = 3;
+  bool isDecided = 2;
+  int32 writeBallot = 3; 
+  int32 value = 4;
 }
 
 service DidaMeetingsPaxosService {

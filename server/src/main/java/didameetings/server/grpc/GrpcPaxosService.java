@@ -14,6 +14,7 @@ import io.grpc.Context;
 import io.grpc.stub.StreamObserver;
 
 import java.util.List;
+import java.util.ArrayList;
 
 public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceImplBase {
   private final ServerContext serverContext;
@@ -33,13 +34,26 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     System.out.println("[GrpcPaxosService] Received multi-paxos for ballot = " + request.getRequestBallot());
     serverContext.getDebugMode().slowModeSleep();
 
+    
     int ballotFromProposer = request.getRequestBallot();
     boolean accepted = false;
-
+    ArrayList<Entry> entries = new ArrayList<>();
+    
+    // include all values (instance, write ballot, value)
+    for (int i = 0; i < serverContext.getPaxosLog().length(); i++) {
+      PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(i, ballotFromProposer);
+      Entry av = Entry.newBuilder()
+        .setInstance(i)
+        .setIsDecided(entry.isDecided())
+        .setWriteBallot(entry.getWriteBallot())
+        .setValue(entry.getCommandId())
+        .build();
+      entries.add(av);
+    }
+    
     if (ballotFromProposer >= this.serverContext.getCurrentBallot()) {
       accepted = true;
-      serverContext.setCurrentBallot(ballotFromProposer);   
-
+      serverContext.setCurrentBallot(ballotFromProposer);
       // set readBallot on all instances not yet decided
       for (int i = 0; i < serverContext.getPaxosLog().length(); i++) {
         PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(i, ballotFromProposer);
@@ -50,27 +64,18 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     }
 
     MultiPaxosReply.Builder responseBuilder = MultiPaxosReply.newBuilder()
-        .setServerId(serverContext.getReplicaId())
-        .setRequestBallot(ballotFromProposer)
-        .setAccepted(accepted)
-        .setMaxBallot(serverContext.getCurrentBallot());
-
-    // include all accepted values (instance, write ballot, value)
-    for (int i = 0; i < serverContext.getPaxosLog().length(); i++) {
-      PaxosInstance entry = serverContext.getPaxosLog().getEntry(i);
-      if (entry != null && entry.getCommandId() > -1) {
-        AcceptedValue av = AcceptedValue.newBuilder()
-            .setInstance(i)
-            .setBallot(entry.getWriteBallot())
-            .setValue(entry.getCommandId())
-            .build();
-        responseBuilder.addValues(av);
-      }
-    }
+      .setServerId(serverContext.getReplicaId())
+      .setRequestBallot(ballotFromProposer)
+      .setAccepted(accepted)
+      .setMaxBallot(serverContext.getCurrentBallot())
+      .addAllEntries(entries);
 
     MultiPaxosReply response = responseBuilder.build();
     System.out.println("[GrpcPaxosService] Sending MultiPaxosReply with "
-        + response.getValuesCount() + " accepted values");
+        + response.getEntriesCount() + " paxos entries: \n serverId=" + response.getServerId() + ", \n requestBallot=" + response.getRequestBallot() + ", \n accepted=" + response.getAccepted() + ", \n maxBallot=" + response.getMaxBallot());
+    for (Entry entry : response.getEntriesList()) {
+      System.out.println("  - instance=" + entry.getInstance() + ", writeBallot=" + entry.getWriteBallot() + ", value=" + entry.getValue());
+    }
 
     responseObserver.onNext(response);
     responseObserver.onCompleted();

@@ -39,7 +39,7 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
       this.serverContext.setNewlyElected(true);
 
       synchronized (this.loop) {
-        this.loop.notify(); // wakes this replica up, it's time to be the leader
+        this.loop.notify(); // wakes this replica up, it's time to try to become leader (the ballot may not correspond to this replica)
       }
 
       completedBallot = this.serverContext.waitForCompletedBallot(newBallot); // ignore until step 3

@@ -63,9 +63,9 @@ public class LeaderLoop implements Runnable {
           requestRecord = requestHistory.getFirstPending();
 
           // Process this immediately to avoid leader repeating the same command
-          this.serverContext.getReqHistory().moveToProcessed(requestRecord.getId());
+          // this.serverContext.getReqHistory().moveToProcessed(requestRecord.getId());
 
-          paxosCoordinator.runPhaseTwo(currentBallot, record.getId(), acceptors, acceptors.size(), quorumSize);
+          paxosCoordinator.runPhaseTwo(currentBallot, requestRecord.getId(), acceptors, acceptors.size(), quorumSize);
         }
       } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
