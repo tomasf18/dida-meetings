@@ -207,18 +207,14 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
         entry.increaseAccepts();
 
         System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : number of accepts " + entry.getAccepts());
-        if (entry.getAccepts() >= this.serverContext.getSchedule().quorumSize(ballot)) {
-          System.out.println("ASDASDLKAL\n\n\n\n\nSIDKALSDKAÇLSDK");
+        if (entry.getAccepts() >= this.serverContext.getSchedule().quorumSize(ballot) && !entry.isDecided()) {
           System.out.println("[GrpcPaxosService] Paxos learner: number of accepts reached quorum, waking up the main loop");
           this.serverContext.updateCompletedBallot(ballot);
           System.out.println("[GrpcPaxosService] Paxos learner: setting entry " + instance + " as decided");
-
           entry.setDecided(true);
-          this.serverContext.getReqHistory().moveToProcessed(value);
-          this.serverContext.incrementEntryNumber();
 
           // Get the decided command (value is the commandId)
-          RequestRecord requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
+          RequestRecord requestRecord = this.serverContext.getReqHistory().getIfPending(value);
 
           // if I receive the paxos decision before the request
           while (requestRecord == null) {
@@ -228,7 +224,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
             } catch (InterruptedException _) {
               System.out.println("[MainLoop] Interrupted while waiting for request record.");
             }
-            requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
+            requestRecord = this.serverContext.getReqHistory().getIfPending(value);
           }
 
           // Execute command
@@ -238,6 +234,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
           // Set Response
           System.out.println("Setting response for command with id = " + value + " with result = " + result);
           requestRecord.setResponse(result);
+          this.serverContext.getReqHistory().moveToProcessed(value);
         }
       } else if (ballot > entry.getAcceptBallot()) {
         System.out.println("[GrpcPaxosService] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");

@@ -6,7 +6,7 @@ import java.util.Map;
 import didameetings.server.domain.RequestRecord;
 
 public class RequestHistory {
-  private Map<Integer, RequestRecord> requests;
+  private final Map<Integer, RequestRecord> requests;
 
   public RequestHistory() {
     this.requests = new LinkedHashMap<>();
@@ -15,6 +15,13 @@ public class RequestHistory {
   public synchronized RequestRecord getIfPending(int requestId) {
     RequestRecord record = this.requests.get(requestId);
     return (record != null && record.isPending()) ? record : null;
+  }
+
+  public synchronized RequestRecord getFirstNotSeenByLeader() {
+    return requests.values().stream()
+        .filter(RequestRecord::isNotSeenByLeader)
+        .findFirst()
+        .orElse(null);
   }
 
   public synchronized RequestRecord getFirstPending() {

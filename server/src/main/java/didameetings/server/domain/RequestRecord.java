@@ -6,6 +6,7 @@ public class RequestRecord {
   private boolean responseAvailable;
   private boolean responseValue;
   private boolean pending;
+  private boolean seenByLeader;
 
   public RequestRecord(int id) {
     this.requestId = id;
@@ -13,6 +14,7 @@ public class RequestRecord {
     this.responseAvailable = false;
     this.responseValue = false;
     this.pending = true;
+    this.seenByLeader = false;
   }
 
   public RequestRecord(int id, DidaMeetingsCommand requestCommand) {
@@ -21,6 +23,7 @@ public class RequestRecord {
     this.responseAvailable = false;
     this.responseValue = false;
     this.pending = true;
+    this.seenByLeader = false;
   }
 
   // Getter and Setter methods for all fields
@@ -32,6 +35,8 @@ public class RequestRecord {
     this.request = requestCommand;
   }
 
+  public void setSeenByLeader(boolean seenByLeader) { this.seenByLeader = seenByLeader; }
+
   public int getId() {
     return this.requestId;
   }
@@ -42,6 +47,10 @@ public class RequestRecord {
 
   public boolean isPending() {
     return this.pending;
+  }
+
+  public boolean isNotSeenByLeader() {
+    return !this.seenByLeader && this.pending;
   }
 
   public void setPendingStatus(boolean pending) {

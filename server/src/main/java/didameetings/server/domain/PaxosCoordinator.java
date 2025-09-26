@@ -119,7 +119,7 @@ public class PaxosCoordinator {
       for (Map.Entry<Integer, MultiPaxosResponseProcessor.InstanceState> instance : instancesState.entrySet()) {
         int entry = instance.getKey();
         int phaseTwoValue = instance.getValue().getValue();
-        runPhaseTwo(currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
+        runPhaseTwo(entry, currentBallot, phaseTwoValue, acceptors, numberOfAcceptors, quorumSize);
         // TODO after phaseTwo verify if ballot was aborted (may be necessary)
       }
       //this.nextEntry = multiPaxosResponseProcessor.getLastDecided() + 1;
@@ -172,10 +172,9 @@ public class PaxosCoordinator {
     return phaseTwoValue;
   }
 
-  public void runPhaseTwo(int ballot, int phaseTwoValue, List<Integer> acceptors,
+  public void runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors,
                            int numberOfAcceptors, int quorumSize) {
     // send phase2
-    int entryNumber = this.serverContext.getEntryNumber();
 
     PhaseTwoRequest phaseTwoRequest = PhaseTwoRequest.newBuilder()
         .setInstance(entryNumber)

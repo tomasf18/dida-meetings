@@ -19,12 +19,13 @@ public class LeaderLoop implements Runnable {
 
   @Override
   public void run() {
-    int currentBallot = serverContext.getCurrentBallot();
-    int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
-    List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
     RequestHistory requestHistory = this.serverContext.getReqHistory();
 
     while (!Thread.currentThread().isInterrupted()) {
+      int currentBallot = serverContext.getCurrentBallot();
+      int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
+      List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
+
       if (!serverContext.amILeader()) {
         synchronized (serverContext) {
           try {
@@ -55,14 +56,13 @@ public class LeaderLoop implements Runnable {
           this.debugMode.awaitUnfrozen();
           RequestRecord record;
           synchronized (requestHistory) {
-            while ((record = requestHistory.getFirstPending()) == null) {
+            while ((record = requestHistory.getFirstNotSeenByLeader()) == null) {
               requestHistory.wait();
             }
           }
-          // Process this immediately to avoid leader repeating the same command
-          this.serverContext.getReqHistory().moveToProcessed(record.getId());
-
-          paxosCoordinator.runPhaseTwo(currentBallot, record.getId(), acceptors, acceptors.size(), quorumSize);
+          record.setSeenByLeader(true);
+          paxosCoordinator.runPhaseTwo(this.serverContext.getEntryNumber(), currentBallot, record.getId(), acceptors, acceptors.size(), quorumSize);
+          this.serverContext.incrementEntryNumber();
         }
       } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
