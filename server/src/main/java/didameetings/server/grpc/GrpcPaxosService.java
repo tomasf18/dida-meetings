@@ -32,8 +32,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
   public void multiPaxos(MultiPaxosRequest request,
       StreamObserver<MultiPaxosReply> responseObserver) {
     System.out.println("\n[GrpcPaxosService, multiPaxos()] Entering multi-paxos phaseOne");
-    System.out
-        .println("[GrpcPaxosService, multiPaxos()] Received multi-paxos for ballot = " + request.getRequestBallot());
+    System.out.println("[GrpcPaxosService, multiPaxos()] Received multi-paxos for ballot = " + request.getRequestBallot());
     serverContext.getDebugMode().slowModeSleep();
 
     int ballotFromProposer = request.getRequestBallot();
@@ -41,7 +40,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     boolean accepted = false;
     ArrayList<Entry> entries = new ArrayList<>();
 
-    // include all values (instance, write ballot, value)
+    // include "hole" values (instance, write ballot, value)
     for (int i = 0; i < proposerUndecidedInstances.size(); i++) {
       int instanceNumber = proposerUndecidedInstances.get(i);
       PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(instanceNumber, ballotFromProposer);
@@ -51,19 +50,18 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
           .setWriteBallot(entry.getWriteBallot())
           .setValue(entry.getCommandId())
           .build();
-      entries.add(av);
+          entries.add(av);
+      if (!entry.isDecided()) {
+        entry.setReadBallot(ballotFromProposer);
+      }
     }
 
     if (ballotFromProposer >= this.serverContext.getCurrentBallot()) {
       accepted = true;
       serverContext.setCurrentBallot(ballotFromProposer);
-      // set readBallot on all instances not yet decided
-      for (int i = 0; i < proposerUndecidedInstances.size(); i++) {
-        int instanceNumber = proposerUndecidedInstances.get(i);
-        PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(instanceNumber, ballotFromProposer);
-        if (!entry.isDecided()) {
-          entry.setReadBallot(ballotFromProposer);
-        }
+      int paxosLogLength = serverContext.getPaxosLog().length();
+      for (int i = this.serverContext.getEntryNumber(); i <= paxosLogLength; i++) {
+        serverContext.getPaxosLog().testAndSetEntry(i, ballotFromProposer); // setRead to infinity
       }
     }
 
@@ -148,11 +146,11 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     int instance = request.getInstance();
     int ballot = request.getRequestBallot();
     int value = request.getValue();
-    PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance);
     boolean accepted = false;
     int maxballot = ballot;
-
+    
     if (ballot >= this.serverContext.getCurrentBallot()) {
+      PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance, ballot);
       accepted = true;
       entry.setCommandId(value);
       entry.setWriteBallot(ballot);

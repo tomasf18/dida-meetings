@@ -36,4 +36,17 @@ public class PaxosLog {
     }
     return entry;
   }
+
+  @Override
+  public String toString() {
+    StringBuilder sb = new StringBuilder();
+    sb.append(String.format("%-10s | %-30s\n", "Position", "Entry"));
+    sb.append("-----------------------------------------------\n");
+    for (int i = 0; i < this.log.size(); i++) {
+      PaxosInstance entry = this.log.get(i);
+      String entryStr = (entry != null) ? entry.toString() : "null";
+      sb.append(String.format("%-10d | %-30s\n", i, entryStr));
+    }
+    return sb.toString();
+  }
 }

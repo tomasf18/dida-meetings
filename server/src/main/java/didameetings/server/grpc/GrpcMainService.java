@@ -185,6 +185,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     DidaMeetingsMain.DumpReply response = DidaMeetingsMain.DumpReply.newBuilder().setReqId(reqId).setResult(result)
         .build();
 
+    System.out.println(this.serverContext.getPaxosLog());
     responseObserver.onNext(response);
     responseObserver.onCompleted();
   }

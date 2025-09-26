@@ -13,7 +13,7 @@ public class PaxosInstance {
   public PaxosInstance() {
     this.instanceNumber = 0;
     this.commandId = 0;
-    this.readBallot = -1;
+    this.readBallot = 0; // read ballot starts at 0 because leader 0 reads all for multi-paxos
     this.writeBallot = -1;
     this.acceptBallot = -1;
     this.numberOfAccepts = 0;
@@ -24,7 +24,7 @@ public class PaxosInstance {
   public PaxosInstance(int instanceNumber) {
     this.instanceNumber = instanceNumber;
     this.commandId = 0;
-    this.readBallot = -1;
+    this.readBallot = 0; // read ballot starts at 0 because leader 0 reads all for multi-paxos
     this.writeBallot = -1;
     this.acceptBallot = -1;
     this.numberOfAccepts = 0;
@@ -91,5 +91,10 @@ public class PaxosInstance {
 
   public void setNumberOfAccepts(int n) {
     this.numberOfAccepts = n;
+  }
+
+  public String toString() {
+    return String.format("Instance %d: {cmdId=%d, rBallot=%d, wBallot=%d}",
+        this.instanceNumber, this.commandId, this.readBallot, this.writeBallot);
   }
 }
