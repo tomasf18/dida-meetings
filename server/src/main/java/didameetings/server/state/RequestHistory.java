@@ -13,13 +13,20 @@ public class RequestHistory {
   }
 
   public synchronized RequestRecord getIfPending(int requestId) {
-    RequestRecord record = this.requests.get(requestId);
-    return (record != null && record.isPending()) ? record : null;
+    RequestRecord reqRecord = this.requests.get(requestId);
+    return (reqRecord != null && reqRecord.isPending()) ? reqRecord : null;
   }
 
   public synchronized RequestRecord getFirstPending() {
     return requests.values().stream()
         .filter(RequestRecord::isPending)
+        .findFirst()
+        .orElse(null);
+  }
+
+  public synchronized RequestRecord getFirstAvailablePending() {
+    return requests.values().stream()
+        .filter(reqRecord -> reqRecord.isPending() && !reqRecord.isBeingProcessed())
         .findFirst()
         .orElse(null);
   }
@@ -36,6 +43,7 @@ public class RequestHistory {
   public synchronized RequestRecord moveToProcessed(int requestId) {
     RequestRecord record = this.requests.get(requestId);
     record.setPendingStatus(false);
+    record.setBeingProcessed(false); // Reset the being processed flag
     return record;
   }
 }

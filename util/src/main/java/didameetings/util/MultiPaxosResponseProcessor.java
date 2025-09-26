@@ -25,6 +25,10 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
             return this.value;
         }
 
+        public int getValBallot() {
+            return this.valBallot;
+        }
+
         public boolean isDecided() {
             return this.decided;
         }
@@ -81,7 +85,7 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
 
             // keep the highest (valBallot,value) pair for each instance
             if (instanceValue > 0) { // if last_response.getValue() > 0, then this means that this acceptor has already accepted a value for this instance
-                System.out.println("[PhaseOneBogusProcessor] Received ACK ACCEPTED for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with value=" + instanceValue + ", valBallot=" + instanceWriteBallot + ", maxBallot=" + lastResponse.getMaxBallot());
+                System.out.println("\n[PhaseOneBogusProcessor] Received ACK ACCEPTED for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with value=" + instanceValue + ", valBallot=" + instanceWriteBallot + ", maxBallot=" + lastResponse.getMaxBallot());
                 if (isDecided) {
                     System.out.println("[PhaseOneBogusProcessor] Instance " + instanceNumber + " is decided");
                     this.lastDecided = Math.max(this.lastDecided, instanceNumber);
@@ -94,7 +98,7 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
                     instancesState.put(instanceNumber, new InstanceState(instanceWriteBallot, instanceValue, isDecided));
                 }
             } else {
-                System.out.println("[PhaseOneBogusProcessor] Received ACK PROMISE for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with NO accepted value, maxBallot=" + lastResponse.getMaxBallot());
+                System.out.println("\n[PhaseOneBogusProcessor] Received ACK PROMISE for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with NO accepted value, maxBallot=" + lastResponse.getMaxBallot());
             }
         }
 

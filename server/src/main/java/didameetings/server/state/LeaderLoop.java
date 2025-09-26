@@ -5,6 +5,7 @@ import didameetings.server.domain.PaxosCoordinator;
 import didameetings.server.domain.RequestRecord;
 
 import java.util.List;
+import java.util.Map;
 
 public class LeaderLoop implements Runnable {
   private final ServerContext serverContext;
@@ -19,12 +20,11 @@ public class LeaderLoop implements Runnable {
 
   @Override
   public void run() {
-    int currentBallot = serverContext.getCurrentBallot();
-    int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
-    List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
     RequestHistory requestHistory = this.serverContext.getReqHistory();
-
+    
     while (!Thread.currentThread().isInterrupted()) {
+      boolean shouldReturnToLeadershipCheck = false; // Reset flag at the beginning of each iteration
+      
       if (!serverContext.amILeader()) {
         synchronized (serverContext) {
           try {
@@ -35,16 +35,43 @@ public class LeaderLoop implements Runnable {
           }
         }
       }
-
+      
       System.out.println("[LeaderLoop] I'm the leader");
-
+      int currentBallot = serverContext.getCurrentBallot();
+      int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
+      List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
+      PaxosCoordinator.MultiPhaseOneResult phaseOneResult = null;
+      boolean phaseTwoSuccess = true;
+      
       // If leader was just elected, run multi phase 1.
       // If we start all servers with newlyElected = false, we dont even need to check for the first leader ever
       // since it will be false we will never enter this block. Then once a configuration is changed, that will trigger
       // newlyElected -> true in that replica, this thread will wakeup and will assume leadership
       if (serverContext.isNewlyElected()) {
-        paxosCoordinator.runMultiPhaseOne(currentBallot, acceptors, acceptors.size(), quorumSize);
+        phaseOneResult = paxosCoordinator.runMultiPhaseOne(currentBallot, acceptors, acceptors.size(), quorumSize);
         serverContext.setNewlyElected(false);
+        
+        if (phaseOneResult.isSuccess()) {
+          // Execute Phase 2 for all instances that need it
+          for (Map.Entry<Integer, Integer> entry : phaseOneResult.getPhaseTwoValues().entrySet()) {
+            int instanceNumber = entry.getKey();
+            int phaseTwoValue = entry.getValue();
+            System.out.println("[LeaderLoop] Running Phase 2 for instance " + instanceNumber + " with value " + phaseTwoValue);
+            phaseTwoSuccess = paxosCoordinator.runPhaseTwo(instanceNumber, currentBallot, phaseTwoValue, acceptors, acceptors.size(), quorumSize);
+            if (!phaseTwoSuccess) {
+              System.out.println("[LeaderLoop] Phase 2 for instance " + instanceNumber + " failed, leadership lost");
+              break;
+            }
+          }
+        } else {
+          System.out.println("[LeaderLoop] MultiPhaseOne failed, leadership lost");
+          shouldReturnToLeadershipCheck = true;
+        }
+
+        if (shouldReturnToLeadershipCheck) {
+          // Continue to leadership check
+          continue;
+        }
       }
 
 
@@ -61,11 +88,12 @@ public class LeaderLoop implements Runnable {
           }
           
           requestRecord = requestHistory.getFirstPending();
+          int entryNumber = serverContext.getEntryNumber();
 
-          // Process this immediately to avoid leader repeating the same command
-          // this.serverContext.getReqHistory().moveToProcessed(requestRecord.getId());
-
-          paxosCoordinator.runPhaseTwo(currentBallot, requestRecord.getId(), acceptors, acceptors.size(), quorumSize);
+          phaseTwoSuccess = paxosCoordinator.runPhaseTwo(entryNumber, currentBallot, requestRecord.getId(), acceptors, acceptors.size(), quorumSize);
+          if (!phaseTwoSuccess) {
+            break;
+          }
         }
       } catch (InterruptedException _) {
         Thread.currentThread().interrupt();

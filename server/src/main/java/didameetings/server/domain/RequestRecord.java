@@ -6,6 +6,7 @@ public class RequestRecord {
   private boolean responseAvailable;
   private boolean responseValue;
   private boolean pending;
+  private boolean beingProcessed;
 
   public RequestRecord(int id) {
     this.requestId = id;
@@ -13,6 +14,7 @@ public class RequestRecord {
     this.responseAvailable = false;
     this.responseValue = false;
     this.pending = true;
+    this.beingProcessed = false;
   }
 
   public RequestRecord(int id, DidaMeetingsCommand requestCommand) {
@@ -21,6 +23,7 @@ public class RequestRecord {
     this.responseAvailable = false;
     this.responseValue = false;
     this.pending = true;
+    this.beingProcessed = false;
   }
 
   // Getter and Setter methods for all fields
@@ -46,6 +49,14 @@ public class RequestRecord {
 
   public void setPendingStatus(boolean pending) {
     this.pending = pending;
+  }
+
+  public boolean isBeingProcessed() {
+    return this.beingProcessed;
+  }
+
+  public void setBeingProcessed(boolean beingProcessed) {
+    this.beingProcessed = beingProcessed;
   }
 
   /**
