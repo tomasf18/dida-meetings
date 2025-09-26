@@ -23,7 +23,6 @@ public class LeaderLoop implements Runnable {
     RequestHistory requestHistory = this.serverContext.getReqHistory();
     
     while (!Thread.currentThread().isInterrupted()) {
-      boolean shouldReturnToLeadershipCheck = false; // Reset flag at the beginning of each iteration
       
       if (!serverContext.amILeader()) {
         synchronized (serverContext) {
@@ -65,10 +64,10 @@ public class LeaderLoop implements Runnable {
           }
         } else {
           System.out.println("[LeaderLoop] MultiPhaseOne failed, leadership lost");
-          shouldReturnToLeadershipCheck = true;
+          continue;
         }
 
-        if (shouldReturnToLeadershipCheck) {
+        if (!phaseTwoSuccess) {
           // Continue to leadership check
           continue;
         }
@@ -82,12 +81,13 @@ public class LeaderLoop implements Runnable {
           this.debugMode.awaitUnfrozen();
           RequestRecord requestRecord;
           synchronized (requestHistory) {
-            while ((requestHistory.getFirstPending()) == null) {
+            while ((requestHistory.getFirstAvailablePending()) == null) {
               requestHistory.wait();
             }
           }
           
-          requestRecord = requestHistory.getFirstPending();
+          requestRecord = requestHistory.getFirstAvailablePending();
+          requestRecord.setBeingProcessed(true);
           int entryNumber = serverContext.getEntryNumber();
 
           phaseTwoSuccess = paxosCoordinator.runPhaseTwo(entryNumber, currentBallot, requestRecord.getId(), acceptors, acceptors.size(), quorumSize);

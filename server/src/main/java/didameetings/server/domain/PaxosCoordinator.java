@@ -159,7 +159,7 @@ public class PaxosCoordinator {
       return new MultiPhaseOneResult(false, new HashMap<>()); // ballot was aborted, return empty map (no phase two values)
     } else { // prepare each instance's phase two
     int lastDecidedInstance = multiPaxosResponseProcessor.getLastDecided();
-    System.out.println("[PaxosCoordinator] MultiPaxos Phase 1 accepted, preparing Phase 2. Last decided instance: " + lastDecidedInstance);
+    System.out.println("[PaxosCoordinator] MultiPaxos Phase 1 accepted, preparing Phase 2. New leader's last unknown decided instance received: " + lastDecidedInstance);
       Map<Integer, MultiPaxosResponseProcessor.InstanceState> instancesState = multiPaxosResponseProcessor.getInstances();
       for (Map.Entry<Integer, MultiPaxosResponseProcessor.InstanceState> instance : instancesState.entrySet()) {
         int instanceNumber = instance.getKey();
