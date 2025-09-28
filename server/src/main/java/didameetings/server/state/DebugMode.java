@@ -61,8 +61,9 @@ public class DebugMode {
         return currentMode;
     } 
 
-    // sleep between 1 and 5 seconds
+    // sleep between 0.2 and 0.8 seconds
     private int randomSleepTime() {
-        return 1000 + random.nextInt(4001);
+        // return 2000 + random.nextInt(3001);
+        return 200 + random.nextInt(601);
     }
 }

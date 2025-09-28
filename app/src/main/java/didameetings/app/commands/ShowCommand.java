@@ -33,9 +33,15 @@ public class ShowCommand implements Command<ClientContext> {
       service.call(i, request, DidaMeetingsMainServiceStub::dump, new CollectorStreamObserver<>(collector));
     }
 
-    collector.waitUntilDone();
+    collector.waitForQuorum(ctx.getAppConfig().getResponsesNeeded());
+    // collector.waitUntilDone(); ??? 
     ArrayList<DumpReply> responses = collector.getCollectedResponses();
-    if (responses.size() >= nServers && responses.getFirst().getResult()) {
+    // if (responses.size() >= nServers && responses.getFirst().getResult()) {
+    //   System.out.println("Dump requested successfully ");
+    // } else {
+    //   System.out.println("Failed to request dump");
+    // }
+    if (responses.size() >= ctx.getAppConfig().getResponsesNeeded() && responses.getFirst().getResult()) {
       System.out.println("Dump requested successfully ");
     } else {
       System.out.println("Failed to request dump");

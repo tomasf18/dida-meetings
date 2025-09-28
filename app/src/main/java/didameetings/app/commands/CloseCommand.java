@@ -46,9 +46,15 @@ public class CloseCommand implements Command<ClientContext> {
       service.call(i, request, DidaMeetingsMainServiceStub::close, new CollectorStreamObserver<>(collector));
     }
 
-    collector.waitUntilDone();
+    collector.waitForQuorum(ctx.getAppConfig().getResponsesNeeded());
+    // collector.waitUntilDone(); ??? 
     ArrayList<CloseReply> responses = collector.getCollectedResponses();
-    if (responses.size() >= nServers && responses.getFirst().getResult()) {
+    // if (responses.size() >= nServers && responses.getFirst().getResult()) {
+    //   System.out.println("Closed meeting " + meetingId);
+    // } else {
+    //   System.out.println("Failed to close meeting " + meetingId);
+    // }
+    if (responses.size() >= ctx.getAppConfig().getResponsesNeeded() && responses.getFirst().getResult()) {
       System.out.println("Closed meeting " + meetingId);
     } else {
       System.out.println("Failed to close meeting " + meetingId);

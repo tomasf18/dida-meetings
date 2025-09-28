@@ -46,9 +46,15 @@ public class OpenCommand implements Command<ClientContext> {
       service.call(i, request, DidaMeetingsMainServiceStub::open, new CollectorStreamObserver<>(collector));
     }
 
-    collector.waitUntilDone();
+    collector.waitForQuorum(ctx.getAppConfig().getResponsesNeeded());
+    // collector.waitUntilDone(); ??? 
     ArrayList<OpenReply> replies = collector.getCollectedResponses();
-    if (replies.size() >= nServers && replies.getFirst().getResult()) {
+    // if (replies.size() >= nServers && replies.getFirst().getResult()) {
+    //   System.out.println("Opened meeting " + meetingId);
+    // } else {
+    //   System.out.println("Failed to open meeting " + meetingId);
+    // }
+    if (replies.size() >= ctx.getAppConfig().getResponsesNeeded() && replies.getFirst().getResult()) {
       System.out.println("Opened meeting " + meetingId);
     } else {
       System.out.println("Failed to open meeting " + meetingId);

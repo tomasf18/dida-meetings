@@ -37,16 +37,16 @@ public class GenericResponseCollector<T> {
     this.pending--;
     if (this.pending == 0) {
       this.done = true;
-      notifyAll();
     }
+    notifyAll(); // notify waiting threads that received count has changed
   }
 
   public synchronized void addNoResponse() {
     this.pending--;
     if (this.pending == 0) {
       this.done = true;
-      notifyAll();
     }
+    notifyAll();
   }
 
   public synchronized void waitForQuorum(int quorum) {

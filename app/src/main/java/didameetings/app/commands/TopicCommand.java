@@ -63,9 +63,17 @@ public class TopicCommand implements Command<ClientContext> {
       service.call(i, request, DidaMeetingsMainServiceStub::topic, new CollectorStreamObserver<>(collector));
     }
 
-    collector.waitUntilDone();
+    collector.waitForQuorum(ctx.getAppConfig().getResponsesNeeded());
+    // collector.waitUntilDone(); ??? 
     ArrayList<TopicReply> responses = collector.getCollectedResponses();
-    if (responses.size() >= nServers && responses.getFirst().getResult()) {
+    // if (responses.size() >= nServers && responses.getFirst().getResult()) {
+    //   System.out.println(
+    //       "Added topic " + topicId + " to participant " + participantId + " for meeting " + meetingId);
+    // } else {
+    //   System.out.println(
+    //       "Failed to add topic " + topicId + " to participant " + participantId + " for meeting " + meetingId);
+    // }
+    if (responses.size() >= ctx.getAppConfig().getResponsesNeeded() && responses.getFirst().getResult()) {
       System.out.println(
           "Added topic " + topicId + " to participant " + participantId + " for meeting " + meetingId);
     } else {

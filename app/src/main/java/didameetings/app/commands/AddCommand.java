@@ -54,9 +54,15 @@ public class AddCommand implements Command<ClientContext> {
       service.call(i, request, DidaMeetingsMainServiceStub::add, new CollectorStreamObserver<>(collector));
     }
 
-    collector.waitUntilDone();
+    // collector.waitUntilDone(); ??? 
+    collector.waitForQuorum(ctx.getAppConfig().getResponsesNeeded());
     ArrayList<AddReply> replies = collector.getCollectedResponses();
-    if (replies.size() >= nServers && replies.getFirst().getResult()) {
+    // if (replies.size() >= nServers && replies.getFirst().getResult()) {
+    //   System.out.println("Added Participant " + participantId + " to meeting with id " + meetingId + ".");
+    // } else {
+    //   System.out.println("Failed to add participant " + participantId + " to meeting with id " + meetingId + ".");
+    // }
+    if (replies.size() >= ctx.getAppConfig().getResponsesNeeded() && replies.getFirst().getResult()) {
       System.out.println("Added Participant " + participantId + " to meeting with id " + meetingId + ".");
     } else {
       System.out.println("Failed to add participant " + participantId + " to meeting with id " + meetingId + ".");

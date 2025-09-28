@@ -46,7 +46,7 @@ public class AppConfig {
 
     this.clientId = 1;
     this.sequenceNumber = 0;
-    this.responsesNeeded = 1;
+    this.responsesNeeded = 1; // leader already handled quorum during Paxos
     this.interactiveMode = true;
   }
 

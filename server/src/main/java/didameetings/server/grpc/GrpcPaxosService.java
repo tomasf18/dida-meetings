@@ -4,6 +4,7 @@ import didameetings.DidaMeetingsPaxos.*;
 import didameetings.DidaMeetingsPaxosServiceGrpc;
 import didameetings.server.application.CommandExecutor;
 import didameetings.server.application.GrpcServerManagement;
+import didameetings.server.domain.DidaMeetingsAction;
 import didameetings.server.domain.DidaMeetingsCommand;
 import didameetings.server.domain.PaxosInstance;
 import didameetings.server.domain.RequestRecord;
@@ -152,6 +153,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
       PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance, ballot);
       accepted = true;
       entry.setCommandId(value);
+      System.out.println("[GrpcPaxosService, phaseTwo()] Paxos acceptor for instance " + instance + " : setting writeBallot to " + ballot + " and value to " + value);
       entry.setWriteBallot(ballot);
       this.serverContext.setCurrentBallot(ballot);
     }
@@ -227,7 +229,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
 
         System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts " + entry.getAccepts());
         if (entry.getAccepts() == this.serverContext.getSchedule().quorumSize(ballot)) { // only run this code section once
-          System.out.println("[GrpcPaxosService, learn()] Paxos learner: number of accepts reached quorum, waking up the main loop");
+          System.out.println("[GrpcPaxosService, learn()] Paxos learner: number of accepts reached quorum");
           this.serverContext.updateCompletedBallot(ballot);
           System.out.println("[GrpcPaxosService, learn()] Paxos learner: setting entry " + instance + " as decided");
 
@@ -262,23 +264,20 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
             System.out.println("Setting response for command with id = " + value + " with resultFromCommandExecution = " + resultFromCommandExecution);
             requestRecord.setResponse(resultFromCommandExecution);
             this.serverContext.getReqHistory().moveToProcessed(value); 
+            if (command.getAction() == DidaMeetingsAction.DUMP) {
+              System.out.println(this.serverContext.getPaxosLog());
+            }
           }
-
-          // if (instance == this.serverContext.getEntryNumber()) { // might be a past instance, e.g., when a leader runs phase 1
-          //   System.out.println(
-          //       "[GrpcPaxosService, learn()] Learned instance is the next expected one, incrementing entry number");
-          //   this.serverContext.incrementEntryNumber();
-          // } else {
-          //   System.out.println("[GrpcPaxosService, learn()] Learned instance is NOT the next expected one (expected="
-          //       + this.serverContext.getEntryNumber() + "), NOT incrementing entry number");
-          // }
+        } else if (entry.getAccepts() > this.serverContext.getSchedule().quorumSize(ballot)) {
+          System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts has already reached quorum before");
         } else {
           System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts has NOT reached quorum yet");
         }
       } else if (ballot > entry.getAcceptBallot()) {
         System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");
-        System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot and value received");
+        System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot (" + ballot + ") and value (" + value + ") received");
         entry.setCommandId(value); // set in Paxos Log
+        // entry.setReadBallot(ballot); // CANT BE DONE HERE
         entry.setAcceptBallot(ballot);
         entry.setNumberOfAccepts(1); // locally, as a replica, only I accepted so far
       }
@@ -288,8 +287,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
           .setBallot(ballot)
           .build();
 
-      System.out.println(
-          "\n[GrpcPaxosService, learn()] Sending LearnReply: \n instance=" + instance + ", \n ballot=" + ballot);
+      System.out.println("\n[GrpcPaxosService, learn()] Sending LearnReply: \n instance=" + instance + ", \n ballot=" + ballot);
 
       responseObserver.onNext(response);
       responseObserver.onCompleted();
