@@ -11,27 +11,20 @@ import didameetings.server.state.ServerContext;
 
 public class DidaMeetingsServer {
 
-    /*
-     * Server state.
-     * Static means that there is only one instance of this variable for all objects
-     * of this class.
-     * This is, all objects share the same variable.
-     */
     static ServerContext serverContext;
 
     public static void main(String[] args) throws Exception {
-
-        System.out.println("\n[DidaMeetingsServer] Starting main()");
-        System.out.println("[DidaMeetingsServer] Class: " + DidaMeetingsServer.class.getSimpleName());
-        System.out.println("[DidaMeetingsServer] Received " + args.length + " arguments:");
+        System.out.println("\n[DidaMeetingsServer main()] Starting main()");
+        System.out.println("[DidaMeetingsServer main()] Class: " + DidaMeetingsServer.class.getSimpleName());
+        System.out.println("[DidaMeetingsServer main()] Received " + args.length + " arguments:");
         for (int i = 0; i < args.length; i++) {
             System.out.println("  arg[" + i + "] = " + args[i]);
         }
 
         // Check arguments.
         if (args.length < 4) {
-            System.err.println("[DidaMeetingsServer] Argument(s) missing!");
-            System.err.println("[DidaMeetingsServer] Usage: java " + DidaMeetingsServer.class.getName()
+            System.err.println("[DidaMeetingsServer main()] Argument(s) missing!");
+            System.err.println("[DidaMeetingsServer main()] Usage: java " + DidaMeetingsServer.class.getName()
                     + " baseport replica-id scheduler max_participants");
             return;
         }

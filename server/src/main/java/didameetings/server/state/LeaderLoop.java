@@ -20,26 +20,13 @@ public class LeaderLoop implements Runnable {
 
   @Override
   public void run() {
-    RequestHistory requestHistory = this.serverContext.getReqHistory();
-    
     while (!Thread.currentThread().isInterrupted()) {
       
-      if (!serverContext.amILeader()) {
-        synchronized (serverContext) {
-          try {
-            serverContext.wait(); // releases monitor and waits
-            continue;
-          } catch (InterruptedException _) {
-            Thread.currentThread().interrupt();
-          }
-        }
+      if (!waitForLeadership()) {
+        continue;
       }
       
-      System.out.println("[LeaderLoop] I'm the leader");
-      int currentBallot = serverContext.getCurrentBallot();
-      int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
-      List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
-      PaxosCoordinator.MultiPhaseOneResult phaseOneResult = null;
+      LeadershipContext context = initializeLeadershipContext();
       boolean phaseTwoSuccess = true;
       
       // If leader was just elected, run multi phase 1.
@@ -47,58 +34,105 @@ public class LeaderLoop implements Runnable {
       // since it will be false we will never enter this block. Then once a configuration is changed, that will trigger
       // newlyElected -> true in that replica, this thread will wakeup and will assume leadership
       if (serverContext.isNewlyElected()) {
-        phaseOneResult = paxosCoordinator.runMultiPhaseOne(currentBallot, acceptors, acceptors.size(), quorumSize);
-        serverContext.setNewlyElected(false);
-        
-        if (phaseOneResult.isSuccess()) {
-          // Execute Phase 2 for all instances that need it
-          for (Map.Entry<Integer, Integer> entry : phaseOneResult.getPhaseTwoValues().entrySet()) {
-            int instanceNumber = entry.getKey();
-            int phaseTwoValue = entry.getValue();
-            System.out.println("[LeaderLoop] Running Phase 2 for instance " + instanceNumber + " with value " + phaseTwoValue);
-            phaseTwoSuccess = paxosCoordinator.runPhaseTwo(instanceNumber, currentBallot, phaseTwoValue, acceptors, acceptors.size(), quorumSize);
-            if (!phaseTwoSuccess) {
-              System.out.println("[LeaderLoop] Phase 2 for instance " + instanceNumber + " failed, leadership lost");
-              break;
-            }
-          }
-        } else {
-          System.out.println("[LeaderLoop] MultiPhaseOne failed, leadership lost");
-          continue;
-        }
-
+        phaseTwoSuccess = handleNewlyElectedLeader(context);
         if (!phaseTwoSuccess) {
-          // Continue to leadership check
           continue;
         }
       }
 
+      processRequestQueue(context);
 
-      // While there are request records, "dequeue" and send phase 2
-      // dont even wait just dequeue as fast as possible and send it
-      try {
-        while (!Thread.currentThread().isInterrupted()) {
-          this.debugMode.awaitUnfrozen();
-          RequestRecord requestRecord;
-          synchronized (requestHistory) {
-            while ((requestHistory.getFirstAvailablePending()) == null) {
-              requestHistory.wait();
-            }
-          }
-          
-          requestRecord = requestHistory.getFirstAvailablePending();
-          requestRecord.setBeingProcessed(true);
-          int entryNumber = serverContext.getEntryNumber();
+    }
+  }
 
-          phaseTwoSuccess = paxosCoordinator.runPhaseTwo(entryNumber, currentBallot, requestRecord.getId(), acceptors, acceptors.size(), quorumSize);
-          if (!phaseTwoSuccess) {
-            break;
-          }
+  private boolean waitForLeadership() {
+    if (!serverContext.amILeader()) {
+      synchronized (serverContext) {
+        try {
+          serverContext.wait(); // releases monitor and waits
+          return false;
+        } catch (InterruptedException _) {
+          Thread.currentThread().interrupt();
+          return false;
         }
-      } catch (InterruptedException _) {
-        Thread.currentThread().interrupt();
       }
+    }
+    return true;
+  }
 
+  private LeadershipContext initializeLeadershipContext() {
+    System.out.println("[LeaderLoop] I'm the leader");
+    int currentBallot = serverContext.getCurrentBallot();
+    int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
+    List<Integer> acceptors = this.serverContext.getSchedule().acceptors(currentBallot);
+    return new LeadershipContext(currentBallot, quorumSize, acceptors);
+  }
+
+  private boolean handleNewlyElectedLeader(LeadershipContext context) {
+    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.currentBallot, context.acceptors, context.acceptors.size(), context.quorumSize);
+    serverContext.setNewlyElected(false);
+    
+    if (phaseOneResult.isSuccess()) {
+      return executePhasesTwoForInstances(phaseOneResult, context);
+    } else {
+      System.out.println("[LeaderLoop run()] MultiPhaseOne failed, leadership lost");
+      return false;
+    }
+  }
+
+  private boolean executePhasesTwoForInstances(PaxosCoordinator.MultiPhaseOneResult phaseOneResult, LeadershipContext context) {
+    for (Map.Entry<Integer, Integer> entry : phaseOneResult.getPhaseTwoValues().entrySet()) {
+      int instanceNumber = entry.getKey();
+      int phaseTwoValue = entry.getValue();
+      System.out.println("[LeaderLoop run()] Running Phase 2 for instance " + instanceNumber + " with value " + phaseTwoValue);
+      boolean success = paxosCoordinator.runPhaseTwo(instanceNumber, context.currentBallot, phaseTwoValue, context.acceptors, context.acceptors.size(), context.quorumSize);
+      if (!success) {
+        System.out.println("[LeaderLoop run()] Phase 2 for instance " + instanceNumber + " failed, leadership lost");
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private void processRequestQueue(LeadershipContext context) {
+    try {
+      while (!Thread.currentThread().isInterrupted()) {
+        this.debugMode.awaitUnfrozen();
+        RequestRecord requestRecord = waitForNextRequest();
+        
+        requestRecord.setBeingProcessed(true);
+        int entryNumber = serverContext.getEntryNumber();
+        serverContext.incrementEntryNumber();
+
+        boolean success = paxosCoordinator.runPhaseTwo(entryNumber, context.currentBallot, requestRecord.getId(), context.acceptors, context.acceptors.size(), context.quorumSize);
+        if (!success) {
+          break;
+        }
+      }
+    } catch (InterruptedException _) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private RequestRecord waitForNextRequest() throws InterruptedException {
+    RequestHistory requestHistory = this.serverContext.getReqHistory();
+    synchronized (requestHistory) {
+      while ((requestHistory.getFirstAvailablePending()) == null) {
+        requestHistory.wait();
+      }
+    }
+    return requestHistory.getFirstAvailablePending();
+  }
+
+  private static class LeadershipContext {
+    final int currentBallot;
+    final int quorumSize;
+    final List<Integer> acceptors;
+
+    LeadershipContext(int currentBallot, int quorumSize, List<Integer> acceptors) {
+      this.currentBallot = currentBallot;
+      this.quorumSize = quorumSize;
+      this.acceptors = acceptors;
     }
   }
 }

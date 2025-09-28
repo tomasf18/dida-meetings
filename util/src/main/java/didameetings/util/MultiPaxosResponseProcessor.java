@@ -2,23 +2,28 @@ package didameetings.util;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import didameetings.DidaMeetingsPaxos.MultiPaxosReply;
-import didameetings.DidaMeetingsPaxos.Entry;
+import didameetings.DidaMeetingsPaxos.UndecidedEntry;
 
 public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiPaxosReply> {
 
     public class InstanceState {
         int valBallot;
         int value;
-        boolean decided;
 
-        InstanceState(int valBallot, int value, boolean decided) {
+        InstanceState() {
+            this.valBallot = -1;
+            this.value = -1;
+        }
+
+        public void setValBallot(int valBallot) {
             this.valBallot = valBallot;
+        }
+
+        public void setValue(int value) {
             this.value = value;
-            this.decided = decided;
         }
 
         public int getValue() {
@@ -28,25 +33,18 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
         public int getValBallot() {
             return this.valBallot;
         }
-
-        public boolean isDecided() {
-            return this.decided;
-        }
     }
 
     private boolean accepted;
     private int maxBallot;
     private Map<Integer, InstanceState> instancesState;
-    private int lastDecided;
+    private int lastPaxosInstanceNumberFromAcceptors;
 
-    public MultiPaxosResponseProcessor(List<Integer> undecidedInstances) {
+    public MultiPaxosResponseProcessor() {
         this.accepted = true;
         this.maxBallot = -1;
         this.instancesState = new HashMap<>();
-        for (int instanceNumber : undecidedInstances) {
-            this.instancesState.put(instanceNumber, new InstanceState(-1, -1, false));
-        }
-        this.lastDecided = -1;
+        this.lastPaxosInstanceNumberFromAcceptors = -1;
     }
 
     public boolean getAccepted() {
@@ -61,44 +59,43 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
         return this.instancesState;
     }
 
-    public int getLastDecided() {
-        return this.lastDecided;
+    public int getLastPaxosInstanceNumberFromAcceptors() {
+        return this.lastPaxosInstanceNumberFromAcceptors;
     }
 
     @Override
     boolean onNext(ArrayList<MultiPaxosReply> allResponses, MultiPaxosReply lastResponse) {
         if (!lastResponse.getAccepted()) { // leadership lost to a higher ballot
-            System.out.println("[PhaseOneBogusProcessor] Received NACK from serverId=" + lastResponse.getServerId()
+            System.out.println("[PhaseOneBogusProcessor onNext()] Received NACK from serverId=" + lastResponse.getServerId()
                     + " with maxBallot=" + lastResponse.getMaxBallot());
-            System.out.println("[PhaseOneBogusProcessor] Giving up the leadership for now");
+            System.out.println("[PhaseOneBogusProcessor onNext()] Giving up the leadership for now");
             this.accepted = false;
             this.maxBallot = Math.max(this.maxBallot, lastResponse.getMaxBallot());
             return true;
         }
 
         // check each instance of the acceptor
-        for (Entry instance : lastResponse.getEntriesList()) {
+        for (UndecidedEntry instance : lastResponse.getEntriesList()) {
             int instanceNumber = instance.getInstance();
-            boolean isDecided = instance.getIsDecided();
             int instanceWriteBallot = instance.getWriteBallot();
             int instanceValue = instance.getValue();
+            
+            lastPaxosInstanceNumberFromAcceptors = Math.max(lastPaxosInstanceNumberFromAcceptors, instanceNumber);
+            if (!this.instancesState.containsKey(instanceNumber)) {
+                this.instancesState.put(instanceNumber, new InstanceState());
+            }
 
             // keep the highest (valBallot,value) pair for each instance
             if (instanceValue > 0) { // if last_response.getValue() > 0, then this means that this acceptor has already accepted a value for this instance
-                System.out.println("\n[PhaseOneBogusProcessor] Received ACK ACCEPTED for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with value=" + instanceValue + ", valBallot=" + instanceWriteBallot + ", maxBallot=" + lastResponse.getMaxBallot());
-                if (isDecided) {
-                    System.out.println("[PhaseOneBogusProcessor] Instance " + instanceNumber + " is decided");
-                    this.lastDecided = Math.max(this.lastDecided, instanceNumber);
-                } else {
-                    System.out.println("[PhaseOneBogusProcessor] Instance " + instanceNumber + " is NOT decided");
-                }
-
+                System.out.println("\n[PhaseOneBogusProcessor onNext()] Received ACK ACCEPTED for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with value=" + instanceValue + ", valBallot=" + instanceWriteBallot + ", maxBallot=" + lastResponse.getMaxBallot());
+                
                 InstanceState instanceState = instancesState.get(instanceNumber); // no need to check for null, we initialized all instances that we know we will receive
-                if (instanceWriteBallot > instanceState.valBallot) {
-                    instancesState.put(instanceNumber, new InstanceState(instanceWriteBallot, instanceValue, isDecided));
+                if (instanceWriteBallot > instanceState.getValBallot()) {
+                    instanceState.setValBallot(instanceWriteBallot);
+                    instanceState.setValue(instanceValue);
                 }
             } else {
-                System.out.println("\n[PhaseOneBogusProcessor] Received ACK PROMISE for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with NO accepted value, maxBallot=" + lastResponse.getMaxBallot());
+                System.out.println("\n[PhaseOneBogusProcessor onNext()] Received ACK PROMISE for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with NO accepted value, maxBallot=" + lastResponse.getMaxBallot());
             }
         }
 

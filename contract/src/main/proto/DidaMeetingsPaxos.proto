@@ -46,7 +46,6 @@ message LearnReply {
 
 message MultiPaxosRequest {
   int32 requestBallot = 1;
-  repeated int32 unDecidedInstances = 2;
 }
 
 message MultiPaxosReply {
@@ -54,12 +53,11 @@ message MultiPaxosReply {
   bool accepted = 1;
   int32 requestBallot = 3;
   int32 maxBallot = 4;
-  repeated Entry entries = 5;
+  repeated UndecidedEntry entries = 5;
 }
 
-message Entry {
+message UndecidedEntry {
   int32 instance = 1;
-  bool isDecided = 2;
   int32 writeBallot = 3; 
   int32 value = 4;
 }

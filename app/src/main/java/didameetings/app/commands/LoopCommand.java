@@ -17,10 +17,12 @@ public class LoopCommand implements Command<ClientContext> {
     private Command<ClientContext> addCommand;
     private Command<ClientContext> topicCommand;
     private Random random;
-
+    
     final int ACTION_PROBABILITY_RANGE = 4;
     final int OPEN_THRESHOLD = 5;
     final int OPEN_TARGET = 10;
+
+    private int effectiveFinalOperationsCount;
 
     public LoopCommand() {
         this.random = new Random();
@@ -38,6 +40,7 @@ public class LoopCommand implements Command<ClientContext> {
     @Override
     public void execute(ClientContext clientContext, String[] args) {
         int numberOfIterations = 0;
+        effectiveFinalOperationsCount = 0;
         try {
             numberOfIterations = Integer.parseInt(args[1]);
         } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
@@ -67,6 +70,8 @@ public class LoopCommand implements Command<ClientContext> {
                 handleAddParticipant(clientContext, openMeetings);
             }
         }
+        System.out.println("\nLoop command completed " + numberOfIterations + " iterations with "
+                + effectiveFinalOperationsCount + " effective operations.\n");
     }
 
     private void openRandomMeeting(ClientContext ctx, Map<Integer, Meeting> openMeetings) {
@@ -75,6 +80,7 @@ public class LoopCommand implements Command<ClientContext> {
             return;
         int meetingId = this.random.nextInt(range);
         openCommand.execute(ctx, new String[] { "open", Integer.toString(meetingId) });
+        effectiveFinalOperationsCount++;
         openMeetings.put(meetingId, new Meeting(meetingId, ClientMeetingManager.MAX_PARTICIPANTS));
     }
 
@@ -88,6 +94,7 @@ public class LoopCommand implements Command<ClientContext> {
         if (shouldOpen) {
             int meetingId = this.random.nextInt(meetingRange);
             openCommand.execute(ctx, new String[] { "open", Integer.toString(meetingId) });
+            effectiveFinalOperationsCount++;
             openMeetings.put(meetingId, new Meeting(meetingId, ClientMeetingManager.MAX_PARTICIPANTS));
             return;
         }
@@ -97,6 +104,7 @@ public class LoopCommand implements Command<ClientContext> {
             int meetingId = getRandomKey(openMeetings);
             if (meetingId != -1) {
                 closeCommand.execute(ctx, new String[] { "close", Integer.toString(meetingId) });
+                effectiveFinalOperationsCount++;
                 openMeetings.remove(meetingId);
             }
         }
@@ -124,6 +132,7 @@ public class LoopCommand implements Command<ClientContext> {
                 topicCommand.execute(ctx,
                         new String[] { "topic", Integer.toString(meetingId), Integer.toString(participantId),
                                 Integer.toString(topic) });
+                effectiveFinalOperationsCount++;
             }
         }
     }
@@ -137,6 +146,7 @@ public class LoopCommand implements Command<ClientContext> {
             meeting.add(participantId);
             addCommand.execute(ctx,
                     new String[] { "add", Integer.toString(meetingId), Integer.toString(participantId) });
+            effectiveFinalOperationsCount++;
         }
     }
 

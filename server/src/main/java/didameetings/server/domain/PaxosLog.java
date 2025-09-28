@@ -1,6 +1,8 @@
 package didameetings.server.domain;
 
+import java.util.ArrayList;
 import java.util.Hashtable;
+import java.util.List;
 
 public class PaxosLog {
   private Hashtable<Integer, PaxosInstance> log;
@@ -15,6 +17,14 @@ public class PaxosLog {
 
   public synchronized PaxosInstance getEntry(int position) {
     return this.log.get(position);
+  }
+
+  public synchronized int getLastInstanceNumber() {
+    if (this.log.isEmpty()) {
+      return -1;
+    } else {
+      return this.log.size() - 1;
+    }
   }
 
   public synchronized PaxosInstance testAndSetEntry(int position) {
@@ -35,6 +45,17 @@ public class PaxosLog {
       this.log.put(position, entry);
     }
     return entry;
+  }
+
+  public synchronized List<Integer> getUndecidedInstances() {
+    List<Integer> undecidedInstances = new ArrayList<>();
+    for (int i = 0; i < this.log.size(); i++) {
+      PaxosInstance entry = this.log.get(i);
+      if (entry == null || !entry.isDecided()) {
+        undecidedInstances.add(i);
+      }
+    }
+    return undecidedInstances;
   }
 
   @Override
