@@ -57,6 +57,10 @@ public class PaxosInstance {
     return this.commandId;
   }
 
+  public int getReadBallot() {
+    return this.readBallot;
+  }
+
   public int getWriteBallot() {
     return this.writeBallot;
   }
