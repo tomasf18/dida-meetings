@@ -33,8 +33,8 @@ public class PhaseTwoResponseProcessor extends GenericResponseProcessor<DidaMeet
       if (last_response.getMaxBallot() > this.maxballot)
         this.maxballot = last_response.getMaxBallot();
       return true;
-    } else if (responses >= quorum)
-      return true; // in GenericResponseCollector, we already see if quorum is reached, so is this really needed?
+    } //else if (responses >= quorum)
+      //return true; // in GenericResponseCollector, we already see if quorum is reached, so is this really needed?
     else
       return false;
   }

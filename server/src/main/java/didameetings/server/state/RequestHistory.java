@@ -36,6 +36,11 @@ public class RequestHistory {
     this.notifyAll();
   }
 
+  public synchronized RequestRecord getRequestRecordIfPendingAndAvailable(int requestId) {
+    RequestRecord record = this.requests.get(requestId);
+    return (record != null && record.isPending() && !record.isBeingProcessed()) ? record : null;
+  }
+
   public synchronized RequestRecord getRequestRecord(int requestId) {
     return this.requests.get(requestId);
   }
@@ -45,5 +50,9 @@ public class RequestHistory {
     record.setPendingStatus(false);
     record.setBeingProcessed(false); // Reset the being processed flag
     return record;
+  }
+
+  public synchronized void removeRequest(int requestId) {
+    this.requests.remove(requestId);
   }
 }

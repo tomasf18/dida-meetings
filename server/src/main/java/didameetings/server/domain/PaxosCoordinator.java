@@ -18,9 +18,9 @@ public class PaxosCoordinator {
 
   public static class MultiPhaseOneResult {
     private final boolean success;
-    private final Map<Integer, Integer> phaseTwoValues; // instanceNumber -> phaseTwoValue
+    private final Map<Integer, RequestRecord> phaseTwoValues; // instanceNumber -> phaseTwoValue
 
-    public MultiPhaseOneResult(boolean success, Map<Integer, Integer> phaseTwoValues) {
+    public MultiPhaseOneResult(boolean success, Map<Integer, RequestRecord> phaseTwoValues) {
       this.success = success;
       this.phaseTwoValues = phaseTwoValues;
     }
@@ -30,7 +30,7 @@ public class PaxosCoordinator {
     }
 
     // sort by instanceNumber ascending
-    public Map<Integer, Integer> getPhaseTwoValues() {
+    public Map<Integer, RequestRecord> getPhaseTwoValues() {
       return phaseTwoValues.entrySet()
           .stream()
           .sorted(Map.Entry.comparingByKey())
@@ -44,98 +44,19 @@ public class PaxosCoordinator {
   private final ServerContext serverContext;
   private final GrpcServerManagement communicator;
   private boolean ballotAborted;
-  // private int nextEntry;
 
   public PaxosCoordinator(ServerContext serverContext, GrpcServerManagement comm) {
     this.serverContext = serverContext;
     this.communicator = comm;
     this.ballotAborted = false;
-    // this.nextEntry = 0;
   }
-
-  // public int getNextEntry() {
-  // return this.nextEntry;
-  // }
-
-  // public void runPhases(int entryNumber, PaxosInstance nextEntry) {
-  //
-  // RequestRecord requestRecord =
-  // this.serverContext.getReqHistory().getFirstPending();
-  // int currentBallot = this.serverContext.getCurrentBallot();
-  // int completedBallot = this.serverContext.getCompletedBallot(); // ignore
-  // until step 3
-  //
-  // List<Integer> acceptors =
-  // this.serverContext.getSchedule().acceptors(currentBallot);
-  // int quorumSize = this.serverContext.getSchedule().quorumSize(currentBallot);
-  // int numberOfAcceptors = acceptors.size();
-  //
-  // System.out.println("\n[PaxosCoordinator] Entering runPhases() for
-  // entryNumber=" + entryNumber);
-  // System.out.println("[PaxosCoordinator] Current ballot=" + currentBallot + ",
-  // completedBallot=" + completedBallot);
-  //
-  // if ((currentBallot > -1) && (requestRecord != null)
-  // && (this.serverContext.getSchedule().leader(currentBallot) ==
-  // this.serverContext.getReplicaId())) {
-  //
-  // System.out.println("[PaxosCoordinator] I am the leader for requestId=" +
-  // requestRecord.getId());
-  //
-  // this.ballotAborted = false;
-  // //int phaseOneReadBallot = -1; // not yet known...
-  //
-  // int phaseTwoValue = requestRecord.getId(); // command ID (value) I want to
-  // propose
-  // System.out.println("[PaxosCoordinator] The value I want to propose for
-  // entryNumber=" + entryNumber + " is " + phaseTwoValue);
-  //
-  // // Paxos Phase One
-  // System.out.println("[PaxosCoordinator] Running Paxos Phase 1 for
-  // entryNumber=" + entryNumber);
-  //
-  // /* If the current configuration is config_0, and we are the first replica,
-  // then we can derive that no other leaders have existed. Therefore, we don't
-  // need to probe the network
-  // and can skip phase one altogether
-  // */
-  // if (this.serverContext.getReplicaId() != 0 || currentBallot != 0) {
-  // phaseTwoValue = runPhaseOne(entryNumber, currentBallot, completedBallot,
-  // acceptors, numberOfAcceptors, phaseTwoValue);
-  // }
-  //
-  // // Paxos Phase Two
-  // if (!this.ballotAborted) {
-  // System.out.println("[PaxosCoordinator] Running Paxos Phase 2 for
-  // entryNumber=" + entryNumber);
-  // // if it reaches here, it means currentBallot is unchanged and phaseTwoValue
-  // might be the one defined above or the one returned by phase 1
-  // runPhaseTwo(entryNumber, currentBallot, phaseTwoValue, acceptors,
-  // numberOfAcceptors, quorumSize);
-  // }
-  //
-  // // After phase2
-  // if (!this.ballotAborted) {
-  // this.serverContext.setCompletedBallot(currentBallot);
-  // nextEntry.setCommandId(phaseTwoValue);
-  // nextEntry.setDecided(true);
-  // }
-  // } else if (requestRecord == null) {
-  // System.out.println("[PaxosCoordinator] No request to process for
-  // entryNumber=" + entryNumber);
-  // } else {
-  // System.out.println("[PaxosCoordinator] I'm not the leader for ballot=" +
-  // currentBallot);
-  // }
-  // return entryNumber;
-  // }
 
   public MultiPhaseOneResult runMultiPhaseOne(int currentBallot, List<Integer> acceptors, int numberOfAcceptors,
       int quorumSize) {
 
     System.out.println("\n[PaxosCoordinator runMultiPhaseOne()] Entering runMultiPhaseOne()");
 
-    Map<Integer, Integer> phaseTwoValues = new HashMap<>(); // instanceNumber -> phaseTwoValue
+    Map<Integer, RequestRecord> phaseTwoValues = new HashMap<>(); // instanceNumber -> phaseTwoValue (command)
 
     MultiPaxosRequest multiPaxosRequest = MultiPaxosRequest
         .newBuilder()
@@ -178,6 +99,7 @@ public class PaxosCoordinator {
       if (instancesState.isEmpty()) {
         System.out.println("[PaxosCoordinator runMultiPhaseOne()] No instances reported by acceptors. No Phase 2 requests to send.");
       }
+
       for (Map.Entry<Integer, MultiPaxosResponseProcessor.InstanceState> instance : instancesState.entrySet()) {
         int instanceNumber = instance.getKey();
         int instanceLastWriteBallot = instance.getValue().getValBallot(); // always <= currentBallot
@@ -185,75 +107,42 @@ public class PaxosCoordinator {
         System.out.println("[PaxosCoordinator runMultiPhaseOne()] Preparing Phase 2 for instance " + instanceNumber + ": lastWriteBallot=" + instanceLastWriteBallot + ", value=" + instanceValue);
         
         if (instanceLastWriteBallot > -1) { // at least one acceptor had already accepted a value for this instance
-          phaseTwoValues.put(instanceNumber, instanceValue); // so update phaseTwoValue to that value, overriding the                                         // one I wanted to propose
+          // to avoid re-proposing a request that was already received, check if I have it in my history, and if it's still pending and isn't already being processed
+          RequestRecord requestRecord = this.serverContext.getReqHistory().getRequestRecord(instanceValue);
+          // if I receive the paxos decision before the request 
+          while (requestRecord == null) { // TODO: Server might be stuck here forever if it is a new replica and leader, and the decided value is for a request it has never seen: might need to receive the full command details in the paxos Phase1
+            System.out.println("[PaxosCoordinator runMultiPhaseOne()] Pending request record for commandId=" + instanceValue + " not available, waiting...");
+            try {
+              wait();
+            } catch (InterruptedException _) {
+              System.out.println("[PaxosCoordinator runMultiPhaseOne()] Interrupted while waiting for request record.");
+            }
+            requestRecord = this.serverContext.getReqHistory().getRequestRecord(instanceValue);
+          }
+
+          if (requestRecord.isPending() && !requestRecord.isBeingProcessed()) { // must be pending and not being processed
+            requestRecord.setBeingProcessed(true); // mark as being processed to avoid reuse
+            phaseTwoValues.put(instanceNumber, requestRecord);
+          } else if (requestRecord.isBeingProcessed()) {
+            System.out.println("[PaxosCoordinator runMultiPhaseOne()] Request record for commandId=" + instanceValue + " is already being processed, cannot re-propose.");
+            // TODO: if it is already being processed, I don't have to do anything, right?
+          } else {
+            System.out.println("[PaxosCoordinator runMultiPhaseOne()] Request record for commandId=" + instanceValue + " is no longer pending, cannot re-propose.");
+            // TODO: if it is not pending anymore, I also don't have to do anything here, right?
+          }
         } else {
           RequestRecord requestRecord = this.serverContext.getReqHistory().getFirstAvailablePending(); // I can propose any pending request
           if (requestRecord != null) {
-            requestRecord.setBeingProcessed(true); // Mark as being processed to avoid reuse
-            phaseTwoValues.put(instanceNumber, requestRecord.getId()); // command ID (value) I want to propose
+            requestRecord.setBeingProcessed(true);
+            phaseTwoValues.put(instanceNumber, requestRecord); // command ID (value) I want to propose
           } else {
-            phaseTwoValues.put(instanceNumber, -1); // no-op value when no pending request -> this way: majority answered with no accepted value, I can propose no-op for this instance
+            phaseTwoValues.put(instanceNumber, new RequestRecord(-1)); // no-op value when no pending request -> this way: majority answered with no accepted value, I can propose no-op for this instance
           }
         }
       }
       return new MultiPhaseOneResult(true, phaseTwoValues); // success, return the phase two values
     }
   }
-
-  // private int runPhaseOne(int entryNumber, int currentBallot, int
-  // completedBallot, // Ignore completedBallot until step 3
-  // List<Integer> acceptors, int numberOfAcceptors, int phaseTwoValue) {
-  // // send phase1
-  // PhaseOneRequest phaseOneRequest = PhaseOneRequest
-  // .newBuilder()
-  // .setInstance(entryNumber)
-  // .setRequestBallot(currentBallot)
-  // .build();
-
-  // System.out.println("\n[PaxosCoordinator] Entering runPhaseOne()");
-  // System.out.println("[PaxosCoordinator] Sending PhaseOneRequest: instance=" +
-  // entryNumber + ", ballot=" + currentBallot);
-
-  // int lowBallot = Math.max(completedBallot, 0); // Ignore completedBallot until
-  // step 3
-  // int highBallot = currentBallot; // we'll understand why these are renamed to
-  // lowBallot and highBallot in step 3
-
-  // PhaseOneResponseProcessor phaseOneResponseProcessor = new
-  // PhaseOneResponseProcessor(this.serverContext.getSchedule(),
-  // lowBallot, highBallot);
-
-  // GenericResponseCollector<PhaseOneReply> phaseOneCollector = new
-  // GenericResponseCollector<>(
-  // numberOfAcceptors, phaseOneResponseProcessor);
-
-  // for (int i = 0; i < numberOfAcceptors; i++) {
-  // CollectorStreamObserver<PhaseOneReply> phaseOneObserver = new
-  // CollectorStreamObserver<>(phaseOneCollector);
-  // communicator.getStub(acceptors.get(i)).phaseOne(phaseOneRequest,
-  // phaseOneObserver);
-  // }
-
-  // phaseOneCollector.waitForQuorum(serverContext.getSchedule().quorumSize(currentBallot));
-  // if (!phaseOneResponseProcessor.getAccepted()) { // case of when there is
-  // another leader with higher ballot
-  // this.ballotAborted = true;
-  // int maxBallot = phaseOneResponseProcessor.getMaxballot();
-  // if (maxBallot > this.serverContext.getCurrentBallot()) {
-  // this.serverContext.setCurrentBallot(maxBallot);
-  // }
-  // } else if (phaseOneResponseProcessor.getValballot() > -1) { // meaning that
-  // at least one acceptor had already accepted a value for this instance
-  // phaseTwoValue = phaseOneResponseProcessor.getValue(); // so update
-  // phaseTwoValue to that value, overriding the one I wanted to propose
-  // }
-
-  // System.out.println("[PaxosCoordinator] Phase 1 ended: aborted=" +
-  // this.ballotAborted + ", readBallot="
-  // + phaseOneResponseProcessor.getValballot() + ", value=" + phaseTwoValue);
-
-  // return phaseTwoValue;
-  // }
 
   public boolean runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors,
       int numberOfAcceptors, int quorumSize) {
@@ -266,8 +155,8 @@ public class PaxosCoordinator {
 
     PhaseTwoResponseProcessor phaseTwoProcessor = new PhaseTwoResponseProcessor(quorumSize);
 
-    System.out.println("\n[PaxosCoordinator] Entering runPhaseTwo()");
-    System.out.println("[PaxosCoordinator] Sending PhaseTwoRequest: instance=" + entryNumber + ", ballot=" + ballot
+    System.out.println("\n[PaxosCoordinator runPhaseTwo()] Entering runPhaseTwo()");
+    System.out.println("[PaxosCoordinator runPhaseTwo()] Sending PhaseTwoRequest: instance=" + entryNumber + ", ballot=" + ballot
         + ", value=" + phaseTwoValue);
 
     GenericResponseCollector<PhaseTwoReply> phaseTwoCollector = new GenericResponseCollector<>(numberOfAcceptors,
@@ -277,9 +166,10 @@ public class PaxosCoordinator {
       communicator.getStub(acceptors.get(i)).phaseTwo(phaseTwoRequest, phaseTwoObserver);
     }
 
-    System.out.println("[PaxosCoordinator] Waiting for PhaseTwo responses...");
+    System.out.println("[PaxosCoordinator runPhaseTwo()] Waiting for PhaseTwo responses...");
     phaseTwoCollector.waitForQuorum(serverContext.getSchedule().quorumSize(ballot));
     if (!phaseTwoProcessor.getAccepted()) {
+      System.out.println("[PaxosCoordinator runPhaseTwo()] Phase 2 not accepted, aborting ballot.");
       this.ballotAborted = true;
       this.serverContext.setCurrentBallot(phaseTwoProcessor.getMaxballot());
 
@@ -290,7 +180,7 @@ public class PaxosCoordinator {
         failedRequest.setBeingProcessed(false);
       }
     }
-    System.out.println("[PaxosCoordinator] Phase 2 ended: ballotAborted=" + this.ballotAborted);
+    System.out.println("[PaxosCoordinator runPhaseTwo()] Phase 2 ended: ballotAborted=" + this.ballotAborted);
     return !this.ballotAborted;
   }
 }

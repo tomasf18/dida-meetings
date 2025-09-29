@@ -81,9 +81,10 @@ public class LeaderLoop implements Runnable {
   }
 
   private boolean executePhasesTwoForInstances(PaxosCoordinator.MultiPhaseOneResult phaseOneResult, LeadershipContext context) {
-    for (Map.Entry<Integer, Integer> entry : phaseOneResult.getPhaseTwoValues().entrySet()) {
+    for (Map.Entry<Integer, RequestRecord> entry : phaseOneResult.getPhaseTwoValues().entrySet()) {
       int instanceNumber = entry.getKey();
-      int phaseTwoValue = entry.getValue();
+      RequestRecord phaseTwoReqRecord = entry.getValue();
+      int phaseTwoValue = phaseTwoReqRecord.getId();
       System.out.println("[LeaderLoop run()] Running Phase 2 for instance " + instanceNumber + " with value " + phaseTwoValue);
       boolean success = paxosCoordinator.runPhaseTwo(instanceNumber, context.currentBallot, phaseTwoValue, context.acceptors, context.acceptors.size(), context.quorumSize);
       if (!success) {
