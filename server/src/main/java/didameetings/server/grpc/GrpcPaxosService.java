@@ -189,6 +189,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
           System.out.println("[GrpcPaxosService, learn()] Paxos learner: setting entry " + instance + " as decided");
 
           entry.setDecided(true);
+          entry.setWriteBallot(ballot);
 
           boolean resultFromCommandExecution = true;
 
