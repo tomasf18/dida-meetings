@@ -41,7 +41,7 @@ public class ServerContext {
         this.entryNumber = 0;
         this.currentBallot = 0;
         this.completedBallot = -1;
-        this.newlyElected = replicaId == this.schedule.leader(0); // if I am the first leader, I am newly elected
+        this.newlyElected = false;
 
         this.debugMode = debugMode;
     }
