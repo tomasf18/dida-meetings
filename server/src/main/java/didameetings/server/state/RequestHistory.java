@@ -10,6 +10,18 @@ public class RequestHistory {
 
   public RequestHistory() {
     this.requests = new LinkedHashMap<>();
+    
+    // no-op init
+    RequestRecord noOpRequest = new RequestRecord(-1, null);
+    noOpRequest.setRequest(null);
+    noOpRequest.setResponse(true);
+    noOpRequest.setPendingStatus(false);
+    noOpRequest.setBeingProcessed(false);
+    requests.put(-1, noOpRequest);
+  }
+
+  public synchronized RequestRecord getNoOpRequestRecord() {
+    return this.requests.get(-1);
   }
 
   public synchronized RequestRecord getIfPending(int requestId) {

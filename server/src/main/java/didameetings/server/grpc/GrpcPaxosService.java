@@ -196,7 +196,6 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
           if (valueIsNoOp(value)) {
             System.out.println("[GrpcPaxosService, learn()] Learned NO-OP command for instance " + instance); // no-op always succeeds
           } else {
-            System.out.println("[GrpcPaxosService, learn()] Learned command for instance " + instance + " with id = " + value);
             // Get the decided command (value is the commandId)
             RequestRecord requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
 
@@ -204,7 +203,9 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
             while (requestRecord == null) {
               System.out.println("[GrpcPaxosService, learn()] Pending request record for commandId=" + value + " not available, waiting...");
               try {
-                wait();
+                synchronized (this.serverContext.getReqHistory()) {
+                  this.serverContext.getReqHistory().wait();
+                }
               } catch (InterruptedException _) {
                 System.out.println("[GrpcPaxosService, learn()] Interrupted while waiting for request record.");
               }
@@ -215,6 +216,10 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
             DidaMeetingsCommand command = requestRecord.getRequest();
 
             System.out.println("[GrpcPaxosService, learn()] Learned command for instance " + instance + " with id = " + value);
+            
+            // ensure sequential execution: wait for all previous instances to be executed first
+            // waitForPreviousInstancesToComplete(instance);
+            
             resultFromCommandExecution = commandExecutor.execute(command);
             // Set Response
             System.out.println("Setting response for command with id = " + value + " with resultFromCommandExecution = " + resultFromCommandExecution);
@@ -252,5 +257,37 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
 
   private boolean valueIsNoOp(int value) {
     return value == -1;
+  }
+
+  private void waitForPreviousInstancesToComplete(int currentInstance) {
+    if (currentInstance == 0) {
+      return; // no previous instances to wait for
+    }
+
+    int previousInstanceIndex = currentInstance - 1;
+    PaxosInstance previousInstance = this.serverContext.getPaxosLog().testAndSetEntry(previousInstanceIndex);
+    
+    while (!previousInstance.isDecided()) {
+      System.out.println("[GrpcPaxosService, learn()] Waiting for previous instance " + previousInstanceIndex + " to be decided before executing current instance " + currentInstance);
+      try {
+        synchronized (previousInstance) {
+          previousInstance.wait();
+        }
+      } catch (InterruptedException _) {
+        System.out.println("[GrpcPaxosService, learn()] Interrupted while waiting for previous instance to be decided.");
+      }
+      previousInstance = this.serverContext.getPaxosLog().testAndSetEntry(previousInstanceIndex);
+    }
+
+    System.out.println("[GrpcPaxosService, learn()] Previous instance " + previousInstanceIndex + " is decided, proceeding with current instance " + currentInstance);
+
+    int previousInstanceCommandId = previousInstance.getCommandId();
+
+    RequestRecord previousRequestRecord = this.serverContext.getReqHistory().getRequestRecord(previousInstanceCommandId);
+    if (previousRequestRecord != null) {
+      System.out.println("[GrpcPaxosService, learn()] Waiting for previous instance " + previousInstanceIndex + " (commandId=" + previousInstanceCommandId + ") to complete before executing current instance " + currentInstance);
+      previousRequestRecord.waitForResponse(); // This will block until the previous command is executed
+      System.out.println("[GrpcPaxosService, learn()] Previous instance " + previousInstanceIndex + " completed, proceeding with current instance " + currentInstance);
+    }
   }
 }

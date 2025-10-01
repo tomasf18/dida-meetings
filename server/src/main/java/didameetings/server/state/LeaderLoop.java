@@ -2,6 +2,7 @@ package didameetings.server.state;
 
 import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.domain.PaxosCoordinator;
+import didameetings.server.domain.PaxosInstance;
 import didameetings.server.domain.RequestRecord;
 
 import java.util.List;
@@ -81,11 +82,25 @@ public class LeaderLoop implements Runnable {
   }
 
   private boolean executePhasesTwoForInstances(PaxosCoordinator.MultiPhaseOneResult phaseOneResult, LeadershipContext context) {
-    for (Map.Entry<Integer, RequestRecord> entry : phaseOneResult.getPhaseTwoValues().entrySet()) {
+    Map<Integer, RequestRecord> phaseTwoAcceptedValues = phaseOneResult.getPhaseTwoAcceptedValues();
+    Map<Integer, RequestRecord> phaseTwoFreeToProposeValues = phaseOneResult.getPhaseTwoFreeToProposeValues();
+
+    // First, propose all phase two accepted values
+    if (!executePhaseTwoForValues(phaseTwoAcceptedValues, "accepted", context)) {
+      return false;
+    }
+
+    // Only after all accepted values are successfully processed, handle free to propose values
+    return executePhaseTwoForValues(phaseTwoFreeToProposeValues, "free to propose", context);
+  }
+
+  private boolean executePhaseTwoForValues(Map<Integer, RequestRecord> values, String valueType, LeadershipContext context) {
+    System.out.println("[LeaderLoop run()] Processing " + values.size() + " " + valueType + " values");
+    for (Map.Entry<Integer, RequestRecord> entry : values.entrySet()) {
       int instanceNumber = entry.getKey();
       RequestRecord phaseTwoReqRecord = entry.getValue();
       int phaseTwoValue = phaseTwoReqRecord.getId();
-      System.out.println("[LeaderLoop run()] Running Phase 2 for instance " + instanceNumber + " with value " + phaseTwoValue);
+      System.out.println("[LeaderLoop run()] Running Phase 2 for instance " + instanceNumber + " with " + valueType + " value " + phaseTwoValue);
       boolean success = paxosCoordinator.runPhaseTwo(instanceNumber, context.currentBallot, phaseTwoValue, context.acceptors, context.acceptors.size(), context.quorumSize);
       if (!success) {
         System.out.println("[LeaderLoop run()] Phase 2 for instance " + instanceNumber + " failed, leadership lost");
@@ -103,6 +118,7 @@ public class LeaderLoop implements Runnable {
         
         requestRecord.setBeingProcessed(true);
         int entryNumber = serverContext.getEntryNumber();
+        PaxosInstance currentEntry = this.serverContext.getPaxosLog().testAndSetEntry(entryNumber, serverContext.getCurrentBallot()); // immediately create an undecided entry
         serverContext.incrementEntryNumber();
 
         boolean success = paxosCoordinator.runPhaseTwo(entryNumber, context.currentBallot, requestRecord.getId(), context.acceptors, context.acceptors.size(), context.quorumSize);

@@ -85,8 +85,9 @@ public class PaxosInstance {
     this.numberOfAccepts++;
   }
 
-  public void setDecided(boolean val) {
+  public synchronized void setDecided(boolean val) {
     this.decided = val;
+    this.notifyAll();
   }
 
   public void setAcceptBallot(int newABallot) {
