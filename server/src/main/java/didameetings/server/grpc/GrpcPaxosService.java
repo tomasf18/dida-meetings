@@ -4,8 +4,6 @@ import didameetings.DidaMeetingsPaxos.*;
 import didameetings.DidaMeetingsPaxosServiceGrpc;
 import didameetings.server.application.CommandExecutor;
 import didameetings.server.application.GrpcServerManagement;
-import didameetings.server.domain.DidaMeetingsAction;
-import didameetings.server.domain.DidaMeetingsCommand;
 import didameetings.server.domain.PaxosInstance;
 import didameetings.server.domain.RequestRecord;
 import didameetings.server.state.ServerContext;
@@ -21,12 +19,13 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
   private final ServerContext serverContext;
   private final GrpcServerManagement communicator;
   private final CommandExecutor commandExecutor;
+  //private final LinkedList<Integer> commandExecOrder = new LinkedList<>();
 
   public GrpcPaxosService(ServerContext state, GrpcServerManagement communicator) {
     this.serverContext = state;
     this.communicator = communicator;
     this.commandExecutor = new CommandExecutor(this.serverContext.getMeetingManager(),
-        this.serverContext.getMaxParticipants());
+        this.serverContext.getMaxParticipants(), this.serverContext.getPaxosLog());
   }
 
   @Override
@@ -174,88 +173,75 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     int ballot = request.getBallot();
     int value = request.getValue();
 
-    synchronized (this) {
-      System.out.println("[GrpcPaxosService, learn()] Fetching Paxos instance entry for instance " + instance);
-      PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance);
+    System.out.println("[GrpcPaxosService, learn()] Fetching Paxos instance entry for instance " + instance);
+    PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance);
 
-      this.serverContext.setCurrentBallot(ballot);
+    this.serverContext.setCurrentBallot(ballot);
 
-      System.out.println("ballot=" + ballot + " | entry accept ballot: " + entry.getAcceptBallot());
-      if (ballot == entry.getAcceptBallot()) {
-        System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : ballot received is equal to the accepted ballot for this instance");
-        entry.increaseAccepts();
+    System.out.println("ballot=" + ballot + " | entry accept ballot: " + entry.getAcceptBallot());
+    if (ballot == entry.getAcceptBallot()) {
+      System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : ballot received is equal to the accepted ballot for this instance");
+      entry.increaseAccepts();
 
-        System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts " + entry.getAccepts());
-        if (entry.getAccepts() == this.serverContext.getSchedule().quorumSize(ballot)) { // only run this code section once
-          System.out.println("[GrpcPaxosService, learn()] Paxos learner: number of accepts reached quorum");
-          this.serverContext.updateCompletedBallot(ballot);
-          System.out.println("[GrpcPaxosService, learn()] Paxos learner: setting entry " + instance + " as decided");
+      System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts " + entry.getAccepts());
+      if (entry.getAccepts() >= this.serverContext.getSchedule().quorumSize(ballot) && !entry.isDecided()) { // only run this code section once
+        System.out.println("[GrpcPaxosService, learn()] Paxos learner: number of accepts reached quorum");
+        this.serverContext.updateCompletedBallot(ballot);
+        System.out.println("[GrpcPaxosService, learn()] Paxos learner: setting entry " + instance + " as decided");
 
-          entry.setDecided(true);
-          entry.setWriteBallot(ballot);
+        entry.setDecided(true);
+        entry.setWriteBallot(ballot);
 
-          boolean resultFromCommandExecution = true;
-
-          if (valueIsNoOp(value)) {
-            System.out.println("[GrpcPaxosService, learn()] Learned NO-OP command for instance " + instance); // no-op always succeeds
-          } else {
-            // Get the decided command (value is the commandId)
-            RequestRecord requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
-
-            // if I receive the paxos decision before the request (was in MainLoop)
-            while (requestRecord == null) {
-              System.out.println("[GrpcPaxosService, learn()] Pending request record for commandId=" + value + " not available, waiting...");
-              try {
-                synchronized (this.serverContext.getReqHistory()) {
-                  this.serverContext.getReqHistory().wait();
-                }
-              } catch (InterruptedException _) {
-                System.out.println("[GrpcPaxosService, learn()] Interrupted while waiting for request record.");
-              }
-              requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
-            }
-
-            // Execute command
-            DidaMeetingsCommand command = requestRecord.getRequest();
-
-            System.out.println("[GrpcPaxosService, learn()] Learned command for instance " + instance + " with id = " + value);
-            
-            // ensure sequential execution: wait for all previous instances to be executed first
-            // waitForPreviousInstancesToComplete(instance);
-            
-            resultFromCommandExecution = commandExecutor.execute(command);
-            // Set Response
-            System.out.println("Setting response for command with id = " + value + " with resultFromCommandExecution = " + resultFromCommandExecution);
-            requestRecord.setResponse(resultFromCommandExecution);
-            this.serverContext.getReqHistory().moveToProcessed(value); 
-            if (command.getAction() == DidaMeetingsAction.DUMP) {
-              System.out.println(this.serverContext.getPaxosLog());
-            }
-          }
-        } else if (entry.getAccepts() > this.serverContext.getSchedule().quorumSize(ballot)) {
-          System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts has already reached quorum before");
+        if (valueIsNoOp(value)) {
+          System.out.println("[GrpcPaxosService, learn()] Learned NO-OP command for instance " + instance); // no-op always succeeds
         } else {
-          System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts has NOT reached quorum yet");
+          // Get the decided command (value is the commandId)
+          System.out.println("BABABOOEY\n");
+          System.out.println(this.serverContext.getPaxosLog());
+          RequestRecord requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
+
+          // if I receive the paxos decision before the request (was in MainLoop)
+          while (requestRecord == null) {
+            System.out.println("[GrpcPaxosService, learn()] Pending request record for commandId=" + value + " not available, waiting...");
+            try {
+              synchronized (this.serverContext.getReqHistory()) {
+                this.serverContext.getReqHistory().wait();
+              }
+            } catch (InterruptedException _) {
+              System.out.println("[GrpcPaxosService, learn()] Interrupted while waiting for request record.");
+            }
+            requestRecord = this.serverContext.getReqHistory().getRequestRecord(value);
+          }
+
+          // Add request record to command executor worker
+          commandExecutor.put(instance, requestRecord);
+          this.serverContext.getReqHistory().moveToProcessed(value);
+
+          System.out.println("[GrpcPaxosService, learn()] Learned command for instance " + instance + " with id = " + value);
         }
-      } else if (ballot > entry.getAcceptBallot()) {
-        System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");
-        System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot (" + ballot + ") and value (" + value + ") received");
-        entry.setCommandId(value); // set in Paxos Log
-        // entry.setReadBallot(ballot); // CANT BE DONE HERE
-        entry.setAcceptBallot(ballot);
-        entry.setNumberOfAccepts(1); // locally, as a replica, only I accepted so far
+      } else if (entry.getAccepts() > this.serverContext.getSchedule().quorumSize(ballot)) {
+        System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts has already reached quorum before");
+      } else {
+        System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts has NOT reached quorum yet");
       }
-
-      LearnReply response = LearnReply.newBuilder()
-          .setInstance(instance)
-          .setBallot(ballot)
-          .build();
-
-      System.out.println("\n[GrpcPaxosService, learn()] Sending LearnReply: \n instance=" + instance + ", \n ballot=" + ballot);
-
-      responseObserver.onNext(response);
-      responseObserver.onCompleted();
+    } else if (ballot > entry.getAcceptBallot()) {
+      System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");
+      System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot (" + ballot + ") and value (" + value + ") received");
+      entry.setCommandId(value); // set in Paxos Log
+      // entry.setReadBallot(ballot); // CANT BE DONE HERE
+      entry.setAcceptBallot(ballot);
+      entry.setNumberOfAccepts(1); // locally, as a replica, only I accepted so far
     }
+
+    LearnReply response = LearnReply.newBuilder()
+        .setInstance(instance)
+        .setBallot(ballot)
+        .build();
+
+    System.out.println("\n[GrpcPaxosService, learn()] Sending LearnReply: \n instance=" + instance + ", \n ballot=" + ballot);
+
+    responseObserver.onNext(response);
+    responseObserver.onCompleted();
   }
 
   private boolean valueIsNoOp(int value) {
@@ -269,7 +255,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
 
     int previousInstanceIndex = currentInstance - 1;
     PaxosInstance previousInstance = this.serverContext.getPaxosLog().testAndSetEntry(previousInstanceIndex);
-    
+
     while (!previousInstance.isDecided()) {
       System.out.println("[GrpcPaxosService, learn()] Waiting for previous instance " + previousInstanceIndex + " to be decided before executing current instance " + currentInstance);
       try {

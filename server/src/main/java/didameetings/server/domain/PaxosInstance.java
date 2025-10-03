@@ -45,11 +45,11 @@ public class PaxosInstance {
 
   // Getters and setters
   
-  public boolean isDecided() {
+  public synchronized boolean isDecided() {
     return this.decided;
   }
 
-  public int getAcceptBallot() {
+  public synchronized int getAcceptBallot() {
     return this.acceptBallot;
   }
 
@@ -65,7 +65,7 @@ public class PaxosInstance {
     return this.writeBallot;
   }
 
-  public int getAccepts() {
+  public synchronized int getAccepts() {
     return this.numberOfAccepts;
   }
 
@@ -81,7 +81,7 @@ public class PaxosInstance {
     this.writeBallot = newWBallot;
   }
 
-  public void increaseAccepts() {
+  public synchronized void increaseAccepts() {
     this.numberOfAccepts++;
   }
 
