@@ -21,7 +21,7 @@ public class PhaseOneResponseProcessor extends GenericResponseProcessor<DidaMeet
     this.value = -1;
     this.valBallot = -1;
     this.maxBallot = -1;
-    this.lowBallot = l;  // completedBallot of the proposer
+    this.lowBallot = l;  // completedBallot 
     this.highBallot = h; // current ballot of the proposer
     this.scheduler = s;
   }

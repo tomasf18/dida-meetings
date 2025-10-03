@@ -18,12 +18,14 @@ public class PaxosCoordinator {
     private final boolean success;
     private final Map<Integer, RequestRecord> phaseTwoAcceptedValues; // instanceNumber -> phaseTwoValue
     private final Map<Integer, RequestRecord> phaseTwoFreeToProposeValues; // instanceNumber -> phaseTwoValue
+    private final int lastPaxosInstanceNumberFromAcceptors;
 
     public MultiPhaseOneResult(boolean success, Map<Integer, RequestRecord> phaseTwoAcceptedValues,
-        Map<Integer, RequestRecord> phaseTwoFreeToProposeValues) {
+        Map<Integer, RequestRecord> phaseTwoFreeToProposeValues, int lastPaxosInstanceNumberFromAcceptors) {
       this.success = success;
       this.phaseTwoAcceptedValues = phaseTwoAcceptedValues;
       this.phaseTwoFreeToProposeValues = phaseTwoFreeToProposeValues;
+      this.lastPaxosInstanceNumberFromAcceptors = lastPaxosInstanceNumberFromAcceptors;
     }
 
     public boolean isSuccess() {
@@ -51,6 +53,10 @@ public class PaxosCoordinator {
       (m, e) -> m.put(e.getKey(), e.getValue()),
       HashMap::putAll);
     }
+
+    public int getLastPaxosInstanceNumberFromAcceptors() {
+      return lastPaxosInstanceNumberFromAcceptors;
+    }
   }
 
   private final ServerContext serverContext;
@@ -63,10 +69,11 @@ public class PaxosCoordinator {
     this.ballotAborted = false;
   }
 
-  public MultiPhaseOneResult runMultiPhaseOne(int currentBallot, List<Integer> acceptors, int numberOfAcceptors,
-      int quorumSize) {
+  public MultiPhaseOneResult runMultiPhaseOne(int currentBallot, int previousBallot, List<Integer> acceptors, int quorumSize) {
 
     System.out.println("\n[PaxosCoordinator runMultiPhaseOne()] Entering runMultiPhaseOne()");
+
+    int numberOfAcceptors = acceptors.size();
 
     Map<Integer, RequestRecord> phaseTwoAcceptedValues = new HashMap<>();
     Map<Integer, RequestRecord> phaseTwoFreeToProposeValues = new HashMap<>();
@@ -74,9 +81,10 @@ public class PaxosCoordinator {
     MultiPaxosRequest multiPaxosRequest = MultiPaxosRequest
         .newBuilder()
         .setRequestBallot(currentBallot)
+        .setPreviousBallot(previousBallot)
         .build();
 
-    System.out.println("[PaxosCoordinator runMultiPhaseOne()] Sending MultiPaxosRequest: ballot = " + currentBallot);
+    System.out.println("[PaxosCoordinator runMultiPhaseOne()] Sending MultiPaxosRequest: currentBallot = " + currentBallot + ", previousBallot = " + previousBallot);
 
     MultiPaxosResponseProcessor multiPaxosResponseProcessor = new MultiPaxosResponseProcessor();
     GenericResponseCollector<MultiPaxosReply> multiPaxosCollector = new GenericResponseCollector<>(numberOfAcceptors, multiPaxosResponseProcessor);
@@ -86,7 +94,7 @@ public class PaxosCoordinator {
       communicator.getStub(acceptors.get(i)).multiPaxos(multiPaxosRequest, multiPaxosObserver);
     }
 
-    multiPaxosCollector.waitForQuorum(this.serverContext.getSchedule().quorumSize(currentBallot));
+    multiPaxosCollector.waitForQuorum(this.serverContext.getSchedule().quorumSize(previousBallot));
 
     if (!multiPaxosResponseProcessor.getAccepted()) { // there is another leader with a higher ballot
       System.out.println("[PaxosCoordinator runMultiPhaseOne()] MultiPaxos Phase 1 not accepted, aborting ballot.");
@@ -95,16 +103,15 @@ public class PaxosCoordinator {
       if (maxBallot > this.serverContext.getCurrentBallot()) {
         this.serverContext.setCurrentBallot(maxBallot);
       }
-      return new MultiPhaseOneResult(false, new HashMap<>(), new HashMap<>()); // ballot was aborted, return empty map (no phase two values)
+      return new MultiPhaseOneResult(false, new HashMap<>(), new HashMap<>(), -1); // ballot was aborted, return empty map (no phase two values)
     }
     
     // prepare each instance's phase two
-    int lastPaxosInstanceNumberFromAcceptors = multiPaxosResponseProcessor.getLastPaxosInstanceNumberFromAcceptors();
-    if (lastPaxosInstanceNumberFromAcceptors != -1) { // -1 means no instance reported by any acceptor, so I stick to what I had
-      this.serverContext.setEntryNumber(lastPaxosInstanceNumberFromAcceptors + 1);
-    } else {
-      this.serverContext.setEntryNumber(this.serverContext.getPaxosLog().getLastInstanceNumber() + 1);
-    }
+    // if (lastPaxosInstanceNumberFromAcceptors != -1) { // -1 means no instance reported by any acceptor, so I stick to what I had
+    //   this.serverContext.setEntryNumber(lastPaxosInstanceNumberFromAcceptors + 1);
+    // } else {
+    //   this.serverContext.setEntryNumber(this.serverContext.getPaxosLog().getLastInstanceNumber() + 1);
+    // }
 
     System.out.println("[PaxosCoordinator runMultiPhaseOne()] MultiPaxos Phase 1 accepted, preparing Phase 2. Setting next Paxos entry to: " + this.serverContext.getEntryNumber());
 
@@ -175,11 +182,13 @@ public class PaxosCoordinator {
       }
     }
 
-    return new MultiPhaseOneResult(true, phaseTwoAcceptedValues, phaseTwoFreeToProposeValues); // success, return the phase two values
+    return new MultiPhaseOneResult(true, phaseTwoAcceptedValues, phaseTwoFreeToProposeValues, multiPaxosResponseProcessor.getLastPaxosInstanceNumberFromAcceptors()); // success, return the phase two values
   }
 
-  public boolean runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors,
-      int numberOfAcceptors, int quorumSize) {
+  public boolean runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors, int quorumSize) {
+
+    System.out.println("\n[PaxosCoordinator runPhaseTwo()] Entering runPhaseTwo()");
+    int numberOfAcceptors = acceptors.size();     
 
     PhaseTwoRequest phaseTwoRequest = PhaseTwoRequest.newBuilder()
         .setInstance(entryNumber)
@@ -189,7 +198,6 @@ public class PaxosCoordinator {
 
     PhaseTwoResponseProcessor phaseTwoProcessor = new PhaseTwoResponseProcessor(quorumSize);
 
-    System.out.println("\n[PaxosCoordinator runPhaseTwo()] Entering runPhaseTwo()");
     System.out.println("[PaxosCoordinator runPhaseTwo()] Sending PhaseTwoRequest: instance=" + entryNumber + ", ballot=" + ballot + ", value=" + phaseTwoValue);
 
     GenericResponseCollector<PhaseTwoReply> phaseTwoCollector = new GenericResponseCollector<>(numberOfAcceptors,

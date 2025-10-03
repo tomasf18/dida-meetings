@@ -132,16 +132,6 @@ public class ServerContext {
         return ballot;
     }
 
-    /** -> Ignore until step 3
-     * Updates the server's record of the latest completed ballot by calling
-     * findMaxDecidedBallot().
-     * It ignores the input ballot and instead calls findMaxDecidedBallot() to get
-     * the current highest decided ballot.
-     * If the new ballot is higher than the previous, updates the record and
-     * notifies waiting threads.
-     * In short: Tracks the most recent ballot for which consensus has been reached
-     * and wakes up any waiting processes.
-     */
     public synchronized void updateCompletedBallot(int ballot) {
         // WARNING: THIS ONLY WORKS FOR CONFIGURATIONS WHERE THERE IS NO NEED FOR
         // STATE-TRANSFER!!!!!
@@ -157,10 +147,12 @@ public class ServerContext {
     public synchronized int waitForCompletedBallot(int ballot) {
         while (this.completedBallot < ballot) {
             try {
+                System.out.println("[ServerContext] Waiting for completed ballot to reach " + ballot);
                 wait();
             } catch (InterruptedException e) {
             }
         }
+        System.out.println("[ServerContext] Woke up, completed ballot is now " + this.completedBallot);
         return this.completedBallot;
     }
 
