@@ -58,7 +58,7 @@ public class LeaderLoop implements Runnable {
       
       // if we reach here, we are still the leader and the previous phases were successful
       this.serverContext.setCompletedBallot(currentBallot);
-      this.notifyAll(); // answer to master with new completed ballot
+      // this.notifyAll(); // answer to master with new completed ballot
 
       if (leadershipContext.lastPaxosInstanceNumber != -1) { // -1 means no instance reported by any acceptor, so I stick to what I had
         this.serverContext.setEntryNumber(leadershipContext.lastPaxosInstanceNumber + 1);
@@ -131,7 +131,7 @@ public class LeaderLoop implements Runnable {
   private void processRequestQueue(LeadershipContext leadershipContext) {
     try {
       while (!Thread.currentThread().isInterrupted()) {
-        this.debugMode.awaitUnfrozen();
+        
         RequestRecord requestRecord = waitForNextRequest();
         
         requestRecord.setBeingProcessed(true);

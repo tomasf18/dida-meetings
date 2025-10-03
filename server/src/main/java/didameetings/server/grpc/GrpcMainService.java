@@ -22,6 +22,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   public void open(DidaMeetingsMain.OpenRequest request,
       StreamObserver<DidaMeetingsMain.OpenReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
+    this.serverContext.getDebugMode().awaitUnfrozen();
 
     System.out.println("\n[GrpcMainService] Entering open()");
     System.out.println("[GrpcMainService] Received OpenRequest:");
@@ -53,6 +54,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   @Override
   public void add(DidaMeetingsMain.AddRequest request, StreamObserver<DidaMeetingsMain.AddReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
+    this.serverContext.getDebugMode().awaitUnfrozen();
     System.out.println("\n[GrpcMainService] Entering add()");
     System.out.println("[GrpcMainService] Received AddRequest:");
     System.out.println("  reqId=" + request.getReqId());
@@ -89,6 +91,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   public void topic(DidaMeetingsMain.TopicRequest request,
       StreamObserver<DidaMeetingsMain.TopicReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
+    this.serverContext.getDebugMode().awaitUnfrozen();
     System.out.println("\n[GrpcMainService] Entering topic()");
     System.out.println("[GrpcMainService] Received TopicRequest:");
     System.out.println("  reqId=" + request.getReqId());
@@ -127,6 +130,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   public void close(DidaMeetingsMain.CloseRequest request,
       StreamObserver<DidaMeetingsMain.CloseReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
+    this.serverContext.getDebugMode().awaitUnfrozen();
     System.out.println("\n[GrpcMainService] Entering close()");
     System.out.println("[GrpcMainService] Received CloseRequest:");
     System.out.println("  reqId=" + request.getReqId());
@@ -161,6 +165,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   public void dump(DidaMeetingsMain.DumpRequest request,
       StreamObserver<DidaMeetingsMain.DumpReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
+    this.serverContext.getDebugMode().awaitUnfrozen();
     System.out.println("\n[GrpcMainService] Entering dump()");
     System.out.println("[GrpcMainService] Received DumpRequest:");
     System.out.println("  reqId=" + request.getReqId());

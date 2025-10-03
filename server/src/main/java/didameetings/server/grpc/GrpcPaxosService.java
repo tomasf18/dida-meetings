@@ -34,6 +34,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     System.out.println("\n[GrpcPaxosService, multiPaxos()] Entering multiPaxos()");
     System.out.println("[GrpcPaxosService, multiPaxos()] Received multi-paxos for ballot = " + request.getRequestBallot());
     serverContext.getDebugMode().slowModeSleep();
+    this.serverContext.getDebugMode().awaitUnfrozen();
 
     int ballotFromProposer = request.getRequestBallot();
     int previousBallot = request.getPreviousBallot();
@@ -92,6 +93,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     System.out.println("  requestBallot=" + request.getRequestBallot());
     System.out.println("  value=" + request.getValue());
     serverContext.getDebugMode().slowModeSleep();
+    this.serverContext.getDebugMode().awaitUnfrozen();
 
     int instance = request.getInstance();
     int ballot = request.getRequestBallot();
@@ -166,6 +168,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     System.out.println("  ballot=" + request.getBallot());
     System.out.println("  value=" + request.getValue());
     serverContext.getDebugMode().slowModeSleep();
+    this.serverContext.getDebugMode().awaitUnfrozen();
 
     int instance = request.getInstance();
     int ballot = request.getBallot();
