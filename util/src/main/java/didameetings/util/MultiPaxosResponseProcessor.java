@@ -6,6 +6,7 @@ import java.util.Map;
 
 import didameetings.DidaMeetingsPaxos.MultiPaxosReply;
 import didameetings.DidaMeetingsPaxos.UndecidedEntry;
+import didameetings.configs.Schedule;
 
 public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiPaxosReply> {
 
@@ -35,14 +36,20 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
         }
     }
 
-    private boolean accepted;
+    private Schedule schedule;
+    private int lowBallot;
+    private int highBallot;
     private int maxBallot;
+    private boolean accepted;
     private Map<Integer, InstanceState> instancesState;
     private int lastPaxosInstanceNumberFromAcceptors;
 
-    public MultiPaxosResponseProcessor() {
-        this.accepted = true;
+    public MultiPaxosResponseProcessor(Schedule schedule, int lowBallot, int highBallot) {
+        this.schedule = schedule;
+        this.lowBallot = lowBallot;
+        this.highBallot = highBallot;
         this.maxBallot = -1;
+        this.accepted = true;
         this.instancesState = new HashMap<>();
         this.lastPaxosInstanceNumberFromAcceptors = -1;
     }
@@ -66,8 +73,7 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
     @Override
     boolean onNext(ArrayList<MultiPaxosReply> allResponses, MultiPaxosReply lastResponse) {
         if (!lastResponse.getAccepted()) { // leadership lost to a higher ballot
-            System.out.println("[PhaseOneBogusProcessor onNext()] Received NACK from serverId=" + lastResponse.getServerId()
-                    + " with maxBallot=" + lastResponse.getMaxBallot());
+            System.out.println("[PhaseOneBogusProcessor onNext()] Received NACK from serverId=" + lastResponse.getServerId() + " with maxBallot=" + lastResponse.getMaxBallot());
             System.out.println("[PhaseOneBogusProcessor onNext()] Giving up the leadership for now");
             this.accepted = false;
             this.maxBallot = Math.max(this.maxBallot, lastResponse.getMaxBallot());

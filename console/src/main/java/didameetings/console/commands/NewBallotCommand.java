@@ -60,6 +60,7 @@ public class NewBallotCommand implements Command<ConsoleContext> {
 
       NewBallotReply reply = collector.getCollectedResponses().getFirst();
       ctx.setCompletedBallot(reply.getCompletedBallot());
+      System.out.println("New ballot " + ballot + " accepted by replica " + replica + ", completedBallot=" + reply.getCompletedBallot());
     });
   }
 

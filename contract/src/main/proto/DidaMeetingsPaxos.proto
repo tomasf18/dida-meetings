@@ -46,7 +46,7 @@ message LearnReply {
 
 message MultiPaxosRequest {
   int32 requestBallot = 1;
-  int32 previousBallot = 2;
+  int32 completedBallot = 2;
 }
 
 message MultiPaxosReply {

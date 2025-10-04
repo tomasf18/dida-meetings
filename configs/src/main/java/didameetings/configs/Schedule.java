@@ -10,7 +10,7 @@ public interface Schedule {
 
   List<Integer> acceptors(int ballot);
 
-  List<Integer> acceptorsInRange(int low_ballot, int high_ballot);
+  List<Integer> acceptorsInRange(int lowBallot, int highBallot);
 
   boolean isAcceptor(int node, int ballot);
 
@@ -21,4 +21,6 @@ public interface Schedule {
   int leader(int ballot);
 
   int quorumSize(int ballot);
+
+  int quorumSizeInRange(int lowBallot, int highBallot);
 }

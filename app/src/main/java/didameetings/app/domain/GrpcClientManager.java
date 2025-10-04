@@ -23,6 +23,9 @@ public class GrpcClientManager {
     this.targets = IntStream.range(0, numberOfServers)
         .mapToObj(i -> host + ":" + (basePort + i))
         .toArray(String[]::new);
+    for (String target : targets) {
+      System.out.println("Target: " + target);
+    }
   }
 
   public void initializeComms() {

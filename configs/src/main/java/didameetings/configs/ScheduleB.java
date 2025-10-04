@@ -28,10 +28,10 @@ public class ScheduleB implements Schedule {
       return this.acceptorsEnd;
   }
 
-  public List<Integer> acceptorsInRange(int low_ballot, int high_ballot) {
-    if (high_ballot < 2)
+  public List<Integer> acceptorsInRange(int lowBallot, int highBallot) {
+    if (highBallot < 2)
       return this.acceptorsStart;
-    else if (low_ballot >= 2)
+    else if (lowBallot >= 2)
       return this.acceptorsEnd;
     else
       return this.acceptorsAll;
@@ -68,4 +68,12 @@ public class ScheduleB implements Schedule {
       return 3;
   }
 
+  public int quorumSizeInRange(int lowBallot, int highBallot) {
+    if (highBallot < 2)
+      return 2;
+    else if (lowBallot >= 2)
+      return 3;
+    else
+      return this.acceptorsAll.size() / 2 + 1;
+  }
 }

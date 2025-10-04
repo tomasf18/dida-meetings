@@ -2,6 +2,7 @@ package didameetings.server.state;
 
 import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.domain.PaxosCoordinator;
+import didameetings.server.domain.PaxosInstance;
 import didameetings.server.domain.RequestRecord;
 
 import java.util.List;
@@ -26,47 +27,23 @@ public class LeaderLoop implements Runnable {
         continue;
       }
       
-      boolean lostLeadership = false;
-
-      System.out.println("[LeaderLoop] I'm the leader");
-      int currentBallot = serverContext.getCurrentBallot();
-      int currentBallotQuorumSize = serverContext.getSchedule().quorumSize(currentBallot);
-      List<Integer> currentBallotAcceptors = this.serverContext.getSchedule().acceptors(currentBallot);
-      LeadershipContext leadershipContext = new LeadershipContext(currentBallot, currentBallotQuorumSize, currentBallotAcceptors);
+      LeadershipContext context = initializeLeadershipContext();
+      boolean phaseTwoSuccess = true;
 
       if (serverContext.isNewlyElected()) {
-        for (int previousBallot = this.serverContext.getCurrentBallot() - 1; previousBallot >= this.serverContext.getCompletedBallot(); previousBallot--) {
-          System.out.println("[LeaderLoop run()] Cleaning up undecided entries from previous ballot " + previousBallot);
-          
-          int previousBallotQuorumSize = serverContext.getSchedule().quorumSize(previousBallot);
-          List<Integer> previousBallotAcceptors = this.serverContext.getSchedule().acceptors(previousBallot);
-          leadershipContext.updatePreviousBallotContext(previousBallot, previousBallotQuorumSize, previousBallotAcceptors);
-
-          boolean phaseTwoSuccess = true;
-          
-          phaseTwoSuccess = runPhasesForPreviousBallot(currentBallot, leadershipContext);
-          if (!phaseTwoSuccess) {
-            lostLeadership = true;
-            break;
-          }
+        phaseTwoSuccess = handleNewlyElectedLeader(context);
+        if (!phaseTwoSuccess) {
+          continue;
         }
       }
-      
-      if (lostLeadership) {
-        continue;
-      }
-      
-      // if we reach here, we are still the leader and the previous phases were successful
-      this.serverContext.setCompletedBallot(currentBallot);
-      //this.notifyAll(); // answer to master with new completed ballot
 
-      if (leadershipContext.lastPaxosInstanceNumber != -1) { // -1 means no instance reported by any acceptor, so I stick to what I had
-        this.serverContext.setEntryNumber(leadershipContext.lastPaxosInstanceNumber + 1);
-      } else {
-        this.serverContext.setEntryNumber(this.serverContext.getPaxosLog().getLastInstanceNumber() + 1);
+      serverContext.setCompletedBallot(serverContext.getCurrentBallot());
+
+      synchronized (serverContext) {
+        serverContext.notifyAll(); // notify all waiting threads that a new ballot is completed
       }
 
-      processRequestQueue(leadershipContext);
+      processRequestQueue(context);
 
     }
   }
@@ -86,40 +63,48 @@ public class LeaderLoop implements Runnable {
     return true;
   }
 
-  private boolean runPhasesForPreviousBallot(int currentBallot, LeadershipContext leadershipContext) {
-    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(currentBallot, leadershipContext.previousBallot, leadershipContext.previousBallotAcceptors, leadershipContext.previousBallotQuorumSize);
+  private LeadershipContext initializeLeadershipContext() {
+    System.out.println("[LeaderLoop] I'm the leader");
+    int currentBallot = serverContext.getCurrentBallot();
+    int completedBallot = serverContext.getCompletedBallot();
+    List<Integer> acceptors = this.serverContext.getSchedule().acceptorsInRange(completedBallot, currentBallot);
+    int quorumSize = this.serverContext.getSchedule().quorumSizeInRange(completedBallot, currentBallot);
+    return new LeadershipContext(currentBallot, completedBallot, quorumSize, acceptors);
+  }
+
+  private boolean handleNewlyElectedLeader(LeadershipContext context) {
+    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.currentBallot, context.completedBallot, context.acceptors, context.quorumSize);
     serverContext.setNewlyElected(false);
-    leadershipContext.setLastPaxosInstanceNumber(Math.max(leadershipContext.lastPaxosInstanceNumber, phaseOneResult.getLastPaxosInstanceNumberFromAcceptors()));
     
     if (phaseOneResult.isSuccess()) {
-      return executePhaseTwoForInstances(phaseOneResult, leadershipContext);
+      return executePhasesTwoForInstances(phaseOneResult, context);
     } else {
       System.out.println("[LeaderLoop run()] MultiPhaseOne failed, leadership lost");
       return false;
     }
   }
 
-  private boolean executePhaseTwoForInstances(PaxosCoordinator.MultiPhaseOneResult phaseOneResult, LeadershipContext leadershipContext) {
+  private boolean executePhasesTwoForInstances(PaxosCoordinator.MultiPhaseOneResult phaseOneResult, LeadershipContext context) {
     Map<Integer, RequestRecord> phaseTwoAcceptedValues = phaseOneResult.getPhaseTwoAcceptedValues();
     Map<Integer, RequestRecord> phaseTwoFreeToProposeValues = phaseOneResult.getPhaseTwoFreeToProposeValues();
 
     // First, propose all phase two accepted values
-    if (!executePhaseTwoForValues(phaseTwoAcceptedValues, "accepted", leadershipContext)) {
+    if (!executePhaseTwoForValues(phaseTwoAcceptedValues, "accepted", context)) {
       return false;
     }
 
     // Only after all accepted values are successfully processed, handle free to propose values
-    return executePhaseTwoForValues(phaseTwoFreeToProposeValues, "free to propose", leadershipContext);
+    return executePhaseTwoForValues(phaseTwoFreeToProposeValues, "free to propose", context);
   }
 
-  private boolean executePhaseTwoForValues(Map<Integer, RequestRecord> values, String valueType, LeadershipContext leadershipContext) {
+  private boolean executePhaseTwoForValues(Map<Integer, RequestRecord> values, String valueType, LeadershipContext context) {
     System.out.println("[LeaderLoop run()] Processing " + values.size() + " " + valueType + " values");
     for (Map.Entry<Integer, RequestRecord> entry : values.entrySet()) {
       int instanceNumber = entry.getKey();
       RequestRecord phaseTwoReqRecord = entry.getValue();
       int phaseTwoValue = phaseTwoReqRecord.getId();
       System.out.println("[LeaderLoop run()] Running Phase 2 for instance " + instanceNumber + " with " + valueType + " value " + phaseTwoValue);
-      boolean success = paxosCoordinator.runPhaseTwo(instanceNumber, leadershipContext.currentBallot, phaseTwoValue, leadershipContext.currentBallotAcceptors, leadershipContext.currentBallotQuorumSize);
+      boolean success = paxosCoordinator.runPhaseTwo(instanceNumber, context.currentBallot, phaseTwoValue, context.acceptors, context.quorumSize);
       if (!success) {
         System.out.println("[LeaderLoop run()] Phase 2 for instance " + instanceNumber + " failed, leadership lost");
         return false;
@@ -128,7 +113,7 @@ public class LeaderLoop implements Runnable {
     return true;
   }
 
-  private void processRequestQueue(LeadershipContext leadershipContext) {
+  private void processRequestQueue(LeadershipContext context) {
     try {
       while (!Thread.currentThread().isInterrupted()) {
         this.debugMode.awaitUnfrozen();
@@ -139,7 +124,7 @@ public class LeaderLoop implements Runnable {
         this.serverContext.getPaxosLog().testAndSetEntry(entryNumber, serverContext.getCurrentBallot()); // immediately create an undecided entry
         serverContext.incrementEntryNumber();
 
-        boolean success = paxosCoordinator.runPhaseTwo(entryNumber, leadershipContext.currentBallot, requestRecord.getId(), leadershipContext.currentBallotAcceptors, leadershipContext.currentBallotQuorumSize);
+        boolean success = paxosCoordinator.runPhaseTwo(entryNumber, context.currentBallot, requestRecord.getId(), context.acceptors, context.quorumSize);
         if (!success) {
           break;
         }
@@ -161,28 +146,15 @@ public class LeaderLoop implements Runnable {
 
   private static class LeadershipContext {
     final int currentBallot;
-    final int currentBallotQuorumSize;
-    final List<Integer> currentBallotAcceptors;
-    int previousBallot;
-    int previousBallotQuorumSize;
-    List<Integer> previousBallotAcceptors;
-    int lastPaxosInstanceNumber;
+    final int completedBallot;
+    final int quorumSize;
+    final List<Integer> acceptors;
 
-    LeadershipContext(int currentBallot, int currentBallotQuorumSize, List<Integer> currentBallotAcceptors) {
+    LeadershipContext(int currentBallot, int completedBallot, int quorumSize, List<Integer> acceptors) {
       this.currentBallot = currentBallot;
-      this.currentBallotQuorumSize = currentBallotQuorumSize;
-      this.currentBallotAcceptors = currentBallotAcceptors;
-      this.lastPaxosInstanceNumber = -1;
-    }
-
-    void updatePreviousBallotContext(int previousBallot, int previousBallotQuorumSize, List<Integer> previousBallotAcceptors) {
-      this.previousBallot = previousBallot;
-      this.previousBallotQuorumSize = previousBallotQuorumSize;
-      this.previousBallotAcceptors = previousBallotAcceptors;
-    }
-
-    void setLastPaxosInstanceNumber(int lastPaxosInstanceNumber) {
-      this.lastPaxosInstanceNumber = lastPaxosInstanceNumber;
+      this.completedBallot = completedBallot;
+      this.quorumSize = quorumSize;
+      this.acceptors = acceptors;
     }
   }
 }

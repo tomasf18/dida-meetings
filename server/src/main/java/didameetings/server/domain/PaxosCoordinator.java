@@ -69,24 +69,23 @@ public class PaxosCoordinator {
     this.ballotAborted = false;
   }
 
-  public MultiPhaseOneResult runMultiPhaseOne(int currentBallot, int previousBallot, List<Integer> acceptors, int quorumSize) {
+  public MultiPhaseOneResult runMultiPhaseOne(int currentBallot, int completedBallot, List<Integer> acceptors, int quorumSize) {
 
     System.out.println("\n[PaxosCoordinator runMultiPhaseOne()] Entering runMultiPhaseOne()");
 
     int numberOfAcceptors = acceptors.size();
-
     Map<Integer, RequestRecord> phaseTwoAcceptedValues = new HashMap<>();
     Map<Integer, RequestRecord> phaseTwoFreeToProposeValues = new HashMap<>();
 
     MultiPaxosRequest multiPaxosRequest = MultiPaxosRequest
         .newBuilder()
         .setRequestBallot(currentBallot)
-        .setPreviousBallot(previousBallot)
+        .setCompletedBallot(completedBallot)
         .build();
 
-    System.out.println("[PaxosCoordinator runMultiPhaseOne()] Sending MultiPaxosRequest: currentBallot = " + currentBallot + ", previousBallot = " + previousBallot);
+    System.out.println("[PaxosCoordinator runMultiPhaseOne()] Sending MultiPaxosRequest: currentBallot = " + currentBallot + ", completedBallot = " + completedBallot);
 
-    MultiPaxosResponseProcessor multiPaxosResponseProcessor = new MultiPaxosResponseProcessor();
+    MultiPaxosResponseProcessor multiPaxosResponseProcessor = new MultiPaxosResponseProcessor(serverContext.getSchedule(), completedBallot, currentBallot);
     GenericResponseCollector<MultiPaxosReply> multiPaxosCollector = new GenericResponseCollector<>(numberOfAcceptors, multiPaxosResponseProcessor);
 
     for (int i = 0; i < numberOfAcceptors; i++) {
@@ -94,7 +93,7 @@ public class PaxosCoordinator {
       communicator.getStub(acceptors.get(i)).multiPaxos(multiPaxosRequest, multiPaxosObserver);
     }
 
-    multiPaxosCollector.waitForQuorum(this.serverContext.getSchedule().quorumSize(previousBallot));
+    multiPaxosCollector.waitForQuorum(quorumSize); // Make sure current quorum intersects with >= completedBallot quorum
 
     if (!multiPaxosResponseProcessor.getAccepted()) { // there is another leader with a higher ballot
       System.out.println("[PaxosCoordinator runMultiPhaseOne()] MultiPaxos Phase 1 not accepted, aborting ballot.");

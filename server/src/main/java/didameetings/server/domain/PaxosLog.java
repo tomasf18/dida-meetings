@@ -58,17 +58,16 @@ public class PaxosLog {
     return undecidedInstances;
   }
 
-  public synchronized List<Integer> getUndecidedInstancesUnderBallot(int ballot) {
+  public synchronized List<Integer> getUndecidedInstancesSinceCompletedBallot(int completedBallot) {
     List<Integer> undecidedInstances = new ArrayList<>();
     for (int i = 0; i < this.log.size(); i++) {
       PaxosInstance entry = this.log.get(i);
-      if (entry != null && entry.getReadBallot() == ballot && !entry.isDecided()) {
+      if (entry != null && !entry.isDecided() && entry.getReadBallot() >= completedBallot) {
         undecidedInstances.add(i);
       }
     }
     return undecidedInstances;
   }
-  
 
   @Override
   public String toString() {

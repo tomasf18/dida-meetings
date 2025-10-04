@@ -36,14 +36,14 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     this.serverContext.getDebugMode().awaitUnfrozen();
 
     int ballotFromProposer = request.getRequestBallot();
-    int previousBallot = request.getPreviousBallot();
+    int completedBallot = this.serverContext.getCompletedBallot();
     boolean accepted = false;
     List<UndecidedEntry> entries = new ArrayList<>();
     
     if (ballotFromProposer >= this.serverContext.getCurrentBallot()) {
       accepted = true;
       System.out.println("[GrpcPaxosService, multiPaxos()] Getting all undecided entries and setting their readBallot to " + ballotFromProposer);
-      entries = getAllUndecidedEntriesForPreviousBallotAndSetReadBallot(previousBallot, ballotFromProposer);
+      entries = getAllUndecidedEntriesSinceCompletedBallotAndSetReadBallot(completedBallot, ballotFromProposer);
       serverContext.setCurrentBallot(ballotFromProposer);
     }
 
@@ -55,7 +55,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
         .addAllEntries(entries);
 
     MultiPaxosReply response = responseBuilder.build();
-    System.out.println("[GrpcPaxosService, multiPaxos()] Sending MultiPaxosReply for previous ballot " + previousBallot + " with "
+    System.out.println("[GrpcPaxosService, multiPaxos()] Sending MultiPaxosReply for completed ballot " + completedBallot + " with "
         + response.getEntriesCount() + " paxos entries: \n serverId=" + response.getServerId() + ", \n requestBallot="
         + response.getRequestBallot() + ", \n accepted=" + response.getAccepted() + ", \n maxBallot="
         + response.getMaxBallot());
@@ -67,9 +67,9 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     responseObserver.onCompleted();
   }
 
-  private List<UndecidedEntry> getAllUndecidedEntriesForPreviousBallotAndSetReadBallot(int previousBallot, int ballotFromProposer) {
+  private List<UndecidedEntry> getAllUndecidedEntriesSinceCompletedBallotAndSetReadBallot(int completedBallot, int ballotFromProposer) {
     ArrayList<UndecidedEntry> entries = new ArrayList<>();
-    List<Integer> undecidedInstances = serverContext.getPaxosLog().getUndecidedInstancesUnderBallot(previousBallot);
+    List<Integer> undecidedInstances = serverContext.getPaxosLog().getUndecidedInstancesSinceCompletedBallot(completedBallot);
     for (int instanceNumber : undecidedInstances) {
       PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(instanceNumber, ballotFromProposer);
       entry.setReadBallot(ballotFromProposer);
@@ -102,7 +102,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     
     PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance, ballot);
 
-    if (entry.getReadBallot() < ballot) { // happens when this replica didn't had yet the accepted instances reported to leader by other replicas in phase1
+    if (ballot > entry.getReadBallot()) {
       entry.setReadBallot(ballot);
     }
 
@@ -228,9 +228,9 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
       System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");
       System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot (" + ballot + ") and value (" + value + ") received");
       entry.setCommandId(value); // set in Paxos Log
-      // entry.setReadBallot(ballot); // CANT BE DONE HERE
+      entry.setReadBallot(ballot); // CANT BE DONE HERE
       entry.setAcceptBallot(ballot);
-      entry.setNumberOfAccepts(1); // locally, as a replica, only I accepted so far
+      entry.setNumberOfAccepts(1); // locally, as a replica, only me accepted so far
     }
 
     LearnReply response = LearnReply.newBuilder()
