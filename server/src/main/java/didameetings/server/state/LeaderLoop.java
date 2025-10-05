@@ -116,7 +116,6 @@ public class LeaderLoop implements Runnable {
   private void processRequestQueue(LeadershipContext context) {
     try {
       while (!Thread.currentThread().isInterrupted()) {
-        this.debugMode.awaitUnfrozen();
         RequestRecord requestRecord = waitForNextRequest();
         
         requestRecord.setBeingProcessed(true);
