@@ -229,6 +229,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
       System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot (" + ballot + ") and value (" + value + ") received");
       entry.setCommandId(value); // set in Paxos Log
       entry.setReadBallot(ballot); // CANT BE DONE HERE
+      // entry.setWriteBallot(ballot); // might happen that I receive a learn even before I process phase 2 for that instance
       entry.setAcceptBallot(ballot);
       entry.setNumberOfAccepts(1); // locally, as a replica, only me accepted so far
     }
@@ -246,37 +247,5 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
 
   private boolean valueIsNoOp(int value) {
     return value == -1;
-  }
-
-  private void waitForPreviousInstancesToComplete(int currentInstance) {
-    if (currentInstance == 0) {
-      return; // no previous instances to wait for
-    }
-
-    int previousInstanceIndex = currentInstance - 1;
-    PaxosInstance previousInstance = this.serverContext.getPaxosLog().testAndSetEntry(previousInstanceIndex);
-
-    while (!previousInstance.isDecided()) {
-      System.out.println("[GrpcPaxosService, learn()] Waiting for previous instance " + previousInstanceIndex + " to be decided before executing current instance " + currentInstance);
-      try {
-        synchronized (previousInstance) {
-          previousInstance.wait();
-        }
-      } catch (InterruptedException _) {
-        System.out.println("[GrpcPaxosService, learn()] Interrupted while waiting for previous instance to be decided.");
-      }
-      previousInstance = this.serverContext.getPaxosLog().testAndSetEntry(previousInstanceIndex);
-    }
-
-    System.out.println("[GrpcPaxosService, learn()] Previous instance " + previousInstanceIndex + " is decided, proceeding with current instance " + currentInstance);
-
-    int previousInstanceCommandId = previousInstance.getCommandId();
-
-    RequestRecord previousRequestRecord = this.serverContext.getReqHistory().getRequestRecord(previousInstanceCommandId);
-    if (previousRequestRecord != null) {
-      System.out.println("[GrpcPaxosService, learn()] Waiting for previous instance " + previousInstanceIndex + " (commandId=" + previousInstanceCommandId + ") to complete before executing current instance " + currentInstance);
-      previousRequestRecord.waitForResponse(); // This will block until the previous command is executed
-      System.out.println("[GrpcPaxosService, learn()] Previous instance " + previousInstanceIndex + " completed, proceeding with current instance " + currentInstance);
-    }
   }
 }

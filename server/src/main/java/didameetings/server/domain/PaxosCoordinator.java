@@ -106,11 +106,12 @@ public class PaxosCoordinator {
     }
     
     // prepare each instance's phase two
-    // if (lastPaxosInstanceNumberFromAcceptors != -1) { // -1 means no instance reported by any acceptor, so I stick to what I had
-    //   this.serverContext.setEntryNumber(lastPaxosInstanceNumberFromAcceptors + 1);
-    // } else {
-    //   this.serverContext.setEntryNumber(this.serverContext.getPaxosLog().getLastInstanceNumber() + 1);
-    // }
+    int lastPaxosInstanceNumberFromAcceptors = multiPaxosResponseProcessor.getLastPaxosInstanceNumberFromAcceptors();
+    if (lastPaxosInstanceNumberFromAcceptors != -1) { // -1 means no instance reported by any acceptor, so I stick to what I had
+      this.serverContext.setEntryNumber(lastPaxosInstanceNumberFromAcceptors + 1);
+    } else {
+      this.serverContext.setEntryNumber(this.serverContext.getPaxosLog().getLastInstanceNumber() + 1);
+    }
 
     System.out.println("[PaxosCoordinator runMultiPhaseOne()] MultiPaxos Phase 1 accepted, preparing Phase 2. Setting next Paxos entry to: " + this.serverContext.getEntryNumber());
 

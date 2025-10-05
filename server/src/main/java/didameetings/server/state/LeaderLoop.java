@@ -38,11 +38,12 @@ public class LeaderLoop implements Runnable {
       }
 
       serverContext.setCompletedBallot(serverContext.getCurrentBallot());
-
+      
       synchronized (serverContext) {
         serverContext.notifyAll(); // notify all waiting threads that a new ballot is completed
       }
-
+      
+      updateLeadershipContext(context); // to refresh acceptors and quorum size
       processRequestQueue(context);
 
     }
@@ -63,17 +64,27 @@ public class LeaderLoop implements Runnable {
     return true;
   }
 
-  private LeadershipContext initializeLeadershipContext() {
-    System.out.println("[LeaderLoop] I'm the leader");
+  private LeadershipParams getLeadershipParams() {
     int currentBallot = serverContext.getCurrentBallot();
     int completedBallot = serverContext.getCompletedBallot();
     List<Integer> acceptors = this.serverContext.getSchedule().acceptorsInRange(completedBallot, currentBallot);
     int quorumSize = this.serverContext.getSchedule().quorumSizeInRange(completedBallot, currentBallot);
-    return new LeadershipContext(currentBallot, completedBallot, quorumSize, acceptors);
+    return new LeadershipParams(currentBallot, completedBallot, quorumSize, acceptors);
+  }
+
+  private LeadershipContext initializeLeadershipContext() {
+    System.out.println("[LeaderLoop] I'm the leader");
+    LeadershipParams params = getLeadershipParams();
+    return new LeadershipContext(params.currentBallot, params.completedBallot, params.quorumSize, params.acceptors);
+  }
+
+  private void updateLeadershipContext(LeadershipContext context) {
+    LeadershipParams params = getLeadershipParams();
+    context.updateContext(params.currentBallot, params.completedBallot, params.quorumSize, params.acceptors);
   }
 
   private boolean handleNewlyElectedLeader(LeadershipContext context) {
-    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.currentBallot, context.completedBallot, context.acceptors, context.quorumSize);
+    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.getCurrentBallot(), context.getCompletedBallot(), context.getAcceptors(), context.getQuorumSize());
     serverContext.setNewlyElected(false);
     
     if (phaseOneResult.isSuccess()) {
@@ -104,7 +115,7 @@ public class LeaderLoop implements Runnable {
       RequestRecord phaseTwoReqRecord = entry.getValue();
       int phaseTwoValue = phaseTwoReqRecord.getId();
       System.out.println("[LeaderLoop run()] Running Phase 2 for instance " + instanceNumber + " with " + valueType + " value " + phaseTwoValue);
-      boolean success = paxosCoordinator.runPhaseTwo(instanceNumber, context.currentBallot, phaseTwoValue, context.acceptors, context.quorumSize);
+      boolean success = paxosCoordinator.runPhaseTwo(instanceNumber, context.getCurrentBallot(), phaseTwoValue, context.getAcceptors(), context.getQuorumSize());
       if (!success) {
         System.out.println("[LeaderLoop run()] Phase 2 for instance " + instanceNumber + " failed, leadership lost");
         return false;
@@ -123,7 +134,7 @@ public class LeaderLoop implements Runnable {
         this.serverContext.getPaxosLog().testAndSetEntry(entryNumber, serverContext.getCurrentBallot()); // immediately create an undecided entry
         serverContext.incrementEntryNumber();
 
-        boolean success = paxosCoordinator.runPhaseTwo(entryNumber, context.currentBallot, requestRecord.getId(), context.acceptors, context.quorumSize);
+        boolean success = paxosCoordinator.runPhaseTwo(entryNumber, context.getCurrentBallot(), requestRecord.getId(), context.getAcceptors(), context.getQuorumSize());
         if (!success) {
           break;
         }
@@ -143,13 +154,50 @@ public class LeaderLoop implements Runnable {
     return requestHistory.getFirstAvailablePending();
   }
 
-  private static class LeadershipContext {
+  private static class LeadershipParams {
     final int currentBallot;
     final int completedBallot;
     final int quorumSize;
     final List<Integer> acceptors;
 
+    LeadershipParams(int currentBallot, int completedBallot, int quorumSize, List<Integer> acceptors) {
+      this.currentBallot = currentBallot;
+      this.completedBallot = completedBallot;
+      this.quorumSize = quorumSize;
+      this.acceptors = acceptors;
+    }
+  }
+
+  private static class LeadershipContext {
+    int currentBallot;
+    int completedBallot;
+    int quorumSize;
+    List<Integer> acceptors;
+
     LeadershipContext(int currentBallot, int completedBallot, int quorumSize, List<Integer> acceptors) {
+      this.currentBallot = currentBallot;
+      this.completedBallot = completedBallot;
+      this.quorumSize = quorumSize;
+      this.acceptors = acceptors;
+    }
+
+    public int getCurrentBallot() {
+      return currentBallot;
+    }
+
+    public int getCompletedBallot() {
+      return completedBallot;
+    }
+
+    public int getQuorumSize() {
+      return quorumSize;
+    }
+
+    public List<Integer> getAcceptors() {
+      return acceptors;
+    }
+
+    public void updateContext(int currentBallot, int completedBallot, int quorumSize, List<Integer> acceptors) {
       this.currentBallot = currentBallot;
       this.completedBallot = completedBallot;
       this.quorumSize = quorumSize;
