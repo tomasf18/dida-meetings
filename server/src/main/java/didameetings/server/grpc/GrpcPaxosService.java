@@ -36,14 +36,14 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     this.serverContext.getDebugMode().awaitUnfrozen();
 
     int ballotFromProposer = request.getRequestBallot();
-    int completedBallot = this.serverContext.getCompletedBallot();
+    int completedBallot = request.getCompletedBallot();
     boolean accepted = false;
-    List<UndecidedEntry> entries = new ArrayList<>();
-    
+    List<EntryReply> entries = new ArrayList<>();
+
     if (ballotFromProposer >= this.serverContext.getCurrentBallot()) {
       accepted = true;
       System.out.println("[GrpcPaxosService, multiPaxos()] Getting all undecided entries and setting their readBallot to " + ballotFromProposer);
-      entries = getAllUndecidedEntriesSinceCompletedBallotAndSetReadBallot(completedBallot, ballotFromProposer);
+      entries = getAllEntriesSinceCompletedBallot(completedBallot, ballotFromProposer);
       serverContext.setCurrentBallot(ballotFromProposer);
     }
 
@@ -59,7 +59,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
         + response.getEntriesCount() + " paxos entries: \n serverId=" + response.getServerId() + ", \n requestBallot="
         + response.getRequestBallot() + ", \n accepted=" + response.getAccepted() + ", \n maxBallot="
         + response.getMaxBallot());
-    for (UndecidedEntry entry : response.getEntriesList()) {
+    for (EntryReply entry : response.getEntriesList()) {
       System.out.println("  - instance=" + entry.getInstance() + ", writeBallot=" + entry.getWriteBallot() + ", value=" + entry.getValue());
     }
 
@@ -67,16 +67,19 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     responseObserver.onCompleted();
   }
 
-  private List<UndecidedEntry> getAllUndecidedEntriesSinceCompletedBallotAndSetReadBallot(int completedBallot, int ballotFromProposer) {
-    ArrayList<UndecidedEntry> entries = new ArrayList<>();
-    List<Integer> undecidedInstances = serverContext.getPaxosLog().getUndecidedInstancesSinceCompletedBallot(completedBallot);
-    for (int instanceNumber : undecidedInstances) {
+  private List<EntryReply> getAllEntriesSinceCompletedBallot(int completedBallot, int ballotFromProposer) {
+    ArrayList<EntryReply> entries = new ArrayList<>();
+    List<Integer> instancesSinceCB = serverContext.getPaxosLog().getInstancesSinceCompletedBallot(completedBallot);
+    for (int instanceNumber : instancesSinceCB) {
       PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(instanceNumber, ballotFromProposer);
-      entry.setReadBallot(ballotFromProposer);
-      UndecidedEntry undecidedEntry = UndecidedEntry.newBuilder()
+      if(ballotFromProposer > entry.getWriteBallot()) {
+        entry.setReadBallot(ballotFromProposer);
+      }
+      EntryReply undecidedEntry = EntryReply.newBuilder()
           .setInstance(instanceNumber)
           .setWriteBallot(entry.getWriteBallot())
           .setValue(entry.getCommandId())
+          .setDecided(entry.isDecided())
           .build();
           entries.add(undecidedEntry);
     }
@@ -99,7 +102,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     int value = request.getValue();
     boolean accepted = false;
     int maxballot = Math.max(this.serverContext.getCurrentBallot(), ballot);
-    
+
     PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance, ballot);
 
     if (ballot > entry.getReadBallot()) {

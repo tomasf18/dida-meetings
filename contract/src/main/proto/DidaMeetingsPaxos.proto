@@ -50,17 +50,18 @@ message MultiPaxosRequest {
 }
 
 message MultiPaxosReply {
-  int32 serverId = 2;
   bool accepted = 1;
+  int32 serverId = 2;
   int32 requestBallot = 3;
   int32 maxBallot = 4;
-  repeated UndecidedEntry entries = 5;
+  repeated EntryReply entries = 5;
 }
 
-message UndecidedEntry {
+message EntryReply {
   int32 instance = 1;
-  int32 writeBallot = 3; 
-  int32 value = 4;
+  int32 writeBallot = 2;
+  int32 value = 3;
+  bool decided = 4;
 }
 
 service DidaMeetingsPaxosService {
