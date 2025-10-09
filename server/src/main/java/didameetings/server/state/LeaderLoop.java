@@ -7,16 +7,20 @@ import didameetings.server.domain.RequestRecord;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class LeaderLoop implements Runnable {
   private final ServerContext serverContext;
   private final PaxosCoordinator paxosCoordinator;
   private final DebugMode debugMode;
+  private final ExecutorService paxosExecutor;
 
   public LeaderLoop(ServerContext state, GrpcServerManagement communicator, DebugMode debugMode) {
     this.serverContext = state;
     this.paxosCoordinator = new PaxosCoordinator(this.serverContext, communicator);
     this.debugMode = debugMode;
+    this.paxosExecutor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
   }
 
   @Override
@@ -134,11 +138,17 @@ public class LeaderLoop implements Runnable {
         this.serverContext.getPaxosLog().testAndSetEntry(entryNumber, serverContext.getCurrentBallot()); // immediately create an undecided entry
         serverContext.incrementEntryNumber();
 
-        boolean success = paxosCoordinator.runPhaseTwo(entryNumber, context.getCurrentBallot(), requestRecord.getId(), context.getAcceptors(), context.getQuorumSize());
-        if (!success) {
-          break;
-        }
-      }
+        paxosExecutor.submit(() -> {
+          boolean success = paxosCoordinator.runPhaseTwo(
+              entryNumber,
+              context.getCurrentBallot(),
+              requestRecord.getId(),
+              context.getAcceptors(),
+              context.getQuorumSize()
+          );
+          System.out.println("[LeaderLoop processRequestQueue()] Phase 2 for instance " + entryNumber + ". Result:" + success);
+        });
+      };
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
     }
