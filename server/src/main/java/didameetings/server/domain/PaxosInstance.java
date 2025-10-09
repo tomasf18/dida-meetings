@@ -44,7 +44,8 @@ public class PaxosInstance {
   }
 
   // Getters and setters
-  
+  public int getInstanceNumber() {return instanceNumber;}
+
   public synchronized boolean isDecided() {
     return this.decided;
   }

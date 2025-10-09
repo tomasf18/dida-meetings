@@ -60,9 +60,10 @@ public class PaxosLog {
 
   public synchronized List<Integer> getInstancesSinceCompletedBallot(int completedBallot) {
     List<Integer> instances = new ArrayList<>();
-    for (int i = 0; i < this.log.size(); i++) {
+    System.out.println("\n\n\n\n ENTRY NUMBER: " + completedBallot + "\n\n\n\n");
+    for (int i = completedBallot; i < this.log.size(); i++) {
       PaxosInstance entry = this.log.get(i);
-      if (entry != null && entry.getReadBallot() >= completedBallot) {
+      if (entry != null && entry.getInstanceNumber() >= completedBallot) {
         instances.add(i);
       }
     }

@@ -84,7 +84,7 @@ public class LeaderLoop implements Runnable {
   }
 
   private boolean handleNewlyElectedLeader(LeadershipContext context) {
-    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.getCurrentBallot(), context.getCompletedBallot(), context.getAcceptors(), context.getQuorumSize());
+    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.getCurrentBallot(), serverContext.getEntryNumber(), context.getAcceptors(), context.getQuorumSize());
     serverContext.setNewlyElected(false);
     
     if (phaseOneResult.isSuccess()) {

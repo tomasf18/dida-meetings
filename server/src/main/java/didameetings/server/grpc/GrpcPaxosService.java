@@ -72,7 +72,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     List<Integer> instancesSinceCB = serverContext.getPaxosLog().getInstancesSinceCompletedBallot(completedBallot);
     for (int instanceNumber : instancesSinceCB) {
       PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(instanceNumber, ballotFromProposer);
-      if(ballotFromProposer > entry.getWriteBallot()) {
+      if(ballotFromProposer > entry.getReadBallot()) {
         entry.setReadBallot(ballotFromProposer);
       }
       EntryReply undecidedEntry = EntryReply.newBuilder()
