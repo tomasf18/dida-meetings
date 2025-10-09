@@ -69,7 +69,7 @@ public class PaxosCoordinator {
     this.ballotAborted = false;
   }
 
-  public MultiPhaseOneResult runMultiPhaseOne(int currentBallot, int completedBallot, List<Integer> acceptors, int quorumSize) {
+  public MultiPhaseOneResult runMultiPhaseOne(int currentBallot, int entryNumber, List<Integer> acceptors, int quorumSize) {
 
     System.out.println("\n[PaxosCoordinator runMultiPhaseOne()] Entering runMultiPhaseOne()");
 
@@ -80,12 +80,12 @@ public class PaxosCoordinator {
     MultiPaxosRequest multiPaxosRequest = MultiPaxosRequest
         .newBuilder()
         .setRequestBallot(currentBallot)
-        .setCompletedBallot(completedBallot)
+        .setEntryNumber(entryNumber)
         .build();
 
-    System.out.println("[PaxosCoordinator runMultiPhaseOne()] Sending MultiPaxosRequest: currentBallot = " + currentBallot + ", completedBallot = " + completedBallot);
+    System.out.println("[PaxosCoordinator runMultiPhaseOne()] Sending MultiPaxosRequest: currentBallot = " + currentBallot + ", entryNumber = " + entryNumber);
 
-    MultiPaxosResponseProcessor multiPaxosResponseProcessor = new MultiPaxosResponseProcessor(serverContext.getSchedule(), completedBallot, currentBallot);
+    MultiPaxosResponseProcessor multiPaxosResponseProcessor = new MultiPaxosResponseProcessor(serverContext.getSchedule(), entryNumber, currentBallot);
     GenericResponseCollector<MultiPaxosReply> multiPaxosCollector = new GenericResponseCollector<>(numberOfAcceptors, multiPaxosResponseProcessor);
 
     for (int i = 0; i < numberOfAcceptors; i++) {
@@ -93,7 +93,7 @@ public class PaxosCoordinator {
       communicator.getStub(acceptors.get(i)).multiPaxos(multiPaxosRequest, multiPaxosObserver);
     }
 
-    multiPaxosCollector.waitForQuorum(quorumSize); // Make sure current quorum intersects with >= completedBallot quorum
+    multiPaxosCollector.waitForQuorum(quorumSize); // Make sure current quorum intersects with >= entryNumber quorum
 
     if (!multiPaxosResponseProcessor.getAccepted()) { // there is another leader with a higher ballot
       System.out.println("[PaxosCoordinator runMultiPhaseOne()] MultiPaxos Phase 1 not accepted, aborting ballot.");

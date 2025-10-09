@@ -36,14 +36,14 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     this.serverContext.getDebugMode().awaitUnfrozen();
 
     int ballotFromProposer = request.getRequestBallot();
-    int completedBallot = request.getCompletedBallot();
+    int entryNumber = request.getEntryNumber();
     boolean accepted = false;
     List<EntryReply> entries = new ArrayList<>();
 
     if (ballotFromProposer >= this.serverContext.getCurrentBallot()) {
       accepted = true;
       System.out.println("[GrpcPaxosService, multiPaxos()] Getting all undecided entries and setting their readBallot to " + ballotFromProposer);
-      entries = getAllEntriesSinceCompletedBallot(completedBallot, ballotFromProposer);
+      entries = getAllEntriesSinceLeaderLastKnown(entryNumber, ballotFromProposer);
       serverContext.setCurrentBallot(ballotFromProposer);
     }
 
@@ -55,7 +55,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
         .addAllEntries(entries);
 
     MultiPaxosReply response = responseBuilder.build();
-    System.out.println("[GrpcPaxosService, multiPaxos()] Sending MultiPaxosReply for completed ballot " + completedBallot + " with "
+    System.out.println("[GrpcPaxosService, multiPaxos()] Sending MultiPaxosReply for completed ballot " + entryNumber + " with "
         + response.getEntriesCount() + " paxos entries: \n serverId=" + response.getServerId() + ", \n requestBallot="
         + response.getRequestBallot() + ", \n accepted=" + response.getAccepted() + ", \n maxBallot="
         + response.getMaxBallot());
@@ -67,10 +67,10 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     responseObserver.onCompleted();
   }
 
-  private List<EntryReply> getAllEntriesSinceCompletedBallot(int completedBallot, int ballotFromProposer) {
+  private List<EntryReply> getAllEntriesSinceLeaderLastKnown(int entryNumber, int ballotFromProposer) {
     ArrayList<EntryReply> entries = new ArrayList<>();
-    List<Integer> instancesSinceCB = serverContext.getPaxosLog().getInstancesSinceCompletedBallot(completedBallot);
-    for (int instanceNumber : instancesSinceCB) {
+    List<Integer> instances = serverContext.getPaxosLog().getInstancesSinceEntryNumber(entryNumber);
+    for (int instanceNumber : instances) {
       PaxosInstance entry = serverContext.getPaxosLog().testAndSetEntry(instanceNumber, ballotFromProposer);
       if(ballotFromProposer > entry.getReadBallot()) {
         entry.setReadBallot(ballotFromProposer);
