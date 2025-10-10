@@ -3,6 +3,8 @@ package didameetings.server.domain;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import didameetings.DidaMeetingsPaxos.*;
 import didameetings.server.application.GrpcServerManagement;
@@ -185,43 +187,45 @@ public class PaxosCoordinator {
     return new MultiPhaseOneResult(true, phaseTwoAcceptedValues, phaseTwoFreeToProposeValues, multiPaxosResponseProcessor.getLastPaxosInstanceNumberFromAcceptors()); // success, return the phase two values
   }
 
-  public boolean runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors, int quorumSize) {
+  public void runPhaseTwo(int entryNumber, int ballot, int phaseTwoValue, List<Integer> acceptors, int quorumSize,
+                             ExecutorService paxosExecutor, AtomicBoolean abort) {
+    paxosExecutor.submit(() -> {
+      System.out.println("\n[PaxosCoordinator runPhaseTwo()] Entering runPhaseTwo()");
+      int numberOfAcceptors = acceptors.size();
 
-    System.out.println("\n[PaxosCoordinator runPhaseTwo()] Entering runPhaseTwo()");
-    int numberOfAcceptors = acceptors.size();     
+      PhaseTwoRequest phaseTwoRequest = PhaseTwoRequest.newBuilder()
+          .setInstance(entryNumber)
+          .setRequestBallot(ballot)
+          .setValue(phaseTwoValue)
+          .build();
 
-    PhaseTwoRequest phaseTwoRequest = PhaseTwoRequest.newBuilder()
-        .setInstance(entryNumber)
-        .setRequestBallot(ballot)
-        .setValue(phaseTwoValue)
-        .build();
+      PhaseTwoResponseProcessor phaseTwoProcessor = new PhaseTwoResponseProcessor(quorumSize);
 
-    PhaseTwoResponseProcessor phaseTwoProcessor = new PhaseTwoResponseProcessor(quorumSize);
+      System.out.println("[PaxosCoordinator runPhaseTwo()] Sending PhaseTwoRequest: instance=" + entryNumber + ", ballot=" + ballot + ", value=" + phaseTwoValue);
 
-    System.out.println("[PaxosCoordinator runPhaseTwo()] Sending PhaseTwoRequest: instance=" + entryNumber + ", ballot=" + ballot + ", value=" + phaseTwoValue);
-
-    GenericResponseCollector<PhaseTwoReply> phaseTwoCollector = new GenericResponseCollector<>(numberOfAcceptors,
-        phaseTwoProcessor);
-    for (int i = 0; i < numberOfAcceptors; i++) {
-      CollectorStreamObserver<PhaseTwoReply> phaseTwoObserver = new CollectorStreamObserver<>(phaseTwoCollector);
-      communicator.getStub(acceptors.get(i)).phaseTwo(phaseTwoRequest, phaseTwoObserver);
-    }
-
-    System.out.println("[PaxosCoordinator runPhaseTwo()] Waiting for PhaseTwo responses...");
-    phaseTwoCollector.waitForQuorum(serverContext.getSchedule().quorumSize(ballot));
-    if (!phaseTwoProcessor.getAccepted()) {
-      System.out.println("[PaxosCoordinator runPhaseTwo()] Phase 2 not accepted, aborting ballot.");
-      this.ballotAborted = true;
-      this.serverContext.setCurrentBallot(phaseTwoProcessor.getMaxballot());
-
-      // Reset beingProcessed flag for the request that failed in Phase 2
-      // Find the request that corresponds to this phaseTwoValue (command ID)
-      RequestRecord failedRequest = this.serverContext.getReqHistory().getRequestRecord(phaseTwoValue);
-      if (failedRequest != null) {
-        failedRequest.setBeingProcessed(false);
+      GenericResponseCollector<PhaseTwoReply> phaseTwoCollector = new GenericResponseCollector<>(numberOfAcceptors,
+          phaseTwoProcessor);
+      for (int i = 0; i < numberOfAcceptors; i++) {
+        CollectorStreamObserver<PhaseTwoReply> phaseTwoObserver = new CollectorStreamObserver<>(phaseTwoCollector);
+        communicator.getStub(acceptors.get(i)).phaseTwo(phaseTwoRequest, phaseTwoObserver);
       }
-    }
-    System.out.println("[PaxosCoordinator runPhaseTwo()] Phase 2 ended: ballotAborted=" + this.ballotAborted);
-    return !this.ballotAborted;
-  }
+
+      System.out.println("[PaxosCoordinator runPhaseTwo()] Waiting for PhaseTwo responses...");
+      phaseTwoCollector.waitForQuorum(serverContext.getSchedule().quorumSize(ballot));
+      if (!phaseTwoProcessor.getAccepted()) {
+        System.out.println("[PaxosCoordinator runPhaseTwo()] Phase 2 not accepted, aborting ballot.");
+        this.ballotAborted = true;
+        this.serverContext.setCurrentBallot(phaseTwoProcessor.getMaxballot());
+
+        // Reset beingProcessed flag for the request that failed in Phase 2
+        // Find the request that corresponds to this phaseTwoValue (command ID)
+        RequestRecord failedRequest = this.serverContext.getReqHistory().getRequestRecord(phaseTwoValue);
+        if (failedRequest != null) {
+          failedRequest.setBeingProcessed(false);
+        }
+      }
+      System.out.println("[PaxosCoordinator runPhaseTwo()] Phase 2 ended: ballotAborted=" + this.ballotAborted);
+      abort.set(ballotAborted);
+    });
+  };
 }

@@ -7,16 +7,23 @@ import didameetings.server.domain.RequestRecord;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class LeaderLoop implements Runnable {
   private final ServerContext serverContext;
   private final PaxosCoordinator paxosCoordinator;
   private final DebugMode debugMode;
+  private final ExecutorService paxosExecutor;
+  private final AtomicBoolean phaseTwoAborted;
 
   public LeaderLoop(ServerContext state, GrpcServerManagement communicator, DebugMode debugMode) {
     this.serverContext = state;
     this.paxosCoordinator = new PaxosCoordinator(this.serverContext, communicator);
     this.debugMode = debugMode;
+    this.paxosExecutor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
+    this.phaseTwoAborted = new AtomicBoolean(false);
   }
 
   @Override
@@ -84,7 +91,7 @@ public class LeaderLoop implements Runnable {
   }
 
   private boolean handleNewlyElectedLeader(LeadershipContext context) {
-    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.getCurrentBallot(), serverContext.getEntryNumber(), context.getAcceptors(), context.getQuorumSize());
+    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.getCurrentBallot(), context.getCompletedBallot(), context.getAcceptors(), context.getQuorumSize());
     serverContext.setNewlyElected(false);
     
     if (phaseOneResult.isSuccess()) {
@@ -115,8 +122,8 @@ public class LeaderLoop implements Runnable {
       RequestRecord phaseTwoReqRecord = entry.getValue();
       int phaseTwoValue = phaseTwoReqRecord.getId();
       System.out.println("[LeaderLoop run()] Running Phase 2 for instance " + instanceNumber + " with " + valueType + " value " + phaseTwoValue);
-      boolean success = paxosCoordinator.runPhaseTwo(instanceNumber, context.getCurrentBallot(), phaseTwoValue, context.getAcceptors(), context.getQuorumSize());
-      if (!success) {
+      paxosCoordinator.runPhaseTwo(instanceNumber, context.getCurrentBallot(), phaseTwoValue, context.getAcceptors(), context.getQuorumSize(), paxosExecutor, phaseTwoAborted);
+      if (!phaseTwoAborted.get()) {
         System.out.println("[LeaderLoop run()] Phase 2 for instance " + instanceNumber + " failed, leadership lost");
         return false;
       }
@@ -134,11 +141,20 @@ public class LeaderLoop implements Runnable {
         this.serverContext.getPaxosLog().testAndSetEntry(entryNumber, serverContext.getCurrentBallot()); // immediately create an undecided entry
         serverContext.incrementEntryNumber();
 
-        boolean success = paxosCoordinator.runPhaseTwo(entryNumber, context.getCurrentBallot(), requestRecord.getId(), context.getAcceptors(), context.getQuorumSize());
-        if (!success) {
+        paxosCoordinator.runPhaseTwo(
+            entryNumber,
+            context.getCurrentBallot(),
+            requestRecord.getId(),
+            context.getAcceptors(),
+            context.getQuorumSize(),
+            paxosExecutor,
+            phaseTwoAborted
+        );
+
+        if (!phaseTwoAborted.get()) {
           break;
         }
-      }
+      };
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
     }
