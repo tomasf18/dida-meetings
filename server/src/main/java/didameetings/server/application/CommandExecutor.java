@@ -26,6 +26,15 @@ public class CommandExecutor implements Runnable {
         startConsumerThread();
     }
 
+    public CommandExecutor(MeetingManager meetings) {
+      this.meetings = meetings;
+      this.requests = null;
+      this.paxosLog = null;
+      this.maxParticipants = -1;
+      this.lock = null;
+      this.lastExecutedInstance = -1;
+    }
+
     public void put(int instanceId, RequestRecord requestRecord) {
         requests.put(instanceId, requestRecord);
         synchronized (lock) {
