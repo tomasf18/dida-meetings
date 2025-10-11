@@ -53,7 +53,14 @@ public class CommandExecutor implements Runnable {
                     }
                 }
 
+                if (request.getId() == -1) {
+                    System.out.println("[CommandExecutor] Ignoring NO-OP command for instance " + expectedInstance);
+                    lastExecutedInstance = expectedInstance;
+                    continue;
+                }
+                
                 DidaMeetingsCommand command = request.getRequest();
+                System.out.println("[CommandExecutor] Executing command for instance " + expectedInstance + " with command: " + command.getAction() + " (meetingId: " + command.getMeetingId() + ", participantId: " + command.getParticipantId() + ", topicId: " + command.getTopicId() + ")");
                 boolean result = this.execute(command);
 
                 request.setResponse(result);

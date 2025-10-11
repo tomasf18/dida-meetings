@@ -8,6 +8,7 @@ import io.grpc.stub.StreamObserver;
 import didameetings.server.domain.DidaMeetingsAction;
 import didameetings.server.domain.DidaMeetingsCommand;
 import didameetings.server.domain.RequestRecord;
+import didameetings.server.state.RequestHistory;
 import didameetings.server.state.ServerContext;
 
 public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceImplBase {
@@ -34,6 +35,14 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("  meetingId=" + meetingId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.OPEN, meetingId);
+    boolean alreadyInHistory = checkIfRequestAlreadyInHistory(command);
+    if (alreadyInHistory) {
+      System.out.println("[GrpcMainService] Request with command '" + command.getAction() + " " + command.getMeetingId() + "' is already in history, ignoring duplicate");
+      DidaMeetingsMain.OpenReply response = DidaMeetingsMain.OpenReply.newBuilder().setReqId(reqId).setResult(false).build();
+      responseObserver.onNext(response);
+      responseObserver.onCompleted();
+      return;
+    }
 
     // for debug purposes
     System.out.println("[GrpcMainService] Adding open request with reqId " + reqId + " to pending");
@@ -69,6 +78,14 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("reqId " + reqId + " meetingid " + meetingId + " participantid " + pid);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.ADD, meetingId, pid);
+    boolean alreadyInHistory = checkIfRequestAlreadyInHistory(command);
+    if (alreadyInHistory) {
+      System.out.println("[GrpcMainService] Request with command '" + command.getAction() + " " + command.getMeetingId() + " " + command.getParticipantId() + "' is already in history, ignoring duplicate");
+      DidaMeetingsMain.AddReply response = DidaMeetingsMain.AddReply.newBuilder().setReqId(reqId).setResult(false).build();
+      responseObserver.onNext(response);
+      responseObserver.onCompleted();
+      return;
+    }
 
     // for debug purposes
     System.out.println("Adding add request with reqId " + reqId + " to pending");
@@ -108,6 +125,14 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("reqId " + reqId + " meetingid " + meetingId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.TOPIC, meetingId, pid, topic);
+    boolean alreadyInHistory = checkIfRequestAlreadyInHistory(command);
+    if (alreadyInHistory) {
+      System.out.println("[GrpcMainService] Request with command '" + command.getAction() + " " + command.getMeetingId() + " " + command.getParticipantId() + " " + command.getTopicId() + "' is already in history, ignoring duplicate");
+      DidaMeetingsMain.TopicReply response = DidaMeetingsMain.TopicReply.newBuilder().setReqId(reqId).setResult(false).build();
+      responseObserver.onNext(response);
+      responseObserver.onCompleted();
+      return;
+    }
 
     // for debug purposes
     System.out.println("Adding topic request with reqId " + reqId + " to pending");
@@ -143,6 +168,14 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("reqId " + reqId + " meetingid " + meetingId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.CLOSE, meetingId);
+    boolean alreadyInHistory = checkIfRequestAlreadyInHistory(command);
+    if (alreadyInHistory) {
+      System.out.println("[GrpcMainService] Request with command '" + command.getAction() + " " + command.getMeetingId() + "' is already in history, ignoring duplicate");
+      DidaMeetingsMain.CloseReply response = DidaMeetingsMain.CloseReply.newBuilder().setReqId(reqId).setResult(false).build();
+      responseObserver.onNext(response);
+      responseObserver.onCompleted();
+      return;
+    }
 
     // for debug purposes
     System.out.println("Adding close request with reqId " + reqId + " to pending");
@@ -192,5 +225,11 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     responseObserver.onNext(response);
     responseObserver.onCompleted();
+  }
+
+  private boolean checkIfRequestAlreadyInHistory(DidaMeetingsCommand command) {
+    RequestHistory reqHistory = this.serverContext.getReqHistory();
+    return reqHistory.getRequests().values().stream()
+        .anyMatch(reqRecord -> reqRecord.getRequest() != null && reqRecord.getRequest().equals(command));
   }
 }

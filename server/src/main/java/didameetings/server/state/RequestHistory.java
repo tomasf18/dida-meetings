@@ -67,4 +67,8 @@ public class RequestHistory {
   public synchronized void removeRequest(int requestId) {
     this.requests.remove(requestId);
   }
+
+  public Map<Integer, RequestRecord> getRequests() {
+    return requests;
+  }
 }

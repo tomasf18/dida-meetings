@@ -83,10 +83,13 @@ public class RequestRecord {
    * @return the value of {@code responseValue} once a response is available.
    */
   public synchronized boolean waitForResponse() {
-    while (this.responseAvailable == false) {
+    while (!this.responseAvailable) {
       try {
         wait();
       } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        // decide policy: return false on interrupt to unblock waiting client.
+        return false;
       }
     }
     return this.responseValue;

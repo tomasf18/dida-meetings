@@ -50,4 +50,17 @@ public class DidaMeetingsCommand {
   public int getTopicId() {
     return this.topicId;
   }
+
+  @Override
+  public boolean equals(Object obj) {
+    if (this == obj) return true;
+    if (obj == null || getClass() != obj.getClass()) return false;
+
+    DidaMeetingsCommand that = (DidaMeetingsCommand) obj;
+
+    if (meetingId != that.meetingId) return false;
+    if (participantId != that.participantId) return false;
+    if (topicId != that.topicId) return false;
+    return action == that.action;
+  }
 }

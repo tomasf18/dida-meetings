@@ -40,7 +40,7 @@ public class ServerContext {
 
         this.entryNumber = 0;
         this.currentBallot = 0;
-        this.completedBallot = -1;
+        this.completedBallot = 0;
         this.newlyElected = false;
 
         this.debugMode = debugMode;
@@ -132,17 +132,17 @@ public class ServerContext {
         return ballot;
     }
 
-    public synchronized void updateCompletedBallot(int ballot) {
-        // WARNING: THIS ONLY WORKS FOR CONFIGURATIONS WHERE THERE IS NO NEED FOR
-        // STATE-TRANSFER!!!!!
-        // NEEDS TO BE UPDATE FOR THE PROJECT
+    // public synchronized void updateCompletedBallot(int ballot) {
+    //     // WARNING: THIS ONLY WORKS FOR CONFIGURATIONS WHERE THERE IS NO NEED FOR
+    //     // STATE-TRANSFER!!!!!
+    //     // NEEDS TO BE UPDATE FOR THE PROJECT
 
-        ballot = this.findMaxDecidedBallot();
-        if (ballot > this.completedBallot) {
-            this.completedBallot = ballot;
-        }
-        this.notifyAll();
-    }
+    //     ballot = this.findMaxDecidedBallot();
+    //     if (ballot > this.completedBallot) {
+    //         this.completedBallot = ballot;
+    //     }
+    //     this.notifyAll();
+    // }
 
     public synchronized int waitForCompletedBallot(int ballot) {
         while (this.completedBallot < ballot) {

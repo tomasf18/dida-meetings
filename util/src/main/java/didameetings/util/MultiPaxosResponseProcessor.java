@@ -5,8 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import didameetings.DidaMeetingsPaxos.MultiPaxosReply;
-import didameetings.DidaMeetingsPaxos.UndecidedEntry;
-import didameetings.configs.Schedule;
+import didameetings.DidaMeetingsPaxos.Entry;
 
 public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiPaxosReply> {
 
@@ -36,18 +35,12 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
         }
     }
 
-    private Schedule schedule;
-    private int lowBallot;
-    private int highBallot;
     private int maxBallot;
     private boolean accepted;
     private Map<Integer, InstanceState> instancesState;
     private int lastPaxosInstanceNumberFromAcceptors;
 
-    public MultiPaxosResponseProcessor(Schedule schedule, int lowBallot, int highBallot) {
-        this.schedule = schedule;
-        this.lowBallot = lowBallot;
-        this.highBallot = highBallot;
+    public MultiPaxosResponseProcessor() {
         this.maxBallot = -1;
         this.accepted = true;
         this.instancesState = new HashMap<>();
@@ -73,27 +66,35 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
     @Override
     boolean onNext(ArrayList<MultiPaxosReply> allResponses, MultiPaxosReply lastResponse) {
         if (!lastResponse.getAccepted()) { // leadership lost to a higher ballot
-            System.out.println("[PhaseOneBogusProcessor onNext()] Received NACK from serverId=" + lastResponse.getServerId() + " with maxBallot=" + lastResponse.getMaxBallot());
-            System.out.println("[PhaseOneBogusProcessor onNext()] Giving up the leadership for now");
+            System.out.println("[PhaseOneProcessor onNext()] Received NACK from serverId=" + lastResponse.getServerId() + " with maxBallot=" + lastResponse.getMaxBallot());
+            System.out.println("[PhaseOneProcessor onNext()] Giving up the leadership for now");
             this.accepted = false;
             this.maxBallot = Math.max(this.maxBallot, lastResponse.getMaxBallot());
             return true;
         }
 
         // check each instance of the acceptor
-        for (UndecidedEntry instance : lastResponse.getEntriesList()) {
+        for (Entry instance : lastResponse.getEntriesList()) {
             int instanceNumber = instance.getInstance();
             int instanceWriteBallot = instance.getWriteBallot();
             int instanceValue = instance.getValue();
+            boolean instanceDecided = instance.getDecided();
             
             lastPaxosInstanceNumberFromAcceptors = Math.max(lastPaxosInstanceNumberFromAcceptors, instanceNumber);
+
+            if (instanceDecided) {
+                System.out.println("\n[PhaseOneProcessor onNext()] Received ACK DECIDED for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with value=" + instanceValue + ", valBallot=" + instanceWriteBallot + ", maxBallot=" + lastResponse.getMaxBallot());
+                System.out.println("[PhaseOneProcessor onNext()] This instance is already decided, skipping it"); // eventually it will be learned
+                continue;
+            }
+            
             if (!this.instancesState.containsKey(instanceNumber)) {
                 this.instancesState.put(instanceNumber, new InstanceState());
             }
-
+            
             // keep the highest (valBallot,value) pair for each instance
             if (instanceValue > 0) { // if last_response.getValue() > 0, then this means that this acceptor has already accepted a value for this instance
-                System.out.println("\n[PhaseOneBogusProcessor onNext()] Received ACK ACCEPTED for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with value=" + instanceValue + ", valBallot=" + instanceWriteBallot + ", maxBallot=" + lastResponse.getMaxBallot());
+                System.out.println("\n[PhaseOneProcessor onNext()] Received ACK ACCEPTED for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with value=" + instanceValue + ", valBallot=" + instanceWriteBallot + ", maxBallot=" + lastResponse.getMaxBallot());
                 
                 InstanceState instanceState = instancesState.get(instanceNumber); // no need to check for null, we initialized all instances that we know we will receive
                 if (instanceWriteBallot > instanceState.getValBallot()) {
@@ -101,7 +102,7 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
                     instanceState.setValue(instanceValue);
                 }
             } else {
-                System.out.println("\n[PhaseOneBogusProcessor onNext()] Received ACK PROMISE for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with NO accepted value, maxBallot=" + lastResponse.getMaxBallot());
+                System.out.println("\n[PhaseOneProcessor onNext()] Received ACK PROMISE for Paxos instance " + instanceNumber + " from serverId=" + lastResponse.getServerId() + " with NO accepted value, maxBallot=" + lastResponse.getMaxBallot());
             }
         }
 

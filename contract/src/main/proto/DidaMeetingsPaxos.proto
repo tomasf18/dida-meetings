@@ -54,13 +54,14 @@ message MultiPaxosReply {
   bool accepted = 1;
   int32 requestBallot = 3;
   int32 maxBallot = 4;
-  repeated UndecidedEntry entries = 5;
+  repeated Entry entries = 5;
 }
 
-message UndecidedEntry {
+message Entry {
   int32 instance = 1;
-  int32 writeBallot = 3; 
-  int32 value = 4;
+  int32 writeBallot = 2; 
+  int32 value = 3;
+  bool decided = 4;
 }
 
 service DidaMeetingsPaxosService {
