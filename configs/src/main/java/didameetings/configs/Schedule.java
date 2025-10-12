@@ -21,6 +21,4 @@ public interface Schedule {
   int leader(int ballot);
 
   int quorumSize(int ballot);
-
-  int quorumSizeInRange(int lowBallot, int highBallot);
 }

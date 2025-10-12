@@ -91,23 +91,22 @@ public class LeaderLoop implements Runnable {
     int currentBallot = serverContext.getCurrentBallot();
     int completedBallot = serverContext.getCompletedBallot();
     List<Integer> acceptors = this.serverContext.getSchedule().acceptorsInRange(completedBallot, currentBallot);
-    int quorumSize = this.serverContext.getSchedule().quorumSizeInRange(completedBallot, currentBallot);
-    return new LeadershipParams(currentBallot, completedBallot, quorumSize, acceptors);
+    return new LeadershipParams(currentBallot, completedBallot, acceptors);
   }
 
   private LeadershipContext initializeLeadershipContext() {
     System.out.println("[LeaderLoop] I'm the leader");
     LeadershipParams params = getLeadershipParams();
-    return new LeadershipContext(params.currentBallot, params.completedBallot, params.quorumSize, params.acceptors);
+    return new LeadershipContext(params.currentBallot, params.completedBallot, params.acceptors);
   }
 
   private void updateLeadershipContext(LeadershipContext context) {
     LeadershipParams params = getLeadershipParams();
-    context.updateContext(params.currentBallot, params.completedBallot, params.quorumSize, params.acceptors);
+    context.updateContext(params.currentBallot, params.completedBallot, params.acceptors);
   }
 
   private boolean handleNewlyElectedLeader(LeadershipContext context) {
-    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.getCurrentBallot(), context.getCompletedBallot(), context.getAcceptors(), context.getQuorumSize());
+    PaxosCoordinator.MultiPhaseOneResult phaseOneResult = paxosCoordinator.runMultiPhaseOne(context.getCurrentBallot(), context.getCompletedBallot(), context.getAcceptors());
     serverContext.setNewlyElected(false);
     
     if (phaseOneResult.isSuccess()) {
@@ -122,12 +121,12 @@ public class LeaderLoop implements Runnable {
     Map<Integer, RequestRecord> phaseTwoAcceptedValues = phaseOneResult.getPhaseTwoAcceptedValues();
     Map<Integer, RequestRecord> phaseTwoFreeToProposeValues = phaseOneResult.getPhaseTwoFreeToProposeValues();
 
-    // First, propose all phase two accepted values
+    // first, propose all phase two accepted values
     if (!executeConcurrentPhaseTwoForValues(phaseTwoAcceptedValues, "accepted", context)) {
       return false;
     }
 
-    // Only after all accepted values are successfully processed, handle free to propose values
+    // only after all accepted values are successfully processed, handle free to propose values
     return executeConcurrentPhaseTwoForValues(phaseTwoFreeToProposeValues, "free to propose", context);
   }
 
@@ -135,7 +134,6 @@ public class LeaderLoop implements Runnable {
     if (values.isEmpty()) return true;
     System.out.println("[LeaderLoop run()] Processing " + values.size() + " " + valueType + " values");
 
-    phaseTwoAborted.set(false);
     int numberOfValues = values.size();
     CompletionService<Boolean> completionService = new ExecutorCompletionService<>(paxosExecutor);
     List<Future<Boolean>> allFutures = new ArrayList<>(numberOfValues);
@@ -145,7 +143,7 @@ public class LeaderLoop implements Runnable {
       int instanceNumber = entry.getKey();
       RequestRecord phaseTwoReqRecord = entry.getValue();
       int phaseTwoValue = phaseTwoReqRecord.getId();
-      Future<Boolean> futureReturn = paxosCoordinator.runPhaseTwoAsync(instanceNumber, context.getCurrentBallot(), phaseTwoValue, context.getAcceptors(), context.getQuorumSize(), paxosExecutor);
+      Future<Boolean> futureReturn = paxosCoordinator.runPhaseTwoAsync(instanceNumber, context.getCurrentBallot(), phaseTwoValue, context.getAcceptors(), paxosExecutor);
       allFutures.add(futureReturn);
       completionService.submit(() -> futureReturn.get()); // wrap to surface exceptions through CompletionService
     }
@@ -157,19 +155,16 @@ public class LeaderLoop implements Runnable {
         Boolean phaseTwoSuccess = finished.get();
         if (!phaseTwoSuccess) {
           // abort: cancel remaining tasks
-          phaseTwoAborted.set(true);
           for (Future<Boolean> fut : allFutures) fut.cancel(true);
           return false;
         }
       }
     } catch (InterruptedException interruptedException) {
       Thread.currentThread().interrupt();
-      phaseTwoAborted.set(true);
       for (Future<Boolean> fut : allFutures) fut.cancel(true);
       return false;
     } catch (ExecutionException executionException) {
       // underlying task threw -> treat as abort
-      phaseTwoAborted.set(true);
       for (Future<Boolean> fut : allFutures) fut.cancel(true);
       return false;
     }
@@ -197,7 +192,6 @@ public class LeaderLoop implements Runnable {
             context.getCurrentBallot(),
             requestRecord.getId(),
             context.getAcceptors(),
-            context.getQuorumSize(),
             paxosExecutor
         );
 
@@ -237,13 +231,11 @@ public class LeaderLoop implements Runnable {
   private static class LeadershipParams {
     final int currentBallot;
     final int completedBallot;
-    final int quorumSize;
     final List<Integer> acceptors;
 
-    LeadershipParams(int currentBallot, int completedBallot, int quorumSize, List<Integer> acceptors) {
+    LeadershipParams(int currentBallot, int completedBallot, List<Integer> acceptors) {
       this.currentBallot = currentBallot;
       this.completedBallot = completedBallot;
-      this.quorumSize = quorumSize;
       this.acceptors = acceptors;
     }
   }
@@ -251,13 +243,11 @@ public class LeaderLoop implements Runnable {
   private static class LeadershipContext {
     int currentBallot;
     int completedBallot;
-    int quorumSize;
     List<Integer> acceptors;
 
-    LeadershipContext(int currentBallot, int completedBallot, int quorumSize, List<Integer> acceptors) {
+    LeadershipContext(int currentBallot, int completedBallot, List<Integer> acceptors) {
       this.currentBallot = currentBallot;
       this.completedBallot = completedBallot;
-      this.quorumSize = quorumSize;
       this.acceptors = acceptors;
     }
 
@@ -269,18 +259,13 @@ public class LeaderLoop implements Runnable {
       return completedBallot;
     }
 
-    public int getQuorumSize() {
-      return quorumSize;
-    }
-
     public List<Integer> getAcceptors() {
       return acceptors;
     }
 
-    public void updateContext(int currentBallot, int completedBallot, int quorumSize, List<Integer> acceptors) {
+    public void updateContext(int currentBallot, int completedBallot, List<Integer> acceptors) {
       this.currentBallot = currentBallot;
       this.completedBallot = completedBallot;
-      this.quorumSize = quorumSize;
       this.acceptors = acceptors;
     }
   }

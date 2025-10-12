@@ -5,9 +5,9 @@ import didameetings.DidaMeetingsMain.OpenRequest;
 import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
 import didameetings.app.domain.ClientContext;
 import didameetings.app.domain.GrpcClientManager;
-import didameetings.util.CollectorStreamObserver;
+import didameetings.util.QuorumAwareCollectorStreamObserver;
 import didameetings.util.Command;
-import didameetings.util.GenericResponseCollector;
+import didameetings.util.QuorumAwareResponseCollector;
 
 import java.util.ArrayList;
 
@@ -40,21 +40,16 @@ public class OpenCommand implements Command<ClientContext> {
         .setMeetingId(meetingId)
         .build();
 
-    GenericResponseCollector<OpenReply> collector = new GenericResponseCollector<>(nServers);
+    QuorumAwareResponseCollector<OpenReply> collector = new QuorumAwareResponseCollector<>(nServers);
 
     for (int i = 0; i < nServers; i++) {
-      service.call(i, request, DidaMeetingsMainServiceStub::open, new CollectorStreamObserver<>(collector));
+      int serverId = i;
+      service.call(serverId, request, DidaMeetingsMainServiceStub::open, new QuorumAwareCollectorStreamObserver<>(collector, serverId));
     }
 
-    collector.waitForQuorum(ctx.getAppConfig().getResponsesNeeded());
-    // collector.waitUntilDone(); ??? 
+    collector.waitForNumResponses(ctx.getAppConfig().getResponsesNeeded());
     ArrayList<OpenReply> replies = collector.getCollectedResponses();
-    // if (replies.size() >= nServers && replies.getFirst().getResult()) {
-    //   System.out.println("Opened meeting " + meetingId);
-    // } else {
-    //   System.out.println("Failed to open meeting " + meetingId);
-    // }
-    if (replies.size() >= ctx.getAppConfig().getResponsesNeeded() && replies.getFirst().getResult()) {
+    if (replies.size() >= ctx.getAppConfig().getResponsesNeeded() && replies.get(0).getResult()) {
       System.out.println("Opened meeting " + meetingId);
     } else {
       System.out.println("Failed to open meeting " + meetingId);

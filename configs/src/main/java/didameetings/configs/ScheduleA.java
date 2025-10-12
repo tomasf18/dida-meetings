@@ -46,8 +46,4 @@ public class ScheduleA implements Schedule {
   public int quorumSize(int ballot) {
     return 2;
   }
-
-  public int quorumSizeInRange(int lowBallot, int highBallot) {
-    return 2;
-  }
 }

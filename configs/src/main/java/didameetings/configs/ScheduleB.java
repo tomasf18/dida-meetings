@@ -67,13 +67,4 @@ public class ScheduleB implements Schedule {
     else
       return 3;
   }
-
-  public int quorumSizeInRange(int lowBallot, int highBallot) {
-    if (highBallot < 2)
-      return 2;
-    else if (lowBallot >= 2)
-      return 3;
-    else
-      return this.acceptorsAll.size() / 2 + 1;
-  }
 }

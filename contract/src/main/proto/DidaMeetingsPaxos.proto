@@ -34,9 +34,10 @@ message PhaseTwoReply {
 }
 
 message LearnRequest {
-  int32 instance = 1;
-  int32 ballot = 2;
-  int32 value = 3;
+  int32 serverId = 1;
+  int32 instance = 2;
+  int32 ballot = 3;
+  int32 value = 4;
 }
 
 message LearnReply {

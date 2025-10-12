@@ -7,8 +7,8 @@ import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.domain.PaxosInstance;
 import didameetings.server.domain.RequestRecord;
 import didameetings.server.state.ServerContext;
-import didameetings.util.CollectorStreamObserver;
-import didameetings.util.GenericResponseCollector;
+import didameetings.util.QuorumAwareCollectorStreamObserver;
+import didameetings.util.QuorumAwareResponseCollector;
 import io.grpc.Context;
 import io.grpc.stub.StreamObserver;
 
@@ -140,6 +140,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
         int numberOfLearners = learners.size();
 
         LearnRequest learnRequest = LearnRequest.newBuilder()
+            .setServerId(this.serverContext.getReplicaId())
             .setInstance(instance)
             .setValue(value)
             .setBallot(ballot)
@@ -148,11 +149,12 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
         System.out.println("[GrpcPaxosService, phaseTwo()] Prepared learn request: instance=" + instance + ", value="
             + value + ", ballot=" + ballot);
 
-        GenericResponseCollector<LearnReply> learnCollector = new GenericResponseCollector<>(numberOfLearners);
+        QuorumAwareResponseCollector<LearnReply> learnCollector = new QuorumAwareResponseCollector<>(numberOfLearners);
 
         for (int i = 0; i < numberOfLearners; i++) {
-          CollectorStreamObserver<LearnReply> learnObserver = new CollectorStreamObserver<>(learnCollector);
-          communicator.getStub(learners.get(i)).learn(learnRequest, learnObserver);
+          int learnerId = learners.get(i);
+          QuorumAwareCollectorStreamObserver<LearnReply> learnObserver = new QuorumAwareCollectorStreamObserver<>(learnCollector, learnerId);
+          communicator.getStub(learnerId).learn(learnRequest, learnObserver);
         }
         System.out.println("[GrpcPaxosService, phaseTwo()] Learn request sent to all learners for instance = " + instance);
       });
@@ -164,15 +166,18 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
       StreamObserver<LearnReply> responseObserver) {
     System.out.println("\n[GrpcPaxosService, learn()] Entering learn()");
     System.out.println("[GrpcPaxosService, learn()] Received LearnRequest:");
+    System.out.println("  serverId=" + request.getServerId());
     System.out.println("  instance=" + request.getInstance());
     System.out.println("  ballot=" + request.getBallot());
     System.out.println("  value=" + request.getValue());
     serverContext.getDebugMode().slowModeSleep();
     this.serverContext.getDebugMode().awaitUnfrozen();
 
+    int serverId = request.getServerId();
     int instance = request.getInstance();
     int ballot = request.getBallot();
     int value = request.getValue();
+    boolean isAcceptor = this.serverContext.getSchedule().isAcceptor(serverId, ballot);
 
     System.out.println("[GrpcPaxosService, learn()] Fetching Paxos instance entry for instance " + instance);
     PaxosInstance entry = this.serverContext.getPaxosLog().testAndSetEntry(instance);
@@ -182,7 +187,11 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     System.out.println("ballot=" + ballot + " | entry accept ballot: " + entry.getAcceptBallot());
     if (ballot == entry.getAcceptBallot()) {
       System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : ballot received is equal to the accepted ballot for this instance");
-      entry.increaseAccepts();
+
+      if (isAcceptor) {
+        System.out.println("[GrpcPaxosService, learn()] Server " + serverId + " is also an acceptor for ballot " + ballot + ", increasing number of accepts for instance " + instance);
+        entry.increaseAccepts();
+      }
 
       System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : number of accepts " + entry.getAccepts());
       if (entry.getAccepts() >= this.serverContext.getSchedule().quorumSize(ballot) && !entry.isDecided()) { // only run this code section once

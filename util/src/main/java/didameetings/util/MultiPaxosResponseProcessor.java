@@ -3,6 +3,8 @@ package didameetings.util;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.LinkedHashSet;
+import java.util.stream.Collectors;
 
 import didameetings.DidaMeetingsPaxos.MultiPaxosReply;
 import didameetings.DidaMeetingsPaxos.Entry;
@@ -57,6 +59,13 @@ public class MultiPaxosResponseProcessor extends GenericResponseProcessor<MultiP
 
     public Map<Integer, InstanceState> getInstances() {
         return this.instancesState;
+    }
+
+    public LinkedHashSet<Integer> getBallotsFromReceivedInstances() {
+        return instancesState.values().stream()
+            .map(InstanceState::getValBallot)
+            .sorted((a, b) -> Integer.compare(b, a))
+            .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public int getLastPaxosInstanceNumberFromAcceptors() {
