@@ -56,11 +56,10 @@ public class DidaMeetingsServer {
         final BindableService service_impl = new GrpcMainService(serverContext);
         final BindableService master_impl = new GrpcMasterService(serverContext, leaderLoop);
         final BindableService paxos_impl = new GrpcPaxosService(serverContext, communicator);
-        final BindableService topic_impl = new GrpcTopicReplicationService(serverContext);
 
         // Create a new server to listen on port.
         Server server = ServerBuilder.forPort(port).addService(service_impl).addService(master_impl)
-                .addService(paxos_impl).addService(topic_impl).build();
+                .addService(paxos_impl).build();
         server.start();
         System.out.println("\n[DidaMeetingsServer] Server started and listening on port " + port);
 

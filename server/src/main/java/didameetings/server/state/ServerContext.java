@@ -3,11 +3,8 @@ package didameetings.server.state;
 import didameetings.configs.ConfigurationScheduler;
 import didameetings.configs.Schedule;
 import didameetings.core.MeetingManager;
-import didameetings.core.TopicManager;
 import didameetings.server.domain.PaxosInstance;
 import didameetings.server.domain.PaxosLog;
-
-import java.util.concurrent.atomic.AtomicLong;
 
 public class ServerContext {
     // Configuration
@@ -17,8 +14,6 @@ public class ServerContext {
 
     // Core components
     MeetingManager meetingManager;
-    TopicManager topicManager;
-    AtomicLong topicClock;
     RequestHistory reqHistory;
     PaxosLog paxosLog;
 
@@ -38,9 +33,6 @@ public class ServerContext {
         this.replicaId = replicaId;
         this.schedule = ConfigurationScheduler.createSchedule(schedule);
         this.maxParticipants = maxParticipants;
-
-        this.topicManager = new TopicManager();
-        this.topicClock = new AtomicLong();
 
         this.meetingManager = new MeetingManager();
         this.reqHistory = new RequestHistory();
@@ -166,17 +158,5 @@ public class ServerContext {
 
     public DebugMode getDebugMode() {
         return this.debugMode;
-    }
-
-    public TopicManager getTopicManager() {
-      return this.topicManager;
-    }
-
-    public long nextTopicClock() {
-      return this.topicClock.incrementAndGet();
-    }
-
-    public void updateTopicClock(long received) {
-      this.topicClock.updateAndGet(curr -> Math.max(curr, received) + 1);
     }
 }

@@ -23,7 +23,7 @@ public class Participant {
   }
 
   public void setTopic(int topic) {
-    if (topic > this.topic) // TODO verify if it needs to be bigger or just different
+    if (topic > this.topic)
       this.topic = topic;
   }
 }
