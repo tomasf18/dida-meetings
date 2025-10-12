@@ -33,6 +33,9 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("  reqId=" + reqId);
     System.out.println("  meetingId=" + meetingId);
 
+    // add dependency for topic operation with the same meetingId
+    this.serverContext.getTopicDependency().addPendingMeeting(meetingId);
+
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.OPEN, meetingId);
 
     // for debug purposes
@@ -44,6 +47,9 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     // for debug purposes
     System.out.println("Result is ready for open request with reqId " + reqId);
+
+    // remove dependency after the open command was executed
+    this.serverContext.getTopicDependency().removePendingMeeting(meetingId);
 
     DidaMeetingsMain.OpenReply response = DidaMeetingsMain.OpenReply.newBuilder().setReqId(reqId).setResult(result)
         .build();
@@ -68,6 +74,9 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     // for debug purposes
     System.out.println("reqId " + reqId + " meetingid " + meetingId + " participantid " + pid);
 
+    // add dependency for topic operation with the same participantId in the meetingId
+    this.serverContext.getTopicDependency().addPendingParticipant(meetingId, pid);
+
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.ADD, meetingId, pid);
 
     // for debug purposes
@@ -79,6 +88,9 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     // for debug purposes
     System.out.println("Result is ready for add request with reqId " + reqId);
+
+    // remove dependency after the add command was executed
+    this.serverContext.getTopicDependency().removePendingParticipant(meetingId, pid);
 
     DidaMeetingsMain.AddReply response = DidaMeetingsMain.AddReply.newBuilder().setReqId(reqId).setResult(result)
         .build();
@@ -107,14 +119,13 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     // for debug purposes
     System.out.println("reqId " + reqId + " meetingid " + meetingId);
 
-    DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.TOPIC, meetingId, pid, topic);
-
     // for debug purposes
-    System.out.println("Adding topic request with reqId " + reqId + " to pending");
+    System.out.println("Processing topic request with reqId " + reqId);
 
-    RequestRecord requestRecord = new RequestRecord(reqId, command);
-    this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    boolean result = requestRecord.waitForResponse();
+    // wait for pending add,open,close commands that affect the topic result to execute
+    this.serverContext.getTopicDependency().waitForDependency(meetingId, pid);
+
+    boolean result = this.serverContext.getMeetingManager().setTopic(meetingId, pid, topic);
 
     // for debug purposes
     System.out.println("Result is ready for lock request with reqId " + reqId);
@@ -142,6 +153,9 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     // for debug purposes
     System.out.println("reqId " + reqId + " meetingid " + meetingId);
 
+    // add dependency for topic operation with the same meetingId
+    this.serverContext.getTopicDependency().addPendingMeeting(meetingId);
+
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.CLOSE, meetingId);
 
     // for debug purposes
@@ -153,6 +167,9 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     // for debug purposes
     System.out.println("Result is ready for close request with reqId " + reqId);
+
+    // remove dependency after the close command was executed
+    this.serverContext.getTopicDependency().removePendingMeeting(meetingId);
 
     DidaMeetingsMain.CloseReply response = DidaMeetingsMain.CloseReply.newBuilder().setReqId(reqId)
         .setResult(result).build();

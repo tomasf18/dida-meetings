@@ -20,6 +20,9 @@ public class ServerContext {
     // Main Loop Thread Handle
     Thread mainLoopHandle;
 
+    // Dependency manager for fast topic
+    TopicDependency topicDependency;
+
     // Consensus state
     private int currentBallot;
     private int completedBallot;
@@ -37,6 +40,8 @@ public class ServerContext {
         this.meetingManager = new MeetingManager();
         this.reqHistory = new RequestHistory();
         this.paxosLog = new PaxosLog();
+
+        this.topicDependency = new TopicDependency();
 
         this.entryNumber = 0;
         this.currentBallot = 0;
@@ -159,4 +164,6 @@ public class ServerContext {
     public DebugMode getDebugMode() {
         return this.debugMode;
     }
+
+    public TopicDependency getTopicDependency() { return this.topicDependency; }
 }
