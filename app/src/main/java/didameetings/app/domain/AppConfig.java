@@ -46,7 +46,7 @@ public class AppConfig {
 
     this.clientId = 1;
     this.sequenceNumber = 0;
-    this.responsesNeeded = 1; // leader already handled quorum during Paxos
+    this.responsesNeeded = this.schedule.allParticipants().size() / 2 + 1;
     this.interactiveMode = true;
   }
 
@@ -113,6 +113,7 @@ public class AppConfig {
     }
 
     this.numberOfServers = s.allParticipants().size();
+    this.responsesNeeded = this.numberOfServers / 2 + 1;
   }
 
   private void parseOptionalArgs(CommandProcessor<ClientContext> commandProcessor, ClientContext ctx) {
