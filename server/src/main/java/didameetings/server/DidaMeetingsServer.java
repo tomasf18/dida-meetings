@@ -77,6 +77,9 @@ public class DidaMeetingsServer {
                 System.out.println("[DidaMeetingsServer] Stopping main-loop thread...");
                 leaderLoopHandle.interrupt();
             }
+            // Shutdown server context components
+            System.out.println("[DidaMeetingsServer] Shutting down FastTopicManager...");
+            serverContext.shutdown();
             System.out.println("[DidaMeetingsServer] Server stopped.");
         }));
 

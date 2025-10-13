@@ -23,6 +23,7 @@ public class LoopCommand implements Command<ClientContext> {
     final int OPEN_TARGET = 10;
 
     private int effectiveFinalOperationsCount;
+    private int topicOperationsCount;
 
     public LoopCommand() {
         this.random = new Random();
@@ -41,6 +42,7 @@ public class LoopCommand implements Command<ClientContext> {
     public void execute(ClientContext clientContext, String[] args) {
         int numberOfIterations = 0;
         effectiveFinalOperationsCount = 0;
+        topicOperationsCount = 0;
         try {
             numberOfIterations = Integer.parseInt(args[1]);
         } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
@@ -71,7 +73,7 @@ public class LoopCommand implements Command<ClientContext> {
             }
         }
         System.out.println("\nLoop command completed " + numberOfIterations + " iterations with "
-                + effectiveFinalOperationsCount + " effective operations.\n");
+                + effectiveFinalOperationsCount + " effective operations (with " + topicOperationsCount + " topic operations).\n");
     }
 
     private void openRandomMeeting(ClientContext ctx, Map<Integer, Meeting> openMeetings) {
@@ -133,6 +135,7 @@ public class LoopCommand implements Command<ClientContext> {
                         new String[] { "topic", Integer.toString(meetingId), Integer.toString(participantId),
                                 Integer.toString(topic) });
                 effectiveFinalOperationsCount++;
+                topicOperationsCount++;
             }
         }
     }

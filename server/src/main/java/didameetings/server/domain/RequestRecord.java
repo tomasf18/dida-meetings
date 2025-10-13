@@ -55,6 +55,10 @@ public class RequestRecord {
     return this.beingProcessed;
   }
 
+  public boolean isExecuted() {
+    return this.responseAvailable;
+  }
+
   public void setBeingProcessed(boolean beingProcessed) {
     this.beingProcessed = beingProcessed;
   }

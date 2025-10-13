@@ -25,7 +25,8 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
     this.serverContext = state;
     this.communicator = communicator;
     this.commandExecutor = new CommandExecutor(this.serverContext.getMeetingManager(),
-        this.serverContext.getMaxParticipants(), this.serverContext.getPaxosLog());
+        this.serverContext.getMaxParticipants(), this.serverContext.getPaxosLog(),
+        this.serverContext.getFastTopicManager());
   }
 
   @Override

@@ -2,23 +2,26 @@ package didameetings.server.application;
 
 import didameetings.core.MeetingManager;
 import didameetings.server.domain.DidaMeetingsCommand;
+import didameetings.server.domain.FastTopicManager;
 import didameetings.server.domain.PaxosLog;
 import didameetings.server.domain.RequestRecord;
 
 import java.util.concurrent.ConcurrentSkipListMap;
 
 public class CommandExecutor implements Runnable {
-    private final MeetingManager meetings;
+    private final MeetingManager meetingManager;
     private final ConcurrentSkipListMap<Integer, RequestRecord> requests;
     private final PaxosLog paxosLog;
     private final int maxParticipants;
+    private final FastTopicManager fastTopicManager;
     private final Object lock;
     private int lastExecutedInstance;
 
-    public CommandExecutor(MeetingManager meetings, int maxParticipants, PaxosLog paxosLog) {
-        this.meetings = meetings;
+    public CommandExecutor(MeetingManager meetingManager, int maxParticipants, PaxosLog paxosLog, FastTopicManager fastTopicManager) {
+        this.meetingManager = meetingManager;
         this.maxParticipants = maxParticipants;
         this.paxosLog = paxosLog;
+        this.fastTopicManager = fastTopicManager;
         this.requests = new ConcurrentSkipListMap<>();
         this.lock = new Object();
         this.lastExecutedInstance = -1;
@@ -75,18 +78,37 @@ public class CommandExecutor implements Runnable {
     }
 
     public boolean execute(DidaMeetingsCommand cmd) {
-      return switch (cmd.getAction()) {
-        case OPEN -> meetings.open(cmd.getMeetingId(), maxParticipants);
-        case ADD -> meetings.addAndClose(cmd.getMeetingId(), cmd.getParticipantId());
-        case TOPIC -> meetings.setTopic(cmd.getMeetingId(), cmd.getParticipantId(), cmd.getTopicId());
-        case CLOSE -> meetings.close(cmd.getMeetingId());
+      boolean result = switch (cmd.getAction()) {
+        case OPEN -> {
+          boolean openResult = meetingManager.open(cmd.getMeetingId(), maxParticipants);
+          if (openResult && fastTopicManager != null) {
+            fastTopicManager.notifyMeetingOpened(cmd.getMeetingId());
+          }
+          yield openResult;
+        }
+        case ADD -> {
+          boolean addResult = meetingManager.addAndClose(cmd.getMeetingId(), cmd.getParticipantId());
+          if (addResult && fastTopicManager != null) {
+            fastTopicManager.notifyParticipantAdded(cmd.getMeetingId(), cmd.getParticipantId());
+          }
+          yield addResult;
+        }
+        case TOPIC -> meetingManager.setTopic(cmd.getMeetingId(), cmd.getParticipantId(), cmd.getTopicId());
+        case CLOSE -> {
+          boolean closeResult = meetingManager.close(cmd.getMeetingId());
+          if (closeResult && fastTopicManager != null) {
+            fastTopicManager.notifyMeetingClosed(cmd.getMeetingId());
+          }
+          yield closeResult;
+        }
         case DUMP -> {
-          meetings.dump();
-          System.out.println(paxosLog); // For debugging purposes
+          meetingManager.dump();
+          System.out.println(paxosLog); // for debugging purposes
           yield true;
         }
         default -> false;
       };
+      return result;
     }
 
     @Override

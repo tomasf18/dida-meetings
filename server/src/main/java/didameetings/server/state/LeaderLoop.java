@@ -175,10 +175,11 @@ public class LeaderLoop implements Runnable {
   private void processRequestQueue(LeadershipContext context) {
     try {
       while (!Thread.currentThread().isInterrupted()) {
-        if (!serverContext.amILeader()) break;                // stop if leadership lost
-        if (phaseTwoAborted.get()) break;                     // stop if watcher detected abort
         
         RequestRecord requestRecord = waitForNextRequest();
+
+        if (!serverContext.amILeader() || serverContext.getCurrentBallot() > context.getCurrentBallot()) break;  // stop if leadership lost or I'm still leader but with different ballot
+        if (phaseTwoAborted.get()) break; // stop if watcher detected abort
         
         // prepare entry
         requestRecord.setBeingProcessed(true);

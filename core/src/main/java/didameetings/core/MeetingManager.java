@@ -82,6 +82,20 @@ public class MeetingManager {
     return meeting == null ? null : meeting.participantsWithoutTopic();
   }
 
+  public boolean isMeetingOpen(int meetingId) {
+    Meeting meeting = this.meetings.get(meetingId);
+    return doesMeetingExist(meetingId) && !meeting.isClosed();
+  }
+
+  public boolean isParticipantInMeeting(int meetingId, int participantId) {
+    Meeting meeting = this.meetings.get(meetingId);
+    return doesMeetingExist(meetingId) && meeting.getParticipant(participantId) != null;
+  }
+
+  public boolean doesMeetingExist(int meetingId) {
+    return this.meetings.get(meetingId) != null;
+  }
+
   public boolean dump() {
 
     System.out.println("\n ----------- Open meetings ----------- \n");
