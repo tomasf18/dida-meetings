@@ -96,6 +96,14 @@ public class MeetingManager {
     return this.meetings.get(meetingId) != null;
   }
 
+  public int getTopicFromParticipantInMeeting(int meetingId, int participantId) {
+    Meeting meeting = this.meetings.get(meetingId);
+    if (meeting == null) return -1;
+    Participant p = meeting.getParticipant(participantId);
+    if (p == null) return -1;
+    return p.getTopic();
+  }
+
   public boolean dump() {
 
     System.out.println("\n ----------- Open meetings ----------- \n");

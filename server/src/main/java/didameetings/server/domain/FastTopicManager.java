@@ -51,11 +51,10 @@ public class FastTopicManager {
         // submit to executor service for async processing
         executorService.submit(() -> {
             try {
-                boolean result = processTopicRequest(meetingId, participantId, topicId, future);
-                if (result) {
-                    future.complete(true);
-                }
-                // if result == false, the request is queued and will be completed later
+                processTopicRequest(meetingId, participantId, topicId, future);
+                // processTopicRequest either:
+                // 1. Completes the future immediately (success or failure)
+                // 2. Queues the request for later completion
             } catch (Exception e) {
                 future.completeExceptionally(e);
             }
@@ -68,19 +67,33 @@ public class FastTopicManager {
      * process a topic request. If preconditions are met, execute immediately
      * otherwise, queue the request for later processing
      */
-    private boolean processTopicRequest(int meetingId, int participantId, int topicId, CompletableFuture<Boolean> future) {
+    private void processTopicRequest(int meetingId, int participantId, int topicId, CompletableFuture<Boolean> future) {
         synchronized (meetingManager) {
             // check if we can execute immediately
             if (canExecuteTopicOperation(meetingId, participantId)) {
                 System.out.println("[FastTopicManager processTopicRequest()] Preconditions met, executing topic operation immediately: meetingId=" + meetingId + ", participantId=" + participantId + ", topicId=" + topicId);
-                return meetingManager.setTopic(meetingId, participantId, topicId);
+                if (participantHasHigherTopic(meetingId, participantId, topicId)) {
+                    future.complete(false); // participant already has higher topic, operation fails
+                    return;
+                }
+                boolean result = meetingManager.setTopic(meetingId, participantId, topicId);
+                future.complete(result);
             } else {
                 // queue the request for later processing
                 System.out.println("[FastTopicManager processTopicRequest()] Preconditions not met, queueing topic operation: meetingId=" + meetingId + ", participantId=" + participantId + ", topicId=" + topicId);
                 queuePendingRequest(meetingId, participantId, topicId, future);
-                return false; // will be completed asynchronously
+                // future will be completed asynchronously when preconditions are met
             }
         }
+    }
+
+    private boolean participantHasHigherTopic(int meetingId, int participantId, int topicId) {
+        int currentTopicAssociatedWithParticipant = meetingManager.getTopicFromParticipantInMeeting(meetingId, participantId);
+        if (currentTopicAssociatedWithParticipant != -1 && currentTopicAssociatedWithParticipant >= topicId) {
+            System.out.println("[FastTopicManager processTopicRequest()] Current topic " + currentTopicAssociatedWithParticipant + " of participant " + participantId + " is >= requested topic " + topicId + ", skipping operation.");
+            return true; // already at or beyond requested topic
+        }
+        return false;
     }
 
     private boolean canExecuteTopicOperation(int meetingId, int participantId) {
@@ -175,6 +188,10 @@ public class FastTopicManager {
                     executorService.submit(() -> {
                         try {
                             System.out.println("[FastTopicManager processPendingRequestsInQueue()] Executing queued topic operation: meetingId=" + finalRequest.meetingId + ", participantId=" + finalRequest.participantId + ", topicId=" + finalRequest.topicId);
+                            if (participantHasHigherTopic(finalRequest.meetingId, finalRequest.participantId, finalRequest.topicId)) {
+                                finalRequest.future.complete(false); // participant already has higher topic, operation fails
+                                return;
+                            }
                             boolean result = meetingManager.setTopic(finalRequest.meetingId, finalRequest.participantId, finalRequest.topicId);
                             finalRequest.future.complete(result);
                         } catch (Exception e) {
