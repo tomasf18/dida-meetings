@@ -10,7 +10,6 @@ public class AppConfig {
   private static final int ARGS_LENGTH = 4;
   private static final int CLIENT_ID_MINIMUM = 1;
   private static final int CLIENT_ID_MAXIMUM = 99;
-  private final Schedule schedule;
   
   // Meeting and participant ranges
   private int meetingIdsRangeForRandomLoopCommands;
@@ -18,11 +17,12 @@ public class AppConfig {
   private int topicIdsRangeForRandomLoopCommands;
   private int numIterations;
   private int maxSleepSeconds;
-
+  
   // Networking and server config
   private String host;
   private int port;
   private int numberOfServers;
+  private Schedule schedule;
 
   // Client config
   private int clientId;
@@ -107,12 +107,12 @@ public class AppConfig {
   }
 
   private void parseScheduleArg() {
-    Schedule s = ConfigurationScheduler.createSchedule(args[ArgumentMap.SCHEDULE.ordinal()].charAt(0));
-    if (s == null) {
+    this.schedule = ConfigurationScheduler.createSchedule(args[ArgumentMap.SCHEDULE.ordinal()].charAt(0));
+    if (this.schedule == null) {
       throw new IllegalArgumentException("Invalid schedule option!");
     }
 
-    this.numberOfServers = s.allParticipants().size();
+    this.numberOfServers = this.schedule.allParticipants().size();
     this.responsesNeeded = this.numberOfServers / 2 + 1;
   }
 

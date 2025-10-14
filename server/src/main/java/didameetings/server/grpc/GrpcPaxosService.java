@@ -19,11 +19,10 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
   private final ServerContext serverContext;
   private final GrpcServerManagement communicator;
   private final CommandExecutor commandExecutor;
-  //private final LinkedList<Integer> commandExecOrder = new LinkedList<>();
 
-  public GrpcPaxosService(ServerContext state, GrpcServerManagement communicator) {
-    this.serverContext = state;
-    this.communicator = communicator;
+  public GrpcPaxosService(ServerContext serverContext) {
+    this.serverContext = serverContext;
+    this.communicator = serverContext.getCommunicator();
     this.commandExecutor = new CommandExecutor(this.serverContext.getMeetingManager(),
         this.serverContext.getMaxParticipants(), this.serverContext.getPaxosLog(),
         this.serverContext.getFastTopicManager());
@@ -155,7 +154,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
         for (int i = 0; i < numberOfLearners; i++) {
           int learnerId = learners.get(i);
           QuorumAwareCollectorStreamObserver<LearnReply> learnObserver = new QuorumAwareCollectorStreamObserver<>(learnCollector, learnerId);
-          communicator.getStub(learnerId).learn(learnRequest, learnObserver);
+          communicator.getPaxosStub(learnerId).learn(learnRequest, learnObserver);
         }
         System.out.println("[GrpcPaxosService, phaseTwo()] Learn request sent to all learners for instance = " + instance);
       });
@@ -241,8 +240,7 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
       System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : ballot received is higher than what I have for this instance");
       System.out.println("[GrpcPaxosService, learn()] Paxos learner for instance " + instance + " : redefining entry for instance " + instance + " to new ballot (" + ballot + ") and value (" + value + ") received");
       entry.setCommandId(value); // set in Paxos Log
-      entry.setReadBallot(ballot); // CANT BE DONE HERE
-      // entry.setWriteBallot(ballot); // might happen that I receive a learn even before I process phase 2 for that instance
+      entry.setReadBallot(ballot); 
       entry.setAcceptBallot(ballot);
       entry.setNumberOfAccepts(1); // locally, as a replica, only me accepted so far
     }

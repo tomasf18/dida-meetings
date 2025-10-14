@@ -28,6 +28,7 @@ public class QuorumAwareCollectorStreamObserver<T> implements StreamObserver<T> 
 
     @Override
     public void onError(Throwable t) {
+        System.err.println("[QuorumAwareCollectorStreamObserver] Error from replica " + replicaId + ": " + t.getMessage());
         if (!this.done) {
             collector.addNoResponse();
             this.done = true;

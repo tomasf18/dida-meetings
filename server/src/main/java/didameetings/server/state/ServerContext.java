@@ -6,6 +6,7 @@ import didameetings.core.MeetingManager;
 import didameetings.server.domain.FastTopicManager;
 import didameetings.server.domain.PaxosInstance;
 import didameetings.server.domain.PaxosLog;
+import didameetings.server.application.GrpcServerManagement;
 
 public class ServerContext {
     // configuration
@@ -18,6 +19,7 @@ public class ServerContext {
     RequestHistory reqHistory;
     PaxosLog paxosLog;
     FastTopicManager fastTopicManager;
+    GrpcServerManagement communicator;
 
     // main Loop Thread Handle
     Thread mainLoopHandle;
@@ -31,15 +33,16 @@ public class ServerContext {
     // debug modes
     private DebugMode debugMode;
 
-    public ServerContext(int replicaId, char schedule, int maxParticipants, DebugMode debugMode) {
+    public ServerContext(int replicaId, Schedule schedule, int maxParticipants, DebugMode debugMode, GrpcServerManagement communicator) {
         this.replicaId = replicaId;
-        this.schedule = ConfigurationScheduler.createSchedule(schedule);
+        this.schedule = schedule;
         this.maxParticipants = maxParticipants;
 
         this.meetingManager = new MeetingManager();
         this.reqHistory = new RequestHistory();
         this.paxosLog = new PaxosLog();
-        this.fastTopicManager = new FastTopicManager(this.meetingManager);
+        this.communicator = communicator;
+        this.fastTopicManager = new FastTopicManager(this.replicaId,this.meetingManager, communicator, this.schedule);
 
         this.entryNumber = 0;
         this.currentBallot = 0;
@@ -63,6 +66,10 @@ public class ServerContext {
 
     public MeetingManager getMeetingManager() {
         return this.meetingManager;
+    }
+
+    public GrpcServerManagement getCommunicator() {
+        return this.communicator;
     }
 
     public int getReplicaId() {
@@ -92,8 +99,11 @@ public class ServerContext {
     }
 
     public synchronized void setCurrentBallot(int ballot) {
-        if (ballot > this.currentBallot)
+        if (ballot > this.currentBallot) {
             this.currentBallot = ballot;
+            // run replication async so we dont keep running under caller's gRPC context
+            this.getFastTopicManager().executorSubmitTrigger(ballot);
+        }
     }
 
     public synchronized int getCompletedBallot() {

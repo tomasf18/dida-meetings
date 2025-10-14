@@ -71,9 +71,9 @@ public class PaxosCoordinator {
   private final GrpcServerManagement communicator;
   private boolean ballotAborted;
 
-  public PaxosCoordinator(ServerContext serverContext, GrpcServerManagement comm) {
+  public PaxosCoordinator(ServerContext serverContext) {
     this.serverContext = serverContext;
-    this.communicator = comm;
+    this.communicator = serverContext.getCommunicator();
     this.ballotAborted = false;
   }
 
@@ -100,7 +100,7 @@ public class PaxosCoordinator {
     for (int i = 0; i < numberOfAcceptors; i++) {
       int acceptorId = acceptors.get(i);
       QuorumAwareCollectorStreamObserver<MultiPaxosReply> multiPaxosObserver = new QuorumAwareCollectorStreamObserver<>(multiPaxosCollector, acceptorId);
-      communicator.getStub(acceptorId).multiPaxos(multiPaxosRequest, multiPaxosObserver);
+      communicator.getPaxosStub(acceptorId).multiPaxos(multiPaxosRequest, multiPaxosObserver);
     }
     
     // wait for ballot quorums in descending order starting from previous ballot
@@ -276,7 +276,7 @@ public class PaxosCoordinator {
       for (int i = 0; i < numberOfAcceptors; i++) {
         int acceptorId = acceptors.get(i);
         QuorumAwareCollectorStreamObserver<PhaseTwoReply> phaseTwoObserver = new QuorumAwareCollectorStreamObserver<>(phaseTwoCollector, acceptorId);
-        communicator.getStub(acceptors.get(i)).phaseTwo(phaseTwoRequest, phaseTwoObserver);
+        communicator.getPaxosStub(acceptors.get(i)).phaseTwo(phaseTwoRequest, phaseTwoObserver);
       }
 
       QuorumConfiguration ballotQuorum = new QuorumConfiguration(ballot, new HashSet<>(acceptors));

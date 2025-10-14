@@ -4,6 +4,8 @@ import didameetings.server.state.LeaderLoop;
 import io.grpc.BindableService;
 import io.grpc.ServerBuilder;
 import io.grpc.Server;
+import didameetings.configs.ConfigurationScheduler;
+import didameetings.configs.Schedule;
 import didameetings.server.application.GrpcServerManagement;
 import didameetings.server.grpc.*;
 import didameetings.server.state.DebugMode;
@@ -32,16 +34,17 @@ public class DidaMeetingsServer {
         int basePort = Integer.parseInt(args[0]);
         int replicaId = Integer.parseInt(args[1]);
         char scheduler = args[2].charAt(0);
+        Schedule schedule = ConfigurationScheduler.createSchedule(scheduler);
         int max = Integer.parseInt(args[3]);
 
         DebugMode debugMode = new DebugMode();
-
-        serverContext = new ServerContext(replicaId, scheduler, max, debugMode);
-
+        
         GrpcServerManagement communicator = new GrpcServerManagement(
-                serverContext.getSchedule().allParticipants(), basePort);
+                        schedule.allParticipants(), basePort);
 
-        LeaderLoop leaderLoop = new LeaderLoop(serverContext, communicator, debugMode);
+        serverContext = new ServerContext(replicaId, schedule, max, debugMode, communicator);
+
+        LeaderLoop leaderLoop = new LeaderLoop(serverContext, debugMode);
         Thread leaderLoopHandle = new Thread(leaderLoop);
 
         // Start main loop thread and save handle for terminating it later
@@ -55,11 +58,12 @@ public class DidaMeetingsServer {
 
         final BindableService service_impl = new GrpcMainService(serverContext);
         final BindableService master_impl = new GrpcMasterService(serverContext, leaderLoop);
-        final BindableService paxos_impl = new GrpcPaxosService(serverContext, communicator);
+        final BindableService paxos_impl = new GrpcPaxosService(serverContext);
+        final BindableService topic_impl = new GrpcTopicService(serverContext);
 
         // Create a new server to listen on port.
         Server server = ServerBuilder.forPort(port).addService(service_impl).addService(master_impl)
-                .addService(paxos_impl).build();
+                .addService(paxos_impl).addService(topic_impl).build();
         server.start();
         System.out.println("\n[DidaMeetingsServer] Server started and listening on port " + port);
 

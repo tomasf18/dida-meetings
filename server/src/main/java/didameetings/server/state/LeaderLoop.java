@@ -26,9 +26,9 @@ public class LeaderLoop implements Runnable {
   private final List<Future<Boolean>> pendingPhase2Futures;
   private Future<?> phase2FutureWatcher;  // handle to watcher task
 
-  public LeaderLoop(ServerContext state, GrpcServerManagement communicator, DebugMode debugMode) {
-    this.serverContext = state;
-    this.paxosCoordinator = new PaxosCoordinator(this.serverContext, communicator);
+  public LeaderLoop(ServerContext serverContext, DebugMode debugMode) {
+    this.serverContext = serverContext;
+    this.paxosCoordinator = new PaxosCoordinator(this.serverContext);
     this.debugMode = debugMode;
     this.paxosExecutor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
     this.phaseTwoAborted = new AtomicBoolean(false);
@@ -180,7 +180,13 @@ public class LeaderLoop implements Runnable {
 
         if (!serverContext.amILeader() || serverContext.getCurrentBallot() > context.getCurrentBallot()) break;  // stop if leadership lost or I'm still leader but with different ballot
         if (phaseTwoAborted.get()) break; // stop if watcher detected abort
-        
+
+        // check if there is a decided entry with this phaseTwoValue prior to this one
+        int howManyDecidedWithValuePrior = serverContext.getPaxosLog().getDecidedInstancesWithValuePriorToInstance(serverContext.getEntryNumber(), requestRecord.getId());
+        if (howManyDecidedWithValuePrior > 0) {
+          continue; // might happen that async phases two are running and between the time I picked this request and now, another request with same value was decided
+        }
+
         // prepare entry
         requestRecord.setBeingProcessed(true);
         int entryNumber = serverContext.getEntryNumber();

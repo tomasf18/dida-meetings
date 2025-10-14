@@ -1,31 +1,51 @@
 package didameetings.server.domain;
 
+import didameetings.DidaMeetingsTopic.*;
+import didameetings.configs.Schedule;
 import didameetings.core.MeetingManager;
+import didameetings.server.application.GrpcServerManagement;
+import didameetings.util.QuorumAwareCollectorStreamObserver;
+import didameetings.util.QuorumAwareResponseCollector;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+
+import io.grpc.Context;
 
 /**
  * manages fast topic operations that bypass Paxos consensus
  * handles waiting for preconditions (meeting open and participant added) to be satisfied
  */
 public class FastTopicManager {
+    int replicaId;
     private final MeetingManager meetingManager;
+    private final GrpcServerManagement communicator;
+    private final Schedule schedule;
     private final ExecutorService executorService;
     private final ConcurrentHashMap<String, ConcurrentLinkedQueue<PendingTopicRequest>> waitingRequests;
     private final Object notificationLock = new Object();
+    private final Map<Integer, Map<Integer, Integer>> participantTopicsTable; // all (highest) topic commands executed: meetingId -> (participantId -> topicId)
+    private final Object replicationLock = new Object(); // synchronizes replication operations
+    private volatile long lastReplicationVersion = 0; // tracks replication state version
 
-    public FastTopicManager(MeetingManager meetingManager) {
+    public FastTopicManager(int replicaId, MeetingManager meetingManager, GrpcServerManagement communicator, Schedule schedule) {
+        this.replicaId = replicaId;
         this.meetingManager = meetingManager;
+        this.communicator = communicator;
+        this.schedule = schedule;
         this.executorService = Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r, "FastTopicManager-Worker");
             t.setDaemon(true);
             return t;
         });
         this.waitingRequests = new ConcurrentHashMap<>();
+        this.participantTopicsTable = new ConcurrentHashMap<>();
     }
 
     private static class PendingTopicRequest {
@@ -42,9 +62,17 @@ public class FastTopicManager {
         }
     }
 
-    /*
-     * execute a fast topic operation. If preconditions are not met, wait asynchronously
-     */
+    public static class TopicReplicationState {
+        public final long version;
+        public final Map<Integer, Map<Integer, Integer>> topicState;
+        
+        public TopicReplicationState(long version, Map<Integer, Map<Integer, Integer>> topicState) {
+            this.version = version;
+            this.topicState = topicState;
+        }
+    }
+
+    // execute a fast topic operation - if preconditions are not met, wait asynchronously
     public CompletableFuture<Boolean> executeFastTopic(int meetingId, int participantId, int topicId) {
         CompletableFuture<Boolean> future = new CompletableFuture<>();
 
@@ -52,9 +80,6 @@ public class FastTopicManager {
         executorService.submit(() -> {
             try {
                 processTopicRequest(meetingId, participantId, topicId, future);
-                // processTopicRequest either:
-                // 1. Completes the future immediately (success or failure)
-                // 2. Queues the request for later completion
             } catch (Exception e) {
                 future.completeExceptionally(e);
             }
@@ -62,11 +87,8 @@ public class FastTopicManager {
 
         return future;
     }
-
-    /**
-     * process a topic request. If preconditions are met, execute immediately
-     * otherwise, queue the request for later processing
-     */
+    
+    // process a topic request - if preconditions are met, execute immediately otherwise, queue the request for later processing
     private void processTopicRequest(int meetingId, int participantId, int topicId, CompletableFuture<Boolean> future) {
         synchronized (meetingManager) {
             // check if we can execute immediately
@@ -77,6 +99,11 @@ public class FastTopicManager {
                     return;
                 }
                 boolean result = meetingManager.setTopic(meetingId, participantId, topicId);
+                if (result) {
+                    // update participantTopicsTable: either new entry or update to higher topic
+                    participantTopicsTable.computeIfAbsent(meetingId, k -> new ConcurrentHashMap<>())
+                                          .put(participantId, topicId);
+                }
                 future.complete(result);
             } else {
                 // queue the request for later processing
@@ -115,10 +142,8 @@ public class FastTopicManager {
         waitingRequests.computeIfAbsent(key, k -> new ConcurrentLinkedQueue<>())
                      .offer(new PendingTopicRequest(meetingId, participantId, topicId, future));
     }
-
-    /**
-     * notify that a meeting has been opened and check if any pending requests can now be processed.
-     */
+    
+    // notify that a meeting has been opened and check if any pending requests can now be processed.
     public void notifyMeetingOpened(int meetingId) {
         synchronized (notificationLock) {
             System.out.println("[FastTopicManager notifyMeetingOpened()] Meeting " + meetingId + " opened, checking pending requests");
@@ -140,9 +165,7 @@ public class FastTopicManager {
         }
     }
 
-    /**
-     * process pending requests for all participants in a specific meeting
-     */
+    // process pending requests for all participants in a specific meeting
     private void processPendingRequestsForMeeting(int meetingId) {
         for (String key : waitingRequests.keySet()) {
             String[] parts = key.split(":");
@@ -160,9 +183,7 @@ public class FastTopicManager {
         }
     }
 
-    /**
-     * process pending requests for a specific participant in a specific meeting
-     */
+    // process pending requests for a specific participant in a specific meeting
     private void processPendingRequestsForParticipant(int meetingId, int participantId) {
         String key = meetingId + ":" + participantId;
         ConcurrentLinkedQueue<PendingTopicRequest> queue = waitingRequests.get(key);
@@ -193,6 +214,11 @@ public class FastTopicManager {
                                 return;
                             }
                             boolean result = meetingManager.setTopic(finalRequest.meetingId, finalRequest.participantId, finalRequest.topicId);
+                            if (result) {
+                                // update participantTopicsTable: either new entry or update to higher topic
+                                participantTopicsTable.computeIfAbsent(finalRequest.meetingId, k -> new ConcurrentHashMap<>())
+                                                      .put(finalRequest.participantId, finalRequest.topicId);
+                            }
                             finalRequest.future.complete(result);
                         } catch (Exception e) {
                             finalRequest.future.completeExceptionally(e);
@@ -210,6 +236,151 @@ public class FastTopicManager {
             queue.offer(stillPending.poll());
         }
     }
+
+    public synchronized TopicReplicationState getReplicationTopicState() {
+        synchronized (replicationLock) {
+            // Create a deep copy to avoid concurrent modification
+            Map<Integer, Map<Integer, Integer>> stateCopy = new ConcurrentHashMap<>();
+            for (Map.Entry<Integer, Map<Integer, Integer>> meetingEntry : participantTopicsTable.entrySet()) {
+                stateCopy.put(meetingEntry.getKey(), new ConcurrentHashMap<>(meetingEntry.getValue()));
+            }
+            return new TopicReplicationState(++lastReplicationVersion, stateCopy);
+        }
+    }
+
+    public synchronized void mergeReceivedReplicationTopicState(TopicReplicationState receivedState) {
+        synchronized (replicationLock) {
+            System.out.println("[FastTopicManager mergeReplicationState()] Merging replication state version " + receivedState.version);
+            
+            for (Map.Entry<Integer, Map<Integer, Integer>> meetingEntry : receivedState.topicState.entrySet()) {
+                int meetingId = meetingEntry.getKey();
+                Map<Integer, Integer> receivedParticipants = meetingEntry.getValue();
+                Map<Integer, Integer> currentParticipants = participantTopicsTable.computeIfAbsent(meetingId, k -> new ConcurrentHashMap<>());
+                
+                for (Map.Entry<Integer, Integer> participantEntry : receivedParticipants.entrySet()) {
+                    int participantId = participantEntry.getKey();
+                    int receivedTopicId = participantEntry.getValue();
+                    
+                    // update the topic for the participant only if the received topic is higher
+                    int currentTopicId = currentParticipants.getOrDefault(participantId, -1);
+                    if (receivedTopicId > currentTopicId) {
+                        currentParticipants.put(participantId, receivedTopicId);
+                        System.out.println("[FastTopicManager mergeReplicationState()] Updated topic for participant " + participantId + " in meeting " + meetingId + " to " + receivedTopicId);
+                    }
+                }
+            }
+            
+            // apply the merged state to the actual meeting manager
+            applyTopicState();
+
+            // update version if received version is higher
+            lastReplicationVersion = Math.max(lastReplicationVersion, receivedState.version);
+        }
+    }
+
+    private void applyTopicState() {
+        synchronized (meetingManager) {
+            for (Map.Entry<Integer, Map<Integer, Integer>> meetingEntry : participantTopicsTable.entrySet()) {
+                int meetingId = meetingEntry.getKey();
+                Map<Integer, Integer> participants = meetingEntry.getValue();
+                
+                for (Map.Entry<Integer, Integer> participantEntry : participants.entrySet()) {
+                    int participantId = participantEntry.getKey();
+                    int topicId = participantEntry.getValue();
+
+                    int currentTopic = meetingManager.getTopicFromParticipantInMeeting(meetingId, participantId);
+                    if (topicId == currentTopic) {
+                        continue; // already at this topic, skip (happens when topic doesn't get updated in mergeReceivedReplicationTopicState())
+                    }
+                    
+                    executeFastTopic(meetingId, participantId, topicId)
+                    .thenAccept(result -> {
+                        if (result) {
+                            System.out.println("[FastTopicManager applyTopicState()] Applied topic " + topicId + " for participant " + participantId + " in meeting " + meetingId);
+                        } else {
+                            System.out.println("[FastTopicManager applyTopicState()] Failed to apply topic " + topicId + " for participant " + participantId + " in meeting " + meetingId);
+                        }
+                    });
+                }
+            }
+        }
+    }
+    
+    // small helper to schedule trigger on the manager's executor
+    public void executorSubmitTrigger(int newBallot) {
+        // run triggerTopicStateReplication asynchronously under manager executor
+        executorService.submit(() -> triggerTopicStateReplication(newBallot));
+    }
+
+    public void triggerTopicStateReplication(int newBallot) {
+        System.out.println("[FastTopicManager triggerTopicStateReplication()] Triggering topic state replication for participants in ballot " + newBallot);
+
+        // take a snapshot of the state
+        TopicReplicationState replicationState = getReplicationTopicState();
+
+        // build the request
+        List<MeetingParticipantTopicEntry> topicEntries = new ArrayList<>();
+        Map<Integer, Map<Integer, Integer>> topicState = replicationState.topicState;
+        for (Map.Entry<Integer, Map<Integer, Integer>> meetingEntry : topicState.entrySet()) {
+            int meetingId = meetingEntry.getKey();
+            Map<Integer, Integer> participantsAndRespectiveTopics = meetingEntry.getValue();
+            for (Map.Entry<Integer, Integer> participantEntry : participantsAndRespectiveTopics.entrySet()) {
+                int participantId = participantEntry.getKey();
+                int topicId = participantEntry.getValue();
+                MeetingParticipantTopicEntry topicEntry = MeetingParticipantTopicEntry.newBuilder()
+                    .setMeetingId(meetingId)
+                    .setParticipantId(participantId)
+                    .setTopic(topicId)
+                    .build();
+                topicEntries.add(topicEntry);
+            }
+        }
+
+        TopicStateReplicationRequest request = TopicStateReplicationRequest.newBuilder()
+            .setServerId(this.replicaId)
+            .setVersion(replicationState.version)
+            .addAllEntries(topicEntries)
+            .build();
+
+        List<Integer> allParticipantsInBallot = schedule.allParticipantsInBallot(newBallot);
+
+        System.out.println("[FastTopicManager triggerTopicStateReplication()] Topic state replication will be sent to participants in ballot " + newBallot);
+
+        QuorumAwareResponseCollector<TopicStateReplicationReply> topicStateCollector = new QuorumAwareResponseCollector<>(allParticipantsInBallot.size());
+
+        // send the requests asynchronously (we cant run under the inbound gRPC context)
+        for (int participantId : allParticipantsInBallot) {
+            if (participantId == this.replicaId) continue; // skip self
+
+            final int target = participantId;
+            final TopicStateReplicationRequest reqCopy = request; // safe to reuse
+
+            try {
+                // run the outgoing RPC under the root context to avoid inheriting/propagating
+                Context.ROOT.run(() -> {
+                    try {
+                        QuorumAwareCollectorStreamObserver<TopicStateReplicationReply> observer = new QuorumAwareCollectorStreamObserver<>(topicStateCollector, target);
+                        communicator.getTopicStub(target)
+                                .topicStateReplication(reqCopy, observer);
+                    } catch (Throwable t) {
+                        System.err.println("[FastTopicManager triggerTopicStateReplication()] Error sending replication to " + target + ": " + t);
+                    }
+                });
+            } catch (Exception e) {
+                System.err.println("[FastTopicManager triggerTopicStateReplication()] Unexpected exception: " + e);
+            }
+     
+        }
+
+        // pretty-print for debugging
+        System.out.println("[FastTopicManager triggerTopicStateReplication()] Topic state replication sent to all participants in ballot " + newBallot + ":");
+        System.out.println("| MeetingId | ParticipantId | TopicId |");
+        System.out.println("|-----------|---------------|---------|");
+        for (MeetingParticipantTopicEntry entry : topicEntries) {
+            System.out.printf("| %9d | %13d | %7d |\n", entry.getMeetingId(), entry.getParticipantId(), entry.getTopic());
+        }
+    }
+
 
     public void shutdown() {
         executorService.shutdown();

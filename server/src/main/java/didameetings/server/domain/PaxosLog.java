@@ -58,6 +58,17 @@ public class PaxosLog {
     return undecidedInstances;
   }
 
+  public int getDecidedInstancesWithValuePriorToInstance(int instanceId, int value) {
+    int count = 0;
+    for (int i = 0; i <= instanceId; i++) {
+      PaxosInstance entry = this.log.get(i);
+      if (entry != null && entry.isDecided() && entry.getCommandId() == value) {
+        count++;
+      }
+    }
+    return count;
+  }
+
   public synchronized List<Integer> getInstancesSinceCompletedBallot(int completedBallot) {
     List<Integer> instances = new ArrayList<>();
     for (int i = 0; i < this.log.size(); i++) {
