@@ -1,6 +1,16 @@
 syntax = "proto3";
 package didameetings;
 
+message CanExecuteTopicCommandRequest {
+  int32 meetingId = 1;
+  int32 participantId = 2;
+}
+
+message CanExecuteTopicCommandReply {
+  int32 serverId = 1;
+  bool canExecute = 2;
+} 
+
 message TopicStateReplicationRequest {
   int32 serverId = 1;
   int64 version = 2;
@@ -20,6 +30,7 @@ message TopicStateReplicationReply {
 
 service DidaMeetingsTopicService {
   rpc topicStateReplication (TopicStateReplicationRequest) returns (TopicStateReplicationReply);
+  rpc canExecuteTopicCommand (CanExecuteTopicCommandRequest) returns (CanExecuteTopicCommandReply);
 }
 
 

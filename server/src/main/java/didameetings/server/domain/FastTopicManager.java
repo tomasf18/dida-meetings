@@ -6,11 +6,15 @@ import didameetings.core.MeetingManager;
 import didameetings.server.application.GrpcServerManagement;
 import didameetings.util.QuorumAwareCollectorStreamObserver;
 import didameetings.util.QuorumAwareResponseCollector;
+import didameetings.util.TopicResponseCollector;
+import didameetings.util.TopicResponseCollector.Result;
+import didameetings.util.TopicResponseCollectorStreamObserver;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -72,8 +76,82 @@ public class FastTopicManager {
         }
     }
 
+    public CompletableFuture<Boolean> canExecuteTopicCommand(boolean localCanExecute, int meetingId, int participantId, int topicId, int currentBallot) {
+        CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
+
+        executorService.submit(() -> {
+            try {
+                List<Integer> targets = schedule.allParticipantsInBallot(currentBallot);
+                int total = Math.max(0, targets.size() - 1); // exclude self since we already have our localCanExecute vote
+
+                TopicResponseCollector collector = new TopicResponseCollector(total, localCanExecute);
+
+                CanExecuteTopicCommandRequest request = CanExecuteTopicCommandRequest.newBuilder()
+                        .setMeetingId(meetingId)
+                        .setParticipantId(participantId)
+                        .build();
+
+                // fork current context to decouple outbound RPC cancellation from inbound context
+                Context ctxFork = Context.current().fork();
+
+                for (int targetId : targets) {
+                    if (targetId == this.replicaId) continue; // skip self
+
+                    TopicResponseCollectorStreamObserver observer = new TopicResponseCollectorStreamObserver(collector);
+
+                    try {
+                        ctxFork.run(() -> {
+                            try {
+                                communicator.getTopicStub(targetId).canExecuteTopicCommand(request, observer);
+                            } catch (Throwable rpcExc) {
+                                observer.onError(rpcExc);
+                            }
+                        });
+                    } catch (Throwable t) {
+                        observer.onError(t);
+                    }
+                }
+
+                Result resultFromOtherReplicas = collector.waitForResult();
+
+                if (resultFromOtherReplicas == Result.ACK_MAJORITY) {
+                    if (canExecuteTopicOperation(meetingId, participantId)) {
+                        if (participantHasHigherTopic(meetingId, participantId, topicId)) {
+                            resultFuture.complete(false);
+                            return;
+                        }
+                        synchronized (meetingManager) {
+                            boolean resultFromCommandExecution = meetingManager.setTopic(meetingId, participantId, topicId);
+                            if (resultFromCommandExecution) {
+                                participantTopicsTable.computeIfAbsent(meetingId, k -> new ConcurrentHashMap<>())
+                                        .put(participantId, topicId);
+                            }
+                            resultFuture.complete(resultFromCommandExecution);
+                            return;
+                        }
+                    } else {
+                        // quorum agreed but local preconditions missing -> schedule and return success immediately
+                        scheduleFastTopic(meetingId, participantId, topicId);
+                        resultFuture.complete(true);
+                        return;
+                    }
+                } else {
+                    // NACK majority or timeout/no majority -> deny immediately
+                    System.out.println("[FastTopicManager canExecuteTopicCommand()] Denying topic because quorum response is " + resultFromOtherReplicas);
+                    resultFuture.complete(false);
+                    return;
+                }
+            } catch (Throwable t) {
+                resultFuture.completeExceptionally(t);
+            }
+        });
+
+        return resultFuture;
+    }
+
+
     // execute a fast topic operation - if preconditions are not met, wait asynchronously
-    public CompletableFuture<Boolean> executeFastTopic(int meetingId, int participantId, int topicId) {
+    public CompletableFuture<Boolean> scheduleFastTopic(int meetingId, int participantId, int topicId) {
         CompletableFuture<Boolean> future = new CompletableFuture<>();
 
         // submit to executor service for async processing
@@ -292,8 +370,8 @@ public class FastTopicManager {
                     if (topicId == currentTopic) {
                         continue; // already at this topic, skip (happens when topic doesn't get updated in mergeReceivedReplicationTopicState())
                     }
-                    
-                    executeFastTopic(meetingId, participantId, topicId)
+
+                    scheduleFastTopic(meetingId, participantId, topicId)
                     .thenAccept(result -> {
                         if (result) {
                             System.out.println("[FastTopicManager applyTopicState()] Applied topic " + topicId + " for participant " + participantId + " in meeting " + meetingId);

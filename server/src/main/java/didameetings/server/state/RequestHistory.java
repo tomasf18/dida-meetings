@@ -37,6 +37,11 @@ public class RequestHistory {
     this.notifyAll();
   }
 
+  public synchronized boolean checkIfRequestAlreadyInHistory(DidaMeetingsCommand command) {
+    return requests.values().stream()
+        .anyMatch(reqRecord -> reqRecord.getRequest() != null && reqRecord.getRequest().equals(command));
+  }
+
   public synchronized boolean checkIfRequestAlreadyInHistoryAndProcessed(DidaMeetingsCommand command) {
     return requests.values().stream()
         .anyMatch(reqRecord -> reqRecord.getRequest() != null && reqRecord.getRequest().equals(command) && reqRecord.isExecuted());

@@ -115,30 +115,30 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     int participantId = request.getParticipantId();
     int topicId = request.getTopicId();
 
-    // asynchronous processing with proper waiting
-    serverContext.getFastTopicManager().executeFastTopic(meetingId, participantId, topicId)
-        .thenAccept(result -> {
-          System.out.println("[GrpcMainService topic()] Fast topic result: " + result + " for reqId " + reqId);
-          
-          DidaMeetingsMain.TopicReply response = DidaMeetingsMain.TopicReply.newBuilder()
-              .setReqId(reqId)
-              .setResult(result)
-              .build();
+    DidaMeetingsCommand openCommand = new DidaMeetingsCommand(DidaMeetingsAction.OPEN, meetingId);
+    DidaMeetingsCommand addCommand = new DidaMeetingsCommand(DidaMeetingsAction.ADD, meetingId, participantId);
+    boolean openCommandAlreadyInHistory = serverContext.getReqHistory().checkIfRequestAlreadyInHistory(openCommand);
+    boolean addCommandAlreadyInHistory = serverContext.getReqHistory().checkIfRequestAlreadyInHistory(addCommand);
+    boolean localCanExecute = openCommandAlreadyInHistory && addCommandAlreadyInHistory;
 
-          responseObserver.onNext(response);
-          responseObserver.onCompleted();
-        })
-        .exceptionally(throwable -> {
-          System.err.println("[GrpcMainService topic()] Error in fast topic operation: " + throwable.getMessage());
-          
-          DidaMeetingsMain.TopicReply response = DidaMeetingsMain.TopicReply.newBuilder()
-              .setReqId(reqId)
-              .setResult(false)
-              .build();
+    int currentBallot = serverContext.getCurrentBallot();
 
-          responseObserver.onNext(response);
-          responseObserver.onCompleted();
-          return null;
+    serverContext.getFastTopicManager()
+        .canExecuteTopicCommand(localCanExecute, meetingId, participantId, topicId, currentBallot)
+        .whenComplete((allowedToExecute, thr) -> {
+            if (thr != null) {
+                System.err.println("[GrpcMainService topic()] Error while deciding topic: " + thr);
+                DidaMeetingsMain.TopicReply resp = DidaMeetingsMain.TopicReply.newBuilder()
+                        .setReqId(reqId).setResult(false).build();
+                responseObserver.onNext(resp);
+                responseObserver.onCompleted();
+                return;
+            }
+            System.out.println("[GrpcMainService topic()] Fast topic immediate reply: " + allowedToExecute + " for reqId " + reqId);
+            DidaMeetingsMain.TopicReply resp = DidaMeetingsMain.TopicReply.newBuilder()
+                    .setReqId(reqId).setResult(allowedToExecute).build();
+            responseObserver.onNext(resp);
+            responseObserver.onCompleted();
         });
   }
 
