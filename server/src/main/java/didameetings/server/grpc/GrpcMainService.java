@@ -35,7 +35,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("  meetingId=" + meetingId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.OPEN, meetingId);
-    boolean alreadyInHistory = checkIfRequestAlreadyInHistoryAndProcessed(command);
+    boolean alreadyInHistory = this.serverContext.getReqHistory().checkIfRequestAlreadyInHistoryAndProcessed(command);
     if (alreadyInHistory) {
       System.out.println("[GrpcMainService open()] Request with command '" + command.getAction() + " " + command.getMeetingId() + "' is already in history, ignoring duplicate");
       DidaMeetingsMain.OpenReply response = DidaMeetingsMain.OpenReply.newBuilder().setReqId(reqId).setResult(false).build();
@@ -75,7 +75,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("reqId " + reqId + " meetingid " + meetingId + " participantid " + participantId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.ADD, meetingId, participantId);
-    boolean alreadyInHistory = checkIfRequestAlreadyInHistoryAndProcessed(command);
+    boolean alreadyInHistory = this.serverContext.getReqHistory().checkIfRequestAlreadyInHistoryAndProcessed(command);
     if (alreadyInHistory) {
       System.out.println("[GrpcMainService add()] Request with command '" + command.getAction() + " " + command.getMeetingId() + " " + command.getParticipantId() + "' is already in history, ignoring duplicate");
       DidaMeetingsMain.AddReply response = DidaMeetingsMain.AddReply.newBuilder().setReqId(reqId).setResult(false).build();
@@ -159,7 +159,7 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("reqId " + reqId + " meetingid " + meetingId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.CLOSE, meetingId);
-    boolean alreadyInHistory = checkIfRequestAlreadyInHistoryAndProcessed(command);
+    boolean alreadyInHistory = this.serverContext.getReqHistory().checkIfRequestAlreadyInHistoryAndProcessed(command);
     if (alreadyInHistory) {
       System.out.println("[GrpcMainService close()] Request with command '" + command.getAction() + " " + command.getMeetingId() + "' is already in history, ignoring duplicate");
       DidaMeetingsMain.CloseReply response = DidaMeetingsMain.CloseReply.newBuilder().setReqId(reqId).setResult(false).build();
@@ -211,11 +211,5 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     responseObserver.onNext(response);
     responseObserver.onCompleted();
-  }
-
-  private boolean checkIfRequestAlreadyInHistoryAndProcessed(DidaMeetingsCommand command) {
-    RequestHistory reqHistory = this.serverContext.getReqHistory();
-    return reqHistory.getRequests().values().stream()
-        .anyMatch(reqRecord -> reqRecord.getRequest() != null && reqRecord.getRequest().equals(command) && reqRecord.isExecuted());
   }
 }

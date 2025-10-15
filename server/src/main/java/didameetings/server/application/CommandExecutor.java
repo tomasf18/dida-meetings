@@ -50,6 +50,7 @@ public class CommandExecutor implements Runnable {
                 synchronized (lock) {
                     while (true) {
                         expectedInstance = lastExecutedInstance + 1;
+                        System.out.println("[CommandExecutor] Preparing expected instance: " + expectedInstance);
                         request = requests.remove(expectedInstance);
                         if (request != null) break;
                         lock.wait();
