@@ -8,7 +8,6 @@ import io.grpc.stub.StreamObserver;
 import didameetings.server.domain.DidaMeetingsAction;
 import didameetings.server.domain.DidaMeetingsCommand;
 import didameetings.server.domain.RequestRecord;
-import didameetings.server.state.RequestHistory;
 import didameetings.server.state.ServerContext;
 
 public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceImplBase {

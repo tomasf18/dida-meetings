@@ -246,7 +246,6 @@ public class GrpcPaxosService extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsP
       }
     }
 
-
     LearnReply response = LearnReply.newBuilder()
         .setInstance(instance)
         .setBallot(ballot)

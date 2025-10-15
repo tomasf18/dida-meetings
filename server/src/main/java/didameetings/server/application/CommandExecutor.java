@@ -44,7 +44,7 @@ public class CommandExecutor implements Runnable {
     private void consumerLoop() {
         try {
             while (true) {
-                int expectedInstance = lastExecutedInstance;
+                int expectedInstance;
                 RequestRecord request;
 
                 synchronized (lock) {
@@ -79,7 +79,8 @@ public class CommandExecutor implements Runnable {
     }
 
     public boolean execute(DidaMeetingsCommand cmd) {
-      boolean result = switch (cmd.getAction()) {
+      // for debugging purposes
+      return switch (cmd.getAction()) {
         case OPEN -> {
           boolean openResult = meetingManager.open(cmd.getMeetingId(), maxParticipants);
           if (openResult && fastTopicManager != null) {
@@ -107,9 +108,7 @@ public class CommandExecutor implements Runnable {
           System.out.println(paxosLog); // for debugging purposes
           yield true;
         }
-        default -> false;
       };
-      return result;
     }
 
     @Override
