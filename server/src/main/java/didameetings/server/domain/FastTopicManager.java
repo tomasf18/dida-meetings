@@ -14,7 +14,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -76,15 +75,35 @@ public class FastTopicManager {
         }
     }
 
-    public CompletableFuture<Boolean> canExecuteTopicCommand(boolean localCanExecute, int meetingId, int participantId, int topicId, int currentBallot) {
-        CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
+    private void updateParticipantTopicsTable(int meetingId, int participantId, int topicId) {
+        participantTopicsTable.computeIfAbsent(meetingId, k -> new ConcurrentHashMap<>())
+                            .put(participantId, topicId);
+    }
 
+    public CompletableFuture<Boolean> canExecuteTopicCommand(boolean localCanExecute, int meetingId, int participantId, int topicId, int currentBallot) {
+        // only need to be sure that at least one replica received the necessary preconditions
+        if (localCanExecute) { 
+            System.out.println("[FastTopicManager canExecuteTopicCommand()] Local preconditions met, executing topic operation immediately: meetingId=" + meetingId + ", participantId=" + participantId + ", topicId=" + topicId);
+            if (participantHasHigherTopic(meetingId, participantId, topicId)) {
+                return CompletableFuture.completedFuture(false);    
+            }
+            boolean result = meetingManager.setTopic(meetingId, participantId, topicId);
+            if (result) {
+                updateParticipantTopicsTable(meetingId, participantId, topicId);
+            }
+            return CompletableFuture.completedFuture(result);
+        } else {
+            // need to ask other replicas
+            System.out.println("[FastTopicManager canExecuteTopicCommand()] Local preconditions NOT met, querying other replicas: meetingId=" + meetingId + ", participantId=" + participantId + ", topicId=" + topicId);
+        }
+        
+        CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
         executorService.submit(() -> {
             try {
                 List<Integer> targets = schedule.allParticipantsInBallot(currentBallot);
-                int total = Math.max(0, targets.size() - 1); // exclude self since we already have our localCanExecute vote
-
-                TopicResponseCollector collector = new TopicResponseCollector(total, localCanExecute);
+                int majority = (!targets.isEmpty()) ? (targets.size() / 2) + 1 : 0; // wait only for majority, if one replica has already the preconditions, then it is fast enough to answer in the majority
+                int totalResponsesExpected = Math.max(0, majority - 1); // exclude self since we already have our localCanExecute vote
+                TopicResponseCollector collector = new TopicResponseCollector(totalResponsesExpected);
 
                 CanExecuteTopicCommandRequest request = CanExecuteTopicCommandRequest.newBuilder()
                         .setMeetingId(meetingId)
@@ -95,7 +114,7 @@ public class FastTopicManager {
                 Context ctxFork = Context.current().fork();
 
                 for (int targetId : targets) {
-                    if (targetId == this.replicaId) continue; // skip self
+                    if (targetId == this.replicaId) continue; // exclude self since we already have our localCanExecute vote
 
                     TopicResponseCollectorStreamObserver observer = new TopicResponseCollectorStreamObserver(collector);
 
@@ -114,7 +133,7 @@ public class FastTopicManager {
 
                 Result resultFromOtherReplicas = collector.waitForResult();
 
-                if (resultFromOtherReplicas == Result.ACK_MAJORITY) {
+                if (resultFromOtherReplicas == Result.ALLOWED_TO_EXECUTE_TOPIC) {
                     if (canExecuteTopicOperation(meetingId, participantId)) {
                         if (participantHasHigherTopic(meetingId, participantId, topicId)) {
                             resultFuture.complete(false);
@@ -123,21 +142,20 @@ public class FastTopicManager {
                         synchronized (meetingManager) {
                             boolean resultFromCommandExecution = meetingManager.setTopic(meetingId, participantId, topicId);
                             if (resultFromCommandExecution) {
-                                participantTopicsTable.computeIfAbsent(meetingId, k -> new ConcurrentHashMap<>())
-                                        .put(participantId, topicId);
+                                updateParticipantTopicsTable(meetingId, participantId, topicId);
                             }
                             resultFuture.complete(resultFromCommandExecution);
                             return;
                         }
                     } else {
-                        // quorum agreed but local preconditions missing -> schedule and return success immediately
+                        // at least one agreed but local preconditions missing -> schedule and return success immediately (eventually the topic will be executed)
                         scheduleFastTopic(meetingId, participantId, topicId);
                         resultFuture.complete(true);
                         return;
                     }
                 } else {
-                    // NACK majority or timeout/no majority -> deny immediately
-                    System.out.println("[FastTopicManager canExecuteTopicCommand()] Denying topic because quorum response is " + resultFromOtherReplicas);
+                    // NACK from majority of servers or timeout -> deny immediately
+                    System.out.println("[FastTopicManager canExecuteTopicCommand()] Denying topic because all responses are " + resultFromOtherReplicas);
                     resultFuture.complete(false);
                     return;
                 }
@@ -179,8 +197,7 @@ public class FastTopicManager {
                 boolean result = meetingManager.setTopic(meetingId, participantId, topicId);
                 if (result) {
                     // update participantTopicsTable: either new entry or update to higher topic
-                    participantTopicsTable.computeIfAbsent(meetingId, k -> new ConcurrentHashMap<>())
-                                          .put(participantId, topicId);
+                    updateParticipantTopicsTable(meetingId, participantId, topicId);
                 }
                 future.complete(result);
             } else {

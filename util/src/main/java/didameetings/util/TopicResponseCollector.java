@@ -1,27 +1,21 @@
 package didameetings.util;
 
 public class TopicResponseCollector {
-    public enum Result { ACK_MAJORITY, NACK_MAJORITY, NO_MAJORITY }
+    public enum Result { ALLOWED_TO_EXECUTE_TOPIC, NOT_ALLOWED_TO_EXECUTE_TOPIC }
 
-    private final int majority;
+    private final int acksNeeded = 1; // I only need to know that at least one replica can execute (client broadcastes to all replicas)
     private int acks;
-    private int nacks;
     private int pending;
     private boolean done = false; // this is for when ALL responses are received
 
-    public TopicResponseCollector(int totalExpected, boolean localCanExecute) {
+    public TopicResponseCollector(int totalExpected) {
+        this.acks = 0;
         this.pending = totalExpected;
-        this.majority = (totalExpected / 2) + 1;
-        if (localCanExecute) {
-            this.acks = 1; this.nacks = 0;
-        } else {
-            this.acks = 0; this.nacks = 1;
-        }
     }
 
     public synchronized void addResponse(boolean canExecute) {
         if (done) return;
-        if (canExecute) acks++; else nacks++;
+        if (canExecute) acks++;
         pending--;
         checkFinishConditions();
         notifyAll();
@@ -35,7 +29,7 @@ public class TopicResponseCollector {
     }
 
     private void checkFinishConditions() {
-        if (acks >= majority || nacks >= majority || pending == 0) {
+        if (acks >= acksNeeded || pending == 0) {
             done = true;
         }
     }
@@ -49,18 +43,13 @@ public class TopicResponseCollector {
             }
         }
 
-        if (acks >= majority) {
-            System.out.println("[TopicResponseCollector waitForAckOrNackMajority()] Achieved ACK majority: " + this.acks + " ACKs");
-            return Result.ACK_MAJORITY;
+        if (acks >= acksNeeded) {
+            System.out.println("[TopicResponseCollector waitForResult()] Received at least one ACK");
+            return Result.ALLOWED_TO_EXECUTE_TOPIC;
         } 
 
-        if (nacks >= majority) { 
-            System.out.println("[TopicResponseCollector waitForAckOrNackMajority()] Achieved NACK majority: " + this.nacks + " NACKs");
-            return Result.NACK_MAJORITY;
-        }
-
-        System.out.println("[TopicResponseCollector waitForAckOrNackMajority()] All responses received without achieving majority: " + this.acks + " ACKs and " + this.nacks + " NACKs");
-        return Result.NO_MAJORITY; // all replies received, no majority
+        System.out.println("[TopicResponseCollector waitForResult()] Majority of server responses received without any ACK");
+        return Result.NOT_ALLOWED_TO_EXECUTE_TOPIC; 
     }
 
     public synchronized Result waitForResultWithTimeout(long timeoutMs) {
@@ -76,17 +65,12 @@ public class TopicResponseCollector {
             }
         }
         
-        if (acks >= majority) {
-            System.out.println("[TopicResponseCollector waitForAckOrNackMajority()] Achieved ACK majority: " + this.acks + " ACKs");
-            return Result.ACK_MAJORITY;
-        } 
-
-        if (nacks >= majority) { 
-            System.out.println("[TopicResponseCollector waitForAckOrNackMajority()] Achieved NACK majority: " + this.nacks + " NACKs");
-            return Result.NACK_MAJORITY;
+        if (acks >= acksNeeded) {
+            System.out.println("[TopicResponseCollector waitForResultWithTimeout()] Received at least one ACK");
+            return Result.ALLOWED_TO_EXECUTE_TOPIC;
         }
 
-        System.out.println("[TopicResponseCollector waitForAckOrNackMajority()] All responses received without achieving majority: " + this.acks + " ACKs and " + this.nacks + " NACKs");
-        return Result.NO_MAJORITY; // all replies received, no majority
+        System.out.println("[TopicResponseCollector waitForResultWithTimeout()] Majority of server responses received without any ACK");
+        return Result.NOT_ALLOWED_TO_EXECUTE_TOPIC; // all replies received, no majority
     }
 }

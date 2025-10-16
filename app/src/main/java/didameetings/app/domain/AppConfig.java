@@ -113,7 +113,7 @@ public class AppConfig {
     }
 
     this.numberOfServers = this.schedule.allParticipants().size();
-    this.responsesNeeded = this.numberOfServers / 2 + 1;
+    this.responsesNeeded = this.numberOfServers / 2 + 1; 
   }
 
   private void parseOptionalArgs(CommandProcessor<ClientContext> commandProcessor, ClientContext ctx) {

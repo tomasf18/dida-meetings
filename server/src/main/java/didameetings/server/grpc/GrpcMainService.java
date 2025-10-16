@@ -59,6 +59,15 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
   @Override
   public void add(DidaMeetingsMain.AddRequest request, StreamObserver<DidaMeetingsMain.AddReply> responseObserver) {
+    if (serverContext.getReplicaId() == 1) {
+      // sleep 10s to simulate slowness of replica 1
+      try {
+        Thread.sleep(10000);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        return;
+      }
+    }
     serverContext.getDebugMode().slowModeSleep();
     this.serverContext.getDebugMode().awaitUnfrozen();
     System.out.println("\n[GrpcMainService add()] Entering add()");

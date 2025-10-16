@@ -64,9 +64,11 @@ public class TopicCommand implements Command<ClientContext> {
       service.call(serverId, request, DidaMeetingsMainServiceStub::topic, new QuorumAwareCollectorStreamObserver<>(collector, serverId));
     }
 
-    collector.waitForNumResponses(ctx.getAppConfig().getResponsesNeeded());
+    int responsesNeeded = 1; // fast topic
+
+    collector.waitForNumResponses(responsesNeeded);
     ArrayList<TopicReply> responses = collector.getCollectedResponses();
-    if (responses.size() >= ctx.getAppConfig().getResponsesNeeded() && responses.get(0).getResult()) {
+    if (responses.size() >= responsesNeeded && responses.get(0).getResult()) {
       System.out.println(
           "Added topic " + topicId + " to participant " + participantId + " for meeting " + meetingId);
     } else {
