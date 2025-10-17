@@ -6,14 +6,14 @@ import java.util.Map;
 public class ScheduleC implements Schedule {
 
   /**
-   * Config 0 : {(0, P A), (1, A), (2, A), (3, A), (4, A), (5, A), (6, L), (7, L), (8, L), (9, L)}
-   * Config 1 : {(0, L), (1, P A), (2, A), (3, A), (4, A), (5, A), (6, L), (7, L), (8, L), (9, L)}
-   * Config 2 : {(0, L), (1, L), (2, P A), (3, A), (4, A), (5, A), (6, A), (7, L), (8, L), (9, L)}
-   * Config 3 : {(0, L), (1, L), (2, L), (3, P A), (4, A), (5, A), (6, A), (7, A), (8, L), (9, L)}
-   * Config 4 : {(0, A), (1, L), (2, L), (3, L), (4, P A), (5, A), (6, A), (7, A), (8, A), (9, L)}
-   * Config 5 : {(0, A), (1, A), (2, L), (3, L), (4, L), (5, P A), (6, A), (7, A), (8, A), (9, L)}
-   * Config 6 : {(0, L), (1, L), (2, A), (3, A), (4, L), (5, L), (6, P A), (7, A), (8, L), (9, A)}
-   * Config 7 : {(0, A), (1, L), (2, L), (3, L), (4, A), (5, L), (6, L), (7, P A), (8, A), (9, A)}
+   * Config 0 : {(0, P A L), (1, A L), (2, A L), (3, A L), (4, A L), (5, A L), (6, L), (7, L), (8, L), (9, L)}
+   * Config 1 : {(0, L), (1, P A L), (2, A L), (3, A L), (4, A L), (5, A L), (6, A L), (7, L), (8, L), (9, L)}
+   * Config 2 : {(0, L), (1, L), (2, P A L), (3, A L), (4, A L), (5, A L), (6, A L), (7, L), (8, L), (9, L)}
+   * Config 3 : {(0, L), (1, L), (2, L), (3, P A L), (4, A L), (5, L), (6, A L), (7, A L), (8, L), (9, L)}
+   * Config 4 : {(0, A L), (1, L), (2, L), (3, L), (4, P A L), (5, A L), (6, A L), (7, A L), (8, A L), (9, L)}
+   * Config 5 : {(0, L), (1, A L), (2, L), (3, L), (4, L), (5, P A L), (6, A L), (7, L), (8, L), (9, L)}
+   * Config 6 : {(0, L), (1, L), (2, A L), (3, A L), (4, L), (5, L), (6, P A L), (7, L), (8, L), (9, A L)}
+   * Config 7 : {(0, L), (1, L), (2, L), (3, L), (4, L), (5, L), (6, L), (7, P A L), (8, A L), (9, A L)}
    */
 
 
@@ -31,12 +31,12 @@ public class ScheduleC implements Schedule {
   private static final Map<Integer, List<Integer>> ACCEPTORS = Map.of(
       0, List.of(0,1,2,3,4,5),
       1, List.of(1,2,3,4,5,6),
-      2, List.of(2,3,4,5,6,7),
-      3, List.of(3,4,5,6,7,8),
+      2, List.of(2,3,4,5,6),
+      3, List.of(3,4,6,7),
       4, List.of(0,4,5,6,7,8),
-      5, List.of(0,1,5,6,7,8),
-      6, List.of(2,3,6,7,9),
-      7, List.of(0,4,7,8,9)
+      5, List.of(1,5,6),
+      6, List.of(2,3,6,9),
+      7, List.of(7,8,9)
   );
 
   private static final List<Integer> ALL_NODES = List.of(0,1,2,3,4,5,6,7,8,9);
@@ -48,15 +48,12 @@ public class ScheduleC implements Schedule {
 
   @Override
   public List<Integer> learners(int ballot) {
-    var acc = acceptors(ballot);
-    return ALL_NODES.stream()
-        .filter(n -> !acc.contains(n))
-        .toList();
+    return ALL_NODES;
   }
 
   @Override
   public List<Integer> acceptors(int ballot) {
-    return ACCEPTORS.getOrDefault(ballot % ACCEPTORS.size(), List.of());
+    return ACCEPTORS.getOrDefault(ballot, List.of());
   }
 
   @Override
@@ -88,7 +85,7 @@ public class ScheduleC implements Schedule {
 
   @Override
   public int leader(int ballot) {
-    return LEADERS.getOrDefault(ballot % LEADERS.size(), 0);
+    return LEADERS.getOrDefault(ballot, 0);
   }
 
   @Override
