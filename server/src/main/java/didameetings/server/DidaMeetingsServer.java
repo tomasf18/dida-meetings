@@ -35,6 +35,12 @@ public class DidaMeetingsServer {
         int replicaId = Integer.parseInt(args[1]);
         char scheduler = args[2].charAt(0);
         Schedule schedule = ConfigurationScheduler.createSchedule(scheduler);
+
+        if (schedule == null) {
+            System.err.println("[DidaMeetingsServer main()] Invalid schedule!");
+            System.exit(1);
+        }
+
         int max = Integer.parseInt(args[3]);
 
         DebugMode debugMode = new DebugMode();
