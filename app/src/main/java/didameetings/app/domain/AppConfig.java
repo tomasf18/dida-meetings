@@ -121,7 +121,14 @@ public class AppConfig {
 
     while (cursor < args.length) {
       String[] config = args[cursor].split("=");
-      String option = config[0];
+      String option = config[0].replace("-", "");
+
+      if (option.equals("loop")) {
+        setInteractiveMode(false);
+        setNumIterations(Integer.parseInt(config[1]));
+        cursor++;
+        continue;
+      }
 
       Command<ClientContext> nextCmd = commandProcessor.getCommandRegistry().get(option.replace("-", ""));
       nextCmd.execute(ctx, config);
@@ -136,7 +143,7 @@ public class AppConfig {
     System.out.println("  --mrange=<meetingrange>");
     System.out.println("  --prange=<participantrange>");
     System.out.println("  --trange=<topicrange>");
-    System.out.println("  --random-mode=<iterations> (If this option is added, interactive mode is disabled)");
+    System.out.println("  --loop=<iterations> (If this option is added, interactive mode is disabled)");
     System.out.println("  --sleep=<sleepTime>");
     System.out.println("  --help");
   }
