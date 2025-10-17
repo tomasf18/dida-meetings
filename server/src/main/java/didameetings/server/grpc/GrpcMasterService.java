@@ -1,16 +1,16 @@
 package didameetings.server.grpc;
 
 import didameetings.DidaMeetingsMaster.*;
-import didameetings.server.state.MainLoop;
+import didameetings.server.state.LeaderLoop;
 import didameetings.server.state.ServerContext;
 import didameetings.DidaMeetingsMasterServiceGrpc;
 import io.grpc.stub.StreamObserver;
 
 public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceImplBase {
   private final ServerContext serverContext;
-  private final MainLoop loop;
+  private final LeaderLoop loop;
 
-  public GrpcMasterService(ServerContext state, MainLoop loop) {
+  public GrpcMasterService(ServerContext state, LeaderLoop loop) {
     this.serverContext = state;
     this.loop = loop;
   }
@@ -26,22 +26,25 @@ public class GrpcMasterService extends DidaMeetingsMasterServiceGrpc.DidaMeeting
 
     int requestId = request.getReqId();
     int newBallot = request.getNewBallot();
-    int completedBallot = request.getCompletedBallot(); // ignore until step 3
+    int completedBallot = request.getCompletedBallot(); 
 
     // for debug purposes
     System.out.println("Current ballot = " + this.serverContext.getCurrentBallot() + " new ballot = " + newBallot
         + " completed ballot = " + completedBallot);
 
-    this.serverContext.setCompletedBallot(completedBallot); // ignore until step 3
+    this.serverContext.setCompletedBallot(completedBallot); 
 
     if (newBallot > this.serverContext.getCurrentBallot()) {
       this.serverContext.setCurrentBallot(newBallot);
+      this.serverContext.setNewlyElected(true);
 
-      this.loop.wakeup(); // to run "runPhases" with the new ballot
+      synchronized (this.loop) {
+        this.loop.notify(); // wakes this replica up, it's time to try to become leader (the ballot may not correspond to this replica)
+      }
 
-      completedBallot = this.serverContext.waitForCompletedBallot(newBallot); // ignore until step 3
+      completedBallot = this.serverContext.waitForCompletedBallot(newBallot); 
     } else {
-      completedBallot = this.serverContext.getCompletedBallot(); // ignore until step 3
+      completedBallot = this.serverContext.getCompletedBallot(); 
     }
 
     NewBallotReply response = NewBallotReply.newBuilder()

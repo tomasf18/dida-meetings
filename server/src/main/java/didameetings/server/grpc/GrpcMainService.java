@@ -8,26 +8,24 @@ import io.grpc.stub.StreamObserver;
 import didameetings.server.domain.DidaMeetingsAction;
 import didameetings.server.domain.DidaMeetingsCommand;
 import didameetings.server.domain.RequestRecord;
-import didameetings.server.state.MainLoop;
 import didameetings.server.state.ServerContext;
 
 public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceImplBase {
 
   private final ServerContext serverContext;
-  private final MainLoop loop;
 
-  public GrpcMainService(ServerContext state, MainLoop loop) {
+  public GrpcMainService(ServerContext state) {
     this.serverContext = state;
-    this.loop = loop;
   }
 
   @Override
   public void open(DidaMeetingsMain.OpenRequest request,
       StreamObserver<DidaMeetingsMain.OpenReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
+    this.serverContext.getDebugMode().awaitUnfrozen();
 
-    System.out.println("\n[GrpcMainService] Entering open()");
-    System.out.println("[GrpcMainService] Received OpenRequest:");
+    System.out.println("\n[GrpcMainService open()] Entering open()");
+    System.out.println("[GrpcMainService open()] Received OpenRequest:");
     
     int reqId = request.getReqId();
     int meetingId = request.getMeetingId();
@@ -36,17 +34,22 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
     System.out.println("  meetingId=" + meetingId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.OPEN, meetingId);
+    boolean alreadyInHistory = this.serverContext.getReqHistory().checkIfRequestAlreadyInHistoryAndProcessed(command);
+    if (alreadyInHistory) {
+      System.out.println("[GrpcMainService open()] Request with command '" + command.getAction() + " " + command.getMeetingId() + "' is already in history, ignoring duplicate");
+      DidaMeetingsMain.OpenReply response = DidaMeetingsMain.OpenReply.newBuilder().setReqId(reqId).setResult(false).build();
+      responseObserver.onNext(response);
+      responseObserver.onCompleted();
+      return;
+    }
 
-    // for debug purposes
-    System.out.println("[GrpcMainService] Adding open request with reqId " + reqId + " to pending");
+    System.out.println("[GrpcMainService open()] Adding open request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
-    // for debug purposes
-    System.out.println("Result is ready for open request with reqId " + reqId);
+    System.out.println("[GrpcMainService open()] Result is ready for open request with reqId " + reqId);
 
     DidaMeetingsMain.OpenReply response = DidaMeetingsMain.OpenReply.newBuilder().setReqId(reqId).setResult(result)
         .build();
@@ -57,31 +60,36 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   @Override
   public void add(DidaMeetingsMain.AddRequest request, StreamObserver<DidaMeetingsMain.AddReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
-    System.out.println("\n[GrpcMainService] Entering add()");
-    System.out.println("[GrpcMainService] Received AddRequest:");
+    this.serverContext.getDebugMode().awaitUnfrozen();
+    System.out.println("\n[GrpcMainService add()] Entering add()");
+    System.out.println("[GrpcMainService add()] Received AddRequest:");
     System.out.println("  reqId=" + request.getReqId());
     System.out.println("  meetingId=" + request.getMeetingId());
     System.out.println("  participantId=" + request.getParticipantId());
 
     int reqId = request.getReqId();
     int meetingId = request.getMeetingId();
-    int pid = request.getParticipantId();
+    int participantId = request.getParticipantId();
 
-    // for debug purposes
-    System.out.println("reqId " + reqId + " meetingid " + meetingId + " participantid " + pid);
+    System.out.println("reqId " + reqId + " meetingid " + meetingId + " participantid " + participantId);
 
-    DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.ADD, meetingId, pid);
+    DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.ADD, meetingId, participantId);
+    boolean alreadyInHistory = this.serverContext.getReqHistory().checkIfRequestAlreadyInHistoryAndProcessed(command);
+    if (alreadyInHistory) {
+      System.out.println("[GrpcMainService add()] Request with command '" + command.getAction() + " " + command.getMeetingId() + " " + command.getParticipantId() + "' is already in history, ignoring duplicate");
+      DidaMeetingsMain.AddReply response = DidaMeetingsMain.AddReply.newBuilder().setReqId(reqId).setResult(false).build();
+      responseObserver.onNext(response);
+      responseObserver.onCompleted();
+      return;
+    }
 
-    // for debug purposes
-    System.out.println("Adding add request with reqId " + reqId + " to pending");
+    System.out.println("[GrpcMainService add()] Adding add request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
-    // for debug purposes
-    System.out.println("Result is ready for add request with reqId " + reqId);
+    System.out.println("[GrpcMainService add()] Result is ready for add request with reqId " + reqId);
 
     DidaMeetingsMain.AddReply response = DidaMeetingsMain.AddReply.newBuilder().setReqId(reqId).setResult(result)
         .build();
@@ -94,8 +102,9 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   public void topic(DidaMeetingsMain.TopicRequest request,
       StreamObserver<DidaMeetingsMain.TopicReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
-    System.out.println("\n[GrpcMainService] Entering topic()");
-    System.out.println("[GrpcMainService] Received TopicRequest:");
+    this.serverContext.getDebugMode().awaitUnfrozen();
+    System.out.println("\n[GrpcMainService topic()] Entering FAST topic()");
+    System.out.println("[GrpcMainService topic()] Received TopicRequest:");
     System.out.println("  reqId=" + request.getReqId());
     System.out.println("  meetingId=" + request.getMeetingId());
     System.out.println("  participantId=" + request.getParticipantId());
@@ -103,59 +112,68 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
 
     int reqId = request.getReqId();
     int meetingId = request.getMeetingId();
-    int pid = request.getParticipantId();
-    int topic = request.getTopicId();
+    int participantId = request.getParticipantId();
+    int topicId = request.getTopicId();
 
-    // for debug purposes
-    System.out.println("reqId " + reqId + " meetingid " + meetingId);
+    DidaMeetingsCommand openCommand = new DidaMeetingsCommand(DidaMeetingsAction.OPEN, meetingId);
+    DidaMeetingsCommand addCommand = new DidaMeetingsCommand(DidaMeetingsAction.ADD, meetingId, participantId);
+    boolean openCommandAlreadyInHistory = serverContext.getReqHistory().checkIfRequestAlreadyInHistory(openCommand);
+    boolean addCommandAlreadyInHistory = serverContext.getReqHistory().checkIfRequestAlreadyInHistory(addCommand);
+    boolean localCanExecute = openCommandAlreadyInHistory && addCommandAlreadyInHistory;
 
-    DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.TOPIC, meetingId, pid, topic);
+    int currentBallot = serverContext.getCurrentBallot();
 
-    // for debug purposes
-    System.out.println("Adding topic request with reqId " + reqId + " to pending");
-
-    RequestRecord requestRecord = new RequestRecord(reqId, command);
-    this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
-    boolean result = requestRecord.waitForResponse();
-
-    // for debug purposes
-    System.out.println("Result is ready for lock request with reqId " + reqId);
-
-    DidaMeetingsMain.TopicReply response = DidaMeetingsMain.TopicReply.newBuilder().setReqId(reqId)
-        .setResult(result).build();
-
-    responseObserver.onNext(response);
-    responseObserver.onCompleted();
+    serverContext.getFastTopicManager()
+        .canExecuteTopicCommand(localCanExecute, meetingId, participantId, topicId, currentBallot)
+        .whenComplete((allowedToExecute, thr) -> {
+            if (thr != null) {
+                System.err.println("[GrpcMainService topic()] Error while deciding topic: " + thr);
+                DidaMeetingsMain.TopicReply resp = DidaMeetingsMain.TopicReply.newBuilder()
+                        .setReqId(reqId).setResult(false).build();
+                responseObserver.onNext(resp);
+                responseObserver.onCompleted();
+                return;
+            }
+            System.out.println("[GrpcMainService topic()] Fast topic immediate reply: " + allowedToExecute + " for reqId " + reqId);
+            DidaMeetingsMain.TopicReply resp = DidaMeetingsMain.TopicReply.newBuilder()
+                    .setReqId(reqId).setResult(allowedToExecute).build();
+            responseObserver.onNext(resp);
+            responseObserver.onCompleted();
+        });
   }
 
   @Override
   public void close(DidaMeetingsMain.CloseRequest request,
       StreamObserver<DidaMeetingsMain.CloseReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
-    System.out.println("\n[GrpcMainService] Entering close()");
-    System.out.println("[GrpcMainService] Received CloseRequest:");
+    this.serverContext.getDebugMode().awaitUnfrozen();
+    System.out.println("\n[GrpcMainService close()] Entering close()");
+    System.out.println("[GrpcMainService close()] Received CloseRequest:");
     System.out.println("  reqId=" + request.getReqId());
     System.out.println("  meetingId=" + request.getMeetingId());
 
     int reqId = request.getReqId();
     int meetingId = request.getMeetingId();
 
-    // for debug purposes
     System.out.println("reqId " + reqId + " meetingid " + meetingId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.CLOSE, meetingId);
+    boolean alreadyInHistory = this.serverContext.getReqHistory().checkIfRequestAlreadyInHistoryAndProcessed(command);
+    if (alreadyInHistory) {
+      System.out.println("[GrpcMainService close()] Request with command '" + command.getAction() + " " + command.getMeetingId() + "' is already in history, ignoring duplicate");
+      DidaMeetingsMain.CloseReply response = DidaMeetingsMain.CloseReply.newBuilder().setReqId(reqId).setResult(false).build();
+      responseObserver.onNext(response);
+      responseObserver.onCompleted();
+      return;
+    }
 
-    // for debug purposes
-    System.out.println("Adding close request with reqId " + reqId + " to pending");
+    System.out.println("[GrpcMainService close()] Adding close request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
-    // for debug purposes
-    System.out.println("Result is ready for close request with reqId " + reqId);
+    System.out.println("[GrpcMainService close()] Result is ready for close request with reqId " + reqId);
 
     DidaMeetingsMain.CloseReply response = DidaMeetingsMain.CloseReply.newBuilder().setReqId(reqId)
         .setResult(result).build();
@@ -168,27 +186,24 @@ public class GrpcMainService extends DidaMeetingsMainServiceGrpc.DidaMeetingsMai
   public void dump(DidaMeetingsMain.DumpRequest request,
       StreamObserver<DidaMeetingsMain.DumpReply> responseObserver) {
     serverContext.getDebugMode().slowModeSleep();
-    System.out.println("\n[GrpcMainService] Entering dump()");
-    System.out.println("[GrpcMainService] Received DumpRequest:");
+    this.serverContext.getDebugMode().awaitUnfrozen();
+    System.out.println("\n[GrpcMainService dump()] Entering dump()");
+    System.out.println("[GrpcMainService dump()] Received DumpRequest:");
     System.out.println("  reqId=" + request.getReqId());
 
     int reqId = request.getReqId();
 
-    // for debug purposes
     System.out.println("reqId " + reqId);
 
     DidaMeetingsCommand command = new DidaMeetingsCommand(DidaMeetingsAction.DUMP);
 
-    // for debug purposes
-    System.out.println("Adding dump request with reqId " + reqId + " to pending");
+    System.out.println("[GrpcMainService dump()] Adding dump request with reqId " + reqId + " to pending");
 
     RequestRecord requestRecord = new RequestRecord(reqId, command);
     this.serverContext.getReqHistory().addToPending(reqId, requestRecord);
-    this.loop.wakeup();
     boolean result = requestRecord.waitForResponse();
 
-    // for debug purposes
-    System.out.println("Result is ready for dump request with reqId " + reqId);
+    System.out.println("[GrpcMainService dump()] Result is ready for dump request with reqId " + reqId);
 
     DidaMeetingsMain.DumpReply response = DidaMeetingsMain.DumpReply.newBuilder().setReqId(reqId).setResult(result)
         .build();

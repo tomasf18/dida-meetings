@@ -5,9 +5,9 @@ import didameetings.DidaMeetingsMain.CloseRequest;
 import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
 import didameetings.app.domain.ClientContext;
 import didameetings.app.domain.GrpcClientManager;
-import didameetings.util.CollectorStreamObserver;
+import didameetings.util.QuorumAwareCollectorStreamObserver;
 import didameetings.util.Command;
-import didameetings.util.GenericResponseCollector;
+import didameetings.util.QuorumAwareResponseCollector;
 
 import java.util.ArrayList;
 
@@ -40,15 +40,16 @@ public class CloseCommand implements Command<ClientContext> {
         .setMeetingId(meetingId)
         .build();
 
-    GenericResponseCollector<CloseReply> collector = new GenericResponseCollector<>(nServers);
+    QuorumAwareResponseCollector<CloseReply> collector = new QuorumAwareResponseCollector<>(nServers);
 
     for (int i = 0; i < nServers; i++) {
-      service.call(i, request, DidaMeetingsMainServiceStub::close, new CollectorStreamObserver<>(collector));
+      int serverId = i;
+      service.call(serverId, request, DidaMeetingsMainServiceStub::close, new QuorumAwareCollectorStreamObserver<>(collector, serverId));
     }
 
-    collector.waitUntilDone();
+    collector.waitForNumResponses(ctx.getAppConfig().getResponsesNeeded());
     ArrayList<CloseReply> responses = collector.getCollectedResponses();
-    if (responses.size() >= nServers && responses.getFirst().getResult()) {
+    if (responses.size() >= ctx.getAppConfig().getResponsesNeeded() && responses.get(0).getResult()) {
       System.out.println("Closed meeting " + meetingId);
     } else {
       System.out.println("Failed to close meeting " + meetingId);

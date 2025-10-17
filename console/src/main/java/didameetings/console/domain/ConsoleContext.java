@@ -12,7 +12,7 @@ public class ConsoleContext {
   private String host;
   private int basePort;
   private int lastBallot = -1;
-  private int completedBallot = -1;
+  private int completedBallot = 0;
   private int sequenceNumber = 0;
   private GrpcConsoleManager service;
 

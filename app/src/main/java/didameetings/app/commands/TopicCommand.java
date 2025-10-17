@@ -5,9 +5,9 @@ import didameetings.DidaMeetingsMain.TopicRequest;
 import didameetings.DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub;
 import didameetings.app.domain.ClientContext;
 import didameetings.app.domain.GrpcClientManager;
-import didameetings.util.CollectorStreamObserver;
+import didameetings.util.QuorumAwareCollectorStreamObserver;
 import didameetings.util.Command;
-import didameetings.util.GenericResponseCollector;
+import didameetings.util.QuorumAwareResponseCollector;
 
 import java.util.ArrayList;
 
@@ -57,15 +57,18 @@ public class TopicCommand implements Command<ClientContext> {
         .setTopicId(topicId)
         .build();
 
-    GenericResponseCollector<TopicReply> collector = new GenericResponseCollector<>(nServers);
+    QuorumAwareResponseCollector<TopicReply> collector = new QuorumAwareResponseCollector<>(nServers);
 
     for (int i = 0; i < nServers; i++) {
-      service.call(i, request, DidaMeetingsMainServiceStub::topic, new CollectorStreamObserver<>(collector));
+      int serverId = i;
+      service.call(serverId, request, DidaMeetingsMainServiceStub::topic, new QuorumAwareCollectorStreamObserver<>(collector, serverId));
     }
 
-    collector.waitUntilDone();
+    int responsesNeeded = 1; // fast topic
+
+    collector.waitForNumResponses(responsesNeeded);
     ArrayList<TopicReply> responses = collector.getCollectedResponses();
-    if (responses.size() >= nServers && responses.getFirst().getResult()) {
+    if (responses.size() >= responsesNeeded && responses.get(0).getResult()) {
       System.out.println(
           "Added topic " + topicId + " to participant " + participantId + " for meeting " + meetingId);
     } else {

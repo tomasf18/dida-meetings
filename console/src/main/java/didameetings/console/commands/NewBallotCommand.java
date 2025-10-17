@@ -5,9 +5,9 @@ import didameetings.DidaMeetingsMaster.NewBallotRequest;
 import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.console.domain.ConsoleContext;
 import didameetings.console.grpc.GrpcConsoleManager;
-import didameetings.util.CollectorStreamObserver;
+import didameetings.util.QuorumAwareCollectorStreamObserver;
 import didameetings.util.Command;
-import didameetings.util.GenericResponseCollector;
+import didameetings.util.QuorumAwareResponseCollector;
 
 public class NewBallotCommand implements Command<ConsoleContext> {
   @Override
@@ -50,8 +50,8 @@ public class NewBallotCommand implements Command<ConsoleContext> {
         .setCompletedBallot(ctx.getCompletedBallot())
         .build();
 
-    GenericResponseCollector<NewBallotReply> collector = new GenericResponseCollector<>(1);
-    CollectorStreamObserver<NewBallotReply> observer = new CollectorStreamObserver<>(collector);
+    QuorumAwareResponseCollector<NewBallotReply> collector = new QuorumAwareResponseCollector<>(1);
+    QuorumAwareCollectorStreamObserver<NewBallotReply> observer = new QuorumAwareCollectorStreamObserver<>(collector, replica);
 
     service.call(replica, request, DidaMeetingsMasterServiceStub::newBallot, observer);
 
@@ -60,7 +60,8 @@ public class NewBallotCommand implements Command<ConsoleContext> {
 
       NewBallotReply reply = collector.getCollectedResponses().getFirst();
       ctx.setCompletedBallot(reply.getCompletedBallot());
-    });
+      System.out.println("New ballot " + ballot + " accepted by replica " + replica + ", completedBallot=" + reply.getCompletedBallot());
+    }).start();
   }
 
   @Override

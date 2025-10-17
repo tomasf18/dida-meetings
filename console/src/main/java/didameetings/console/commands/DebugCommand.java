@@ -7,9 +7,9 @@ import didameetings.DidaMeetingsMaster.DebugSlowModeRequest;
 import didameetings.DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub;
 import didameetings.console.domain.ConsoleContext;
 import didameetings.console.grpc.GrpcConsoleManager;
-import didameetings.util.CollectorStreamObserver;
+import didameetings.util.QuorumAwareCollectorStreamObserver;
 import didameetings.util.Command;
-import didameetings.util.GenericResponseCollector;
+import didameetings.util.QuorumAwareResponseCollector;
 
 import java.util.ArrayList;
 
@@ -50,8 +50,8 @@ public class DebugCommand implements Command<ConsoleContext> {
         .setReqId(requestId).setState(freeze)
         .build();
 
-    GenericResponseCollector<DebugReply> collector = new GenericResponseCollector<>(1);
-    CollectorStreamObserver<DebugReply> observer = new CollectorStreamObserver<>(collector);
+    QuorumAwareResponseCollector<DebugReply> collector = new QuorumAwareResponseCollector<>(1);
+    QuorumAwareCollectorStreamObserver<DebugReply> observer = new QuorumAwareCollectorStreamObserver<>(collector, replica);
 
     service.call(replica, request, DidaMeetingsMasterServiceStub::debugFreeze, observer);
 
@@ -70,8 +70,8 @@ public class DebugCommand implements Command<ConsoleContext> {
 
     DebugSlowModeRequest request = DebugSlowModeRequest.newBuilder().setReqId(requestId).setState(on).build();
 
-    GenericResponseCollector<DebugReply> collector = new GenericResponseCollector<>(1);
-    CollectorStreamObserver<DebugReply> observer = new CollectorStreamObserver<>(collector);
+    QuorumAwareResponseCollector<DebugReply> collector = new QuorumAwareResponseCollector<>(1);
+    QuorumAwareCollectorStreamObserver<DebugReply> observer = new QuorumAwareCollectorStreamObserver<>(collector, replica);
 
     service.call(replica, request, DidaMeetingsMasterServiceStub::debugSlowMode, observer);
 
@@ -93,8 +93,8 @@ public class DebugCommand implements Command<ConsoleContext> {
         .setReqId(requestId)
         .build();
 
-    GenericResponseCollector<DebugReply> collector = new GenericResponseCollector<>(1);
-    CollectorStreamObserver<DebugReply> observer = new CollectorStreamObserver<>(collector);
+    QuorumAwareResponseCollector<DebugReply> collector = new QuorumAwareResponseCollector<>(1);
+    QuorumAwareCollectorStreamObserver<DebugReply> observer = new QuorumAwareCollectorStreamObserver<>(collector, replica);
 
     service.call(replica, request, DidaMeetingsMasterServiceStub::debugCrash, observer);
 

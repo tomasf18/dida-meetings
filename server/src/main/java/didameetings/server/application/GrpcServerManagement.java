@@ -1,6 +1,7 @@
 package didameetings.server.application;
 
 import didameetings.DidaMeetingsPaxosServiceGrpc;
+import didameetings.DidaMeetingsTopicServiceGrpc;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 
@@ -10,13 +11,15 @@ public class GrpcServerManagement {
 
     private final String[] targets;
     private final ManagedChannel[] channels;
-    private final DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[] asyncStubs;
+    private final DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[] asyncPaxosStubs;
+    private final DidaMeetingsTopicServiceGrpc.DidaMeetingsTopicServiceStub[] asyncTopicStubs;
 
     public GrpcServerManagement(List<Integer> participantIds, int basePort) {
         int n = participantIds.size();
         this.targets = new String[n];
         this.channels = new ManagedChannel[n];
-        this.asyncStubs = new DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[n];
+        this.asyncPaxosStubs = new DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[n];
+        this.asyncTopicStubs = new DidaMeetingsTopicServiceGrpc.DidaMeetingsTopicServiceStub[n];
 
         for (int i = 0; i < n; i++) {
             int port = basePort + participantIds.get(i);
@@ -26,14 +29,19 @@ public class GrpcServerManagement {
                     .usePlaintext()
                     .build();
 
-            asyncStubs[i] = DidaMeetingsPaxosServiceGrpc.newStub(channels[i]);
+            asyncPaxosStubs[i] = DidaMeetingsPaxosServiceGrpc.newStub(channels[i]);
+            asyncTopicStubs[i] = DidaMeetingsTopicServiceGrpc.newStub(channels[i]);
         }
     }
 
-    public DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub getStub(int i) {
-        return asyncStubs[i];
+    public DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub getPaxosStub(int i) {
+        return asyncPaxosStubs[i];
     }
 
+    public DidaMeetingsTopicServiceGrpc.DidaMeetingsTopicServiceStub getTopicStub(int i) {
+        return asyncTopicStubs[i];
+    }
+    
     public String[] getTargets() {
         return targets;
     }

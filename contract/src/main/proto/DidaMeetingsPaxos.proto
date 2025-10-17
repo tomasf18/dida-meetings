@@ -4,19 +4,24 @@
 syntax = "proto3";
 package didameetings;
 
-message PhaseOneRequest {
-  int32 instance = 1;
-  int32 requestBallot = 2;
+message MultiPaxosRequest {
+  int32 requestBallot = 1;
+  int32 completedBallot = 2;
 }
 
-message PhaseOneReply {
-  int32 instance = 1;
+message MultiPaxosReply {
   int32 serverId = 2;
+  bool accepted = 1;
   int32 requestBallot = 3;
-  bool  accepted = 4;
-  int32 value = 5;
-  int32 valBallot = 6;
-  int32 maxBallot = 7;
+  int32 maxBallot = 4;
+  repeated Entry entries = 5;
+}
+
+message Entry {
+  int32 instance = 1;
+  int32 writeBallot = 2; 
+  int32 value = 3;
+  bool decided = 4;
 }
 
 message PhaseTwoRequest {
@@ -34,9 +39,10 @@ message PhaseTwoReply {
 }
 
 message LearnRequest {
-  int32 instance = 1;
-  int32 ballot = 2;
-  int32 value = 3;
+  int32 serverId = 1;
+  int32 instance = 2;
+  int32 ballot = 3;
+  int32 value = 4;
 }
 
 message LearnReply {
@@ -45,7 +51,7 @@ message LearnReply {
 }
 
 service DidaMeetingsPaxosService {
-  rpc phaseOne (PhaseOneRequest) returns (PhaseOneReply);
+  rpc multiPaxos (MultiPaxosRequest) returns (MultiPaxosReply);
   rpc phaseTwo (PhaseTwoRequest) returns (PhaseTwoReply);
   rpc learn (LearnRequest) returns (LearnReply);
 }

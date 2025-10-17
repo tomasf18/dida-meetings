@@ -37,7 +37,8 @@ public class DidaMeetingsClient {
       commandProcessor.parseInteractiveCommands(context);
     } else {
       LoopCommand loopCommand = new LoopCommand();
-      loopCommand.execute(context, args);
+      String[] loopArgs = {"loop", String.valueOf(context.getAppConfig().getNumIterations())};
+      loopCommand.execute(context, loopArgs);
     }
 
     context.terminate();

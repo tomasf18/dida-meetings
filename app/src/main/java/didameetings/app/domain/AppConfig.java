@@ -10,7 +10,6 @@ public class AppConfig {
   private static final int ARGS_LENGTH = 4;
   private static final int CLIENT_ID_MINIMUM = 1;
   private static final int CLIENT_ID_MAXIMUM = 99;
-  private final Schedule schedule;
   
   // Meeting and participant ranges
   private int meetingIdsRangeForRandomLoopCommands;
@@ -18,11 +17,12 @@ public class AppConfig {
   private int topicIdsRangeForRandomLoopCommands;
   private int numIterations;
   private int maxSleepSeconds;
-
+  
   // Networking and server config
   private String host;
   private int port;
   private int numberOfServers;
+  private Schedule schedule;
 
   // Client config
   private int clientId;
@@ -46,7 +46,7 @@ public class AppConfig {
 
     this.clientId = 1;
     this.sequenceNumber = 0;
-    this.responsesNeeded = 1;
+    this.responsesNeeded = this.schedule.allParticipants().size() / 2 + 1;
     this.interactiveMode = true;
   }
 
@@ -107,12 +107,13 @@ public class AppConfig {
   }
 
   private void parseScheduleArg() {
-    Schedule s = ConfigurationScheduler.createSchedule(args[ArgumentMap.SCHEDULE.ordinal()].charAt(0));
-    if (s == null) {
+    this.schedule = ConfigurationScheduler.createSchedule(args[ArgumentMap.SCHEDULE.ordinal()].charAt(0));
+    if (this.schedule == null) {
       throw new IllegalArgumentException("Invalid schedule option!");
     }
 
-    this.numberOfServers = s.allParticipants().size();
+    this.numberOfServers = this.schedule.allParticipants().size();
+    this.responsesNeeded = this.numberOfServers / 2 + 1; 
   }
 
   private void parseOptionalArgs(CommandProcessor<ClientContext> commandProcessor, ClientContext ctx) {
@@ -120,7 +121,14 @@ public class AppConfig {
 
     while (cursor < args.length) {
       String[] config = args[cursor].split("=");
-      String option = config[0];
+      String option = config[0].replace("-", "");
+
+      if (option.equals("loop")) {
+        setInteractiveMode(false);
+        setNumIterations(Integer.parseInt(config[1]));
+        cursor++;
+        continue;
+      }
 
       Command<ClientContext> nextCmd = commandProcessor.getCommandRegistry().get(option.replace("-", ""));
       nextCmd.execute(ctx, config);
@@ -135,7 +143,7 @@ public class AppConfig {
     System.out.println("  --mrange=<meetingrange>");
     System.out.println("  --prange=<participantrange>");
     System.out.println("  --trange=<topicrange>");
-    System.out.println("  --random-mode=<iterations> (If this option is added, interactive mode is disabled)");
+    System.out.println("  --loop=<iterations> (If this option is added, interactive mode is disabled)");
     System.out.println("  --sleep=<sleepTime>");
     System.out.println("  --help");
   }

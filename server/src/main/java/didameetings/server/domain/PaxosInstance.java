@@ -13,7 +13,7 @@ public class PaxosInstance {
   public PaxosInstance() {
     this.instanceNumber = 0;
     this.commandId = 0;
-    this.readBallot = -1;
+    this.readBallot = 0; // read ballot starts at 0 because leader 0 reads all for multi-paxos
     this.writeBallot = -1;
     this.acceptBallot = -1;
     this.numberOfAccepts = 0;
@@ -24,7 +24,7 @@ public class PaxosInstance {
   public PaxosInstance(int instanceNumber) {
     this.instanceNumber = instanceNumber;
     this.commandId = 0;
-    this.readBallot = -1;
+    this.readBallot = 0; // read ballot starts at 0 because leader 0 reads all for multi-paxos
     this.writeBallot = -1;
     this.acceptBallot = -1;
     this.numberOfAccepts = 0;
@@ -45,11 +45,11 @@ public class PaxosInstance {
 
   // Getters and setters
   
-  public boolean isDecided() {
+  public synchronized boolean isDecided() {
     return this.decided;
   }
 
-  public int getAcceptBallot() {
+  public synchronized int getAcceptBallot() {
     return this.acceptBallot;
   }
 
@@ -57,11 +57,15 @@ public class PaxosInstance {
     return this.commandId;
   }
 
+  public int getReadBallot() {
+    return this.readBallot;
+  }
+
   public int getWriteBallot() {
     return this.writeBallot;
   }
 
-  public int getAccepts() {
+  public synchronized int getAccepts() {
     return this.numberOfAccepts;
   }
 
@@ -77,12 +81,13 @@ public class PaxosInstance {
     this.writeBallot = newWBallot;
   }
 
-  public void increaseAccepts() {
+  public synchronized void increaseAccepts() {
     this.numberOfAccepts++;
   }
 
-  public void setDecided(boolean val) {
+  public synchronized void setDecided(boolean val) {
     this.decided = val;
+    this.notifyAll();
   }
 
   public void setAcceptBallot(int newABallot) {
@@ -91,5 +96,10 @@ public class PaxosInstance {
 
   public void setNumberOfAccepts(int n) {
     this.numberOfAccepts = n;
+  }
+
+  public String toString() {
+    return String.format("Instance %d: {cmdId=%d, rBallot=%d, wBallot=%d}",
+        this.instanceNumber, this.commandId, this.readBallot, this.writeBallot);
   }
 }

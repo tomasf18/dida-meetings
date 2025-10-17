@@ -9,6 +9,7 @@ public class ConfigurationScheduler {
     return switch (option) {
       case 'A' -> new ScheduleA();
       case 'B' -> new ScheduleB();
+      case 'C' -> new ScheduleC();
       default -> null;
     };
   }
