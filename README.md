@@ -17,7 +17,7 @@ This project builds a robust, high-performance consensus system. The core implem
 
 The system is implemented in **Java** and uses **gRPC** for all inter-component communication.
 
-[Click here](docs/project2526.pdf) to read the full project guidelines and requirements.
+[Click here](docs/project2526.pdf) to read the full project guidelines and requirements.  
 [Click here](docs/report.pdf) to read the complete project report.
 
 ## Key Features
