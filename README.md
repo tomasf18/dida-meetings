@@ -1,42 +1,80 @@
-# DAD2526
+# Design and Implementation of Distributed Applications: Replicated Meeting Manager Application Using Paxos
 
-DAD 25-26 Project
+### `Grade: 20/20`
 
-This repository holds the base code required to implement the project. Students are free to improve on the following
-code.
-Students should create a copy of this repository by clicking on `Use This Template` on the project GitHub page.
+-----
 
-# ⚠️ **WARNING:** ⚠️
+## Project Abstract
 
-Students must **NOT** develop their solution on a Fork of the repository.
-Forks are public and your code **WILL** be visible to other students.
+This repository contains the full implementation for the **`dida-meetings`** project, a fault-tolerant, replicated meeting management system. The application allows clients to create meetings, add participants, close meetings, and assign topics.
 
-It falls onto the students to **NOT DEVELOP ON A FORK THE PROJECT**
+This project builds a robust, high-performance consensus system. The core implementation is extended to include:
 
-# Requirements
+  * **Paxos Consensus Algorithm** as the foundation. 
+  * **Multi-Paxos** for efficient, low-latency consensus over multiple instances.
+  * **Vertical Paxos** to support dynamic reconfiguration of the server roles and acceptor sets.
+  * **Fast-Path "Blue" Operations** for topic-related commands, allowing them to bypass consensus for significant performance gains while maintaining eventual consistency.
+
+The system is implemented in **Java** and uses **gRPC** for all inter-component communication.
+
+[Click here](docs/project2526.pdf) to read the full project guidelines and requirements.
+[Click here](docs/report.pdf) to read the complete project report.
+
+## Key Features
+
+  * **Paxos Core:** Implemented a robust Paxos protocol ensuring safety and liveness in the presence of failures.
+  * **Efficient Multi-Paxos:** Deploys a stable leader to propose values for consecutive instances without repeating the costly Phase 1, and pipelines Phase 2 proposals for concurrent progress.
+  * **Dynamic Reconfiguration:** Implements Vertical Paxos, allowing the system to change learner and acceptor sets, and leader roles across different ballots without compromising safety.
+  * **Optimized Fast-Path:** A "blue path" for `topic` operations that executes locally and bypasses consensus under safe conditions.
+  * **Robust Fault Tolerance:** Includes `crash`, `freeze`, `slow`, and other debug modes to validate the system's safety and liveness under various failure conditions.
+  * **Blue Ops Performance Gains:** The Fast Topic mechanism demonstrated significant latency reductions, performing **2.1x to 3.9x faster** than standard Paxos operations in high and low workload scenarios.
+
+## System Architecture
+
+The system consists of three main components that communicate via gRPC:
+
+1.  **Clients:** Broadcast requests to servers.
+2.  **Servers:** Act as replicated state machines (SMR). They maintain the application state (meetings, participants) and coordinate consensus using Paxos logic.
+3.  **Console:** Issues administrative commands for debugging (e.g., `crash`, `freeze`) and dynamic reconfiguration (e.g., `newBallot`).
+
+![Architecture](docs/architecture.png)
+
+-----
+
+## Application Functionality
+
+The `dida-meetings` application supports four primary commands:
+
+  * **OPEN:** Creates a new meeting with a unique identifier.
+  * **ADD:** Adds a participant to an existing, open meeting.
+  * **CLOSE:** Closes a meeting to new participants. This can be done by a client or automatically when `MAXCAPACITY` is reached.
+  * **TOPIC:** Associates a topic with a participant in a meeting. This is an eventually consistent operation.
+
+A more detailed description of the commands and their semantics can be found in the [project guidelines](docs/project2526.pdf).
+
+-----
+
+## Getting Started
+
+### Requirements
 
 The project requires the following packages:
 
-- Java 22
-- Maven 3.8.4
-- Protoc 3.12
+  * **Java 22**
+  * **Maven 3.8.4**
+  * **Protoc 3.12**
 
-## Environment
+### Environment
 
-The project includes a template `setup_env.sh` which students may use as basis to download all necessary packages for
-the project execution.
-The current script was designed for Linux/Ubuntu distributions on an Intel x86 environments.
-Students may extend this script for their target distribution/CPU architecture.
+The project includes a template `setup_env.sh` which you may use as basis to download all necessary packages for the project execution. The current script was designed for Linux/Ubuntu distributions on an Intel x86 environments.  
+You may extend this script for your target distribution/CPU architecture.
 
 If so, it will keep all required packages in `INSTALL_DIR`, which can be activated by running
 `source INSTALL_DIR/env.sh`.
 
-# Compiling
+### Compiling
 
-To compile the project, students must run the command
-`mvn clean install` in the root directory
-
-## ⚠️ ️**WARNING - Compilation Environment** ⚠️
+#### **WARNING - Compilation Environment**
 
 The project requires different `pom.xml` for the *contract* module depending on the CPU architecture/OS distribution.
 The project currently has two pre-pepared poms:
@@ -46,76 +84,47 @@ The project currently has two pre-pepared poms:
 
 Before the first compilation, copy your required contract pom and rename it to `pom.xml`.
 
-# Deployment
+To compile the project, run the following command in the root directory:
 
-Current implementation assumes that all modules run on the same physical machine and requires 5 active servers.
+```bash
+mvn clean install
+```
 
-The project is composed of three main components:
+### Deployment
 
-- Servers
-- App (Clients)
-- Console
+The project is composed of three runnable components. For simplicity, all components might be run on `localhost`.
 
-## Servers
+#### 1\. Servers
 
-The servers run the base implementation. They are executed running the following command in the *server* directory:
+Servers run the core Paxos logic and maintain the replicated state.
 
+Run the following command in the `server` directory:
 `mvn exec:java -Dexec.args="{port} {id} {scheduler} {max}"`
 
-Where you must fill in the following arguments:
+  * **`{port}`**: Base port for all servers (e.g., `8080`). To simplify, all servers use the same base port. The server's actual port will be `{port} + {id}`.
+  * **`{id}`**: Sequential ID of the server (e.g., `0`, `1`, `2`...).
+  * **`{scheduler}`**: The configuration schedule to use (e.g., `A`, `B`, or `C`).
+  * **`{max}`**: The maximum number of participants in a meeting.
 
-- **{port}**: Base port of all servers. **All servers should use the same port**. The Server binded port will be  *
-  *{port} + {id}**.
-- **{id}**: Sequential id of the server. Current implementation requires servers to be ID'ed starting from *0* to *N-1*
-  servers.
-- **{scheduler}**: The scheduler used for reconfiguration (use 'A' to start)
-- **{max}**: The maximum number of participants in a meeting
+#### 2\. Clients (App)
 
-## Client
+The clients execute transactions (e.g., `OPEN`, `ADD`).
 
-A client that executes transactions. It is executed by running the following command in the *app* directory:
-
+Run the following command in the `app` directory:
 `mvn exec:java -Dexec.args="{id} {host} {port} {scheduler}"`
 
-Where you must fill in the following arguments:
+  * **`{id}`**: Sequential ID of the client (starting from `1`).
+  * **`{host}`**: Host for the servers (use `localhost`).
+  * **`{port}`**: Base port of the servers (must match the servers' port).
+  * **`{scheduler}`**: The scheduler used (must match the servers' schedule).
 
-- **{id}**: Sequential id of the client. Current implementation requires clients to be ID'ed starting from *1*.
-- **{host}**: The host for all servers. (just use "localhost")
-- **{port}**: Base port of all servers.
-- **{scheduler}**: The scheduler used (use 'A' to start)
+#### 3\. Console
 
-The client module opens a terminal from where students may issue commands. The following commands are available:
+The console issues administrative commands (e.g., `ballot`, `debug`).
 
-- `help` - Shows the full command list;
-- `exit` - Gracefully finishes the client.
-
-## Console
-
-The console client servers as a front-end to issue configuration settings to servers. It is executed by running the
-following command in the *consoleclient* directory:
-
+Run the following command in the `consoleclient` directory:
 `mvn exec:java -Dexec.args="{host} {port} {scheduler}"`
 
-here you must fill in the following arguments:
-
-- **{host}**: The host for all servers. (just use "localhost")
-- **{port}**: Base port of all servers.
-- **{scheduler}**: The scheduler used (use 'A' to start)
-
-The console client opens a terminal from where students may issue configuration changes to servers. The following
-commands are available:
-
-- `help` - Shows the full command list;
-- `ballot ballot_number server` - Instructs a server to start ballot with number 'ballot_number';
-- `debug mode replica_id` - Activates debug on a given replica;
-- `exit` - Gracefully finishes the console.
-
-## Protobuffs and Utils
-
-To support these modules, the project has additional directories:
-
-- *contract*, holding the required `.proto` files;
-- *util*, holding the general classes to collect RPC responses
-- *core*, holding the general classes that manage meetings
-- *configs*, holding the general classes that manage configurations
-  
+  * **`{host}`**: The host for all servers (use `localhost`).
+  * **`{port}`**: Base port of the servers.
+  * **`{scheduler}`**: The scheduler used.
